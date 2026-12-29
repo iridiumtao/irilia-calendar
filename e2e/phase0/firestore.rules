@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// Phase 0 spike rules, NOT the product rules. They enforce only what the Phase 0 scenarios
+// need (membership, role, authorship stamp, no hard delete, one enum check to provoke a
+// rejection), and ignore other fields so small schema changes do not break the tests.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function calendarOf(cid) { return get(/databases/$(database)/documents/calendars/$(cid)).data; }
+    function canEdit(cid) {
+      let c = calendarOf(cid);
+      return signedIn() && request.auth.uid in c.memberUids &&
+        c.members[request.auth.uid].role in ['owner', 'editor'];
+    }
+    function canRead(cid) { return signedIn() && request.auth.uid in calendarOf(cid).memberUids; }
+    function stamped() {
+      return request.resource.data.updatedBy == request.auth.uid &&
+        request.resource.data.updatedAt == request.time;
+    }
+    function validType(d) { return !('type' in d) || d.type in ['cook', 'out', 'left', 'other']; }
+
+    match /calendars/{cid} {
+      // Seeded by the admin in Phase 0; clients only read.
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+      allow write: if false;
+
+      match /{collection}/{id} {
+        allow read: if collection in ['meals', 'trips'] && canRead(cid);
+        allow create, update: if collection in ['meals', 'trips'] && canEdit(cid) &&
+          stamped() && validType(request.resource.data);
+        allow delete: if false;
+      }
+    }
+  }
+}

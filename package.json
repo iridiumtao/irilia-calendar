@@ -7,7 +7,8 @@
     "start": "expo start --dev-client",
     "ios": "expo run:ios",
     "android": "expo run:android",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:phase0": "node e2e/phase0/run.mjs"
   },
   "dependencies": {
     "@react-native-firebase/app": "27.2.0",
@@ -22,6 +23,8 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "firebase": "13.5.1",
+    "firebase-tools": "14.27.0",
     "typescript": "~6.0.3"
   }
 }

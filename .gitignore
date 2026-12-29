@@ -13,3 +13,9 @@ dist/
 *.mobileprovision
 .DS_Store
 .serena/
+# Phase 0 test runs
+/e2e/.cache/
+/e2e/.build/
+/e2e/phase0/out/
+firebase-debug.log
+firestore-debug.log

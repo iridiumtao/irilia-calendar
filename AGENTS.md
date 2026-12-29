@@ -25,6 +25,7 @@ Users are couples and families sharing a calendar. Design from what they experie
 - `npm run ios` / `npm run android`: build and run the development build
 - `npm start`: start Metro for an installed development build
 - `npm run typecheck`: TypeScript check
+- `npm run test:phase0 -- [ios|android|emulator]`: Phase 0 acceptance tests, fully automatic, 30-minute limit. Needs Java 21+. Test data shapes live in `e2e/phase0/model.mjs`; update them when the schema changes.
 
 ## Notes
 

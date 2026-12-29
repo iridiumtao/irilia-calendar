@@ -22,18 +22,18 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 測試在 Firestore Emulator 與 iOS 模擬器上執行，全部要能用一個指令、30 分鐘內自動跑完。這台 Mac 沒有 Android SDK，Android 的驗證移到 Phase 4。
 
-已打勾的項目依據 [Phase 0 Spike 報告](../phase-0-spike-report.md)。那次用的是通用行程的資料形狀，但打勾的都是與資料形狀無關的 Firestore 行為。
+測試指令是 `npm run test:phase0`，見 [README](../../README.md#phase-0-測試)。2026-12-29 在 iOS 27.3 模擬器上全部通過，耗時 137 秒。Android 的指令已準備好，尚未執行。
 
 - [x] Expo Development Build + React Native Firebase（iOS，見 ADR-0002）
 - [x] 離線 CRUD 與 App 重啟測試（iOS，見 ADR-0002）
-- [ ] 所有 Phase 0 測試收進 repo，一個指令在 30 分鐘內全自動跑完。目前測試程式只存在暫存資料夾，重開機可能消失
+- [x] 所有 Phase 0 測試收進 repo，一個指令在 30 分鐘內全自動跑完
 
 **S1 兩個裝置離線修改後的衝突**（Emulator）
 - [x] S1.1 兩人改同一份文件的不同欄位，兩邊的修改都保留
 - [x] S1.2 兩人改同一欄位，後送達者的內容保留，`updatedBy` 是後送達者
-- [ ] S1.3 兩人在同一張清單的 map 各新增項目，兩邊的項目都保留
-- [ ] S1.4 一人用 `deleteField()` 移除項目、另一人勾選同一項目，不論誰先送達，結果都沒有 `text`
-- [ ] S1.5 兩台裝置對同一個固定 ID 各寫入一次 `set()`，最後只有一份文件，內容是後送達的那份
+- [x] S1.3 兩人在同一張清單的 map 各新增項目，兩邊的項目都保留
+- [x] S1.4 一人用 `deleteField()` 移除項目、另一人勾選同一項目，不論誰先送達，結果都沒有 `text`
+- [x] S1.5 兩台裝置對同一個固定 ID 各寫入一次 `set()`，最後只有一份文件，內容是後送達的那份
 - [x] S1.6 刪除與編輯不論誰先送達，文件都維持已刪除
 
 **S2 寫入被拒**（iOS）
@@ -41,7 +41,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] S2.2 一筆寫入被拒，不影響後面其他文件的寫入
 - [x] S2.3 記錄 App 重啟後寫入被拒的實際行為，確認已知缺口的範圍
 - [x] S2.4 離線修改期間被移出行事曆，App 能辨識原因，且只顯示一次說明
-- [ ] S2.5 離線修改期間被改成只能看，App 能辨識原因，且只顯示一次說明
+- [x] S2.5 離線修改期間被改成只能看，App 能辨識原因，且只顯示一次說明
 - [x] S2.6 未同步標示在離線修改後出現，同步後消失，重啟後仍正確
 
 **S3 帳號切換與本機快取隔離**（iOS）
@@ -50,8 +50,8 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] S3.3 比較登出流程的做法並選定一種，不會讓使用者在不知情下失去未同步的修改
 
 **S4 快取完整性**（iOS）
-- [ ] S4.1 監聽整個行事曆，首次下載完成後，離線時能看到任何一個月份
-- [ ] S4.2 首次下載完成前，App 能區分「這天沒有安排」與「還沒下載」
+- [x] S4.1 監聽整個行事曆，首次下載完成後，離線時能看到任何一個月份
+- [x] S4.2 首次下載完成前，App 能區分「這天沒有安排」與「還沒下載」
 
 ### Phase 1 — Personal Meal Plan
 - [ ] 登入（登入方式由 Firebase Authentication 處理）
@@ -75,7 +75,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 ### Phase 4 — Hardening
 - [ ] Security Rules Emulator Tests 補強
-- [ ] Android 上重跑 Phase 0 的 S2 至 S4
+- [ ] Android 上執行 `npm run test:phase0 -- android`
 - [ ] 多裝置 E2E Tests
 - [ ] 離線及同步失敗測試
 - [ ] Firestore 用量監控
@@ -112,4 +112,5 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 ### Risks
 - **Security Rules 太晚測試**：Emulator Tests 從 Phase 1 隨規則一起寫，Phase 4 只做補強。
 - **衝突靜默覆蓋**：Firestore 離線寫入預設是後寫入者覆蓋，transaction 離線時無法執行。處理方式見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)。
-- **舊的 spike 結果**：[Phase 0 Spike 報告](../phase-0-spike-report.md)是用通用行程模型測的。衝突、寫入被拒、帳號切換與快取的結論仍可參考，重複行程與時區的部分已不適用。
+- **舊的 spike 結果**：[Phase 0 Spike 報告](../phase-0-spike-report.md)是用通用行程模型測的，目前的驗收以 `npm run test:phase0` 為準。報告中重複行程與時區的部分已不適用。
+- **資料結構還會小改**：測試資料的形狀集中在 `e2e/phase0/model.mjs`，schema 調整時一併更新，並重跑 `npm run test:phase0`。
