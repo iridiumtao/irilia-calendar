@@ -1,3 +1,4 @@
+/// <reference types="node" />
 // Security Rules and data layer for meals and shopping trips, against the Firestore emulator.
 // Covers the Phase 1 rules checks in ADR-0001; the rest waits for Phase 4 hardening.
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,6 @@ import {
 } from '@firebase/rules-unit-testing';
 import type { Firestore } from '@react-native-firebase/firestore';
 import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import type { CalendarContext } from '../src/data/context';
 import { addItem, removeItem, setItemDone } from '../src/data/items';
 import { deleteMeal, editMeal, listenMeals, mealId, planMeal } from '../src/data/meals';
