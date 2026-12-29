@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "FoodCal Between Us",
+    "slug": "foodcal-between-us",
+    "version": "0.1.0",
+    "platforms": ["ios", "android"]
+  }
+}
