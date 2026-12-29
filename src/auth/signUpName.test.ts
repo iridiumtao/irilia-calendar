@@ -20,24 +20,21 @@ describe('createSignUpName', () => {
     expect(createSignUpName().displayNameOf(user('a@example.com'))).toBeNull();
   });
 
-  test('another account never gets the name, and it is forgotten', () => {
+  test('another account never gets the name, and seeing it does not clear the pending name', () => {
     const names = createSignUpName();
-    names.remember('a@example.com', 'Alex');
-    expect(names.displayNameOf(user('b@example.com'))).toBeNull();
+    names.remember('b@example.com', 'Bo');
     expect(names.displayNameOf(user('a@example.com'))).toBeNull();
-  });
-
-  test('signing out forgets the name', () => {
-    const names = createSignUpName();
-    names.remember('a@example.com', 'Alex');
     expect(names.displayNameOf(null)).toBeNull();
-    expect(names.displayNameOf(user('a@example.com'))).toBeNull();
+    expect(names.displayNameOf(user('b@example.com'))).toBe('Bo');
   });
 
-  test('forget clears it, for a failed sign-up', () => {
+  test('forget clears only the sign-up that remembered it', () => {
     const names = createSignUpName();
-    names.remember('a@example.com', 'Alex');
-    names.forget();
-    expect(names.displayNameOf(user('a@example.com'))).toBeNull();
+    const a = names.remember('a@example.com', 'Alex');
+    const b = names.remember('b@example.com', 'Bo');
+    names.forget(a);
+    expect(names.displayNameOf(user('b@example.com'))).toBe('Bo');
+    names.forget(b);
+    expect(names.displayNameOf(user('b@example.com'))).toBeNull();
   });
 });

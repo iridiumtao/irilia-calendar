@@ -11,6 +11,7 @@ import { clearPersistence, terminate, waitForPendingWrites } from '@react-native
 
 import { connectFirestoreToEmulator, firebaseAuth, firestore } from '../firebase';
 import { clearCacheOnSignOut, hasUnsyncedChanges } from './signOut';
+import { signUpWith } from './signUp';
 import { createSignUpName } from './signUpName';
 import type { AuthUser, SubscribeToAuth } from './useAuthUser';
 
@@ -19,6 +20,9 @@ const UNSYNCED_CHECK_TIMEOUT_MS = 1500;
 type Listener = (user: AuthUser | null) => void;
 const profileListeners = new Set<Listener>();
 const signUpName = createSignUpName();
+// The uid of the latest auth event, so a late sign-up step can tell whether its user is still the
+// one signed in.
+let latestAuthUid: string | null = null;
 
 function toAuthUser(user: User | null): AuthUser | null {
   const displayName = signUpName.displayNameOf(user);
@@ -27,7 +31,10 @@ function toAuthUser(user: User | null): AuthUser | null {
 
 const subscribeToFirebaseAuth: SubscribeToAuth = (listener) => {
   profileListeners.add(listener);
-  const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => listener(toAuthUser(user)));
+  const unsubscribe = onAuthStateChanged(firebaseAuth, (user) => {
+    latestAuthUid = user?.uid ?? null;
+    listener(toAuthUser(user));
+  });
   return () => {
     profileListeners.delete(listener);
     unsubscribe();
@@ -47,32 +54,23 @@ export async function signInWithEmail(email: string, password: string): Promise<
   await signInWithEmailAndPassword(firebaseAuth, email, password);
 }
 
-export async function signUpWithEmail(name: string, email: string, password: string): Promise<void> {
-  // Remembered first: the auth listener may fire before createUser resolves, and the calendar
-  // created on first sign-in needs the name.
-  signUpName.remember(email, name);
-  let user: User;
-  try {
-    ({ user } = await createUserWithEmailAndPassword(firebaseAuth, email, password));
-  } catch (error) {
-    signUpName.forget();
-    throw error;
-  }
-  // After this point the auth listener has already left the sign-in screen,
-  // so later failures cannot be shown there; they must not stop the next step.
-  try {
-    await updateProfile(user, { displayName: name });
-    signUpName.forget();
-    // Auth state changes do not fire for profile updates, so re-emit the user.
-    const updated = toAuthUser(firebaseAuth.currentUser);
-    profileListeners.forEach((listener) => listener(updated));
-  } catch (error) {
-    console.warn('Setting the display name failed', error);
-  }
-  // Accepting an invite later requires a verified email (ADR-0004).
-  sendEmailVerification(user).catch((error: unknown) => {
-    console.warn('Sending the verification email failed', error);
-  });
+export function signUpWithEmail(name: string, email: string, password: string): Promise<void> {
+  return signUpWith(
+    {
+      names: signUpName,
+      createUser: async (e, p) => (await createUserWithEmailAndPassword(firebaseAuth, e, p)).user,
+      setDisplayName: (user, displayName) => updateProfile(user, { displayName }),
+      sendVerification: (user) => sendEmailVerification(user),
+      isLatestUser: (uid) => latestAuthUid === uid,
+      reemitUser: () => {
+        const updated = toAuthUser(firebaseAuth.currentUser);
+        profileListeners.forEach((listener) => listener(updated));
+      },
+    },
+    name,
+    email,
+    password,
+  );
 }
 
 export function checkUnsyncedChanges(): Promise<boolean> {

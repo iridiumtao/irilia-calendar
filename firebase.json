@@ -6,6 +6,6 @@
     "hub": { "host": "127.0.0.1", "port": 4483 },
     "logging": { "host": "127.0.0.1", "port": 4583 },
     "ui": { "enabled": false },
-    "singleProjectMode": false
+    "singleProjectMode": true
   }
 }

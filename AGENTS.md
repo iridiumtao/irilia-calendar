@@ -26,7 +26,7 @@ Users are couples and families sharing a calendar. Design from what they experie
 - `npm start`: start Metro for an installed development build
 - `npm run typecheck`: TypeScript check
 - `npm test`: unit tests (Jest, jest-expo)
-- `npm run emulators` + `npm run start:emulator`: run the development build against local Auth and Firestore emulators with `firestore.rules`, instead of the production project. Simulators only; sign out before switching between emulator and production, since both share the offline cache and write queue
+- `npm run emulators` + `npm run start:emulator`: run the development build against local Auth and Firestore emulators with `firestore.rules`, instead of the production project. It uses its own `demo-irilia-dev` Firebase app, so its sign-in and offline cache stay apart from production. Simulators only
 - `npm run test:rules`: Security Rules and data-layer tests on the Firestore emulator (`test/`, kept out of `npm test`). Needs Java 21+. `test/jest.config.js` maps `@react-native-firebase/firestore` to the Firebase JS SDK, so `src/data` runs unchanged in Node. Meal and trip types live in `src/model/mealPlan.ts`; enum values must also be listed in `firestore.rules`.
 - `npm run test:phase0 -- [ios|android|emulator]`: Phase 0 acceptance tests, fully automatic, 30-minute limit. Needs Java for the Firestore emulator; 21 is recommended (older versions only warn in firebase-tools 14, and firebase-tools 15 will require 21). Test data shapes live in `e2e/phase0/model.mjs`; update them when the schema changes.
 

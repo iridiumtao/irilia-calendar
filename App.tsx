@@ -1,4 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Button, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -13,15 +14,36 @@ import { SignOutButton } from './src/auth/SignOutButton';
 import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
 import { useMyCalendar } from './src/calendar/useMyCalendar';
 import { firestoreCalendarDeps } from './src/data/calendars';
-import { firestore } from './src/firebase';
+import { firebaseReady, firestore } from './src/firebase';
 
 const calendarDeps = firestoreCalendarDeps(firestore);
 
 // TEMPORARY TEST UI: the loading view, sign-in screen and placeholder home are
 // only for testing auth on a device. The UI teammate owns the real screens;
-// keep the auth gate logic (useAuthUser + subscribeToAuth) and the calendar
-// gate (useMyCalendar + firestoreCalendarDeps) when replacing them.
+// keep the gates when replacing them: wait for firebaseReady, then the auth
+// gate (useAuthUser + subscribeToAuth), then the calendar gate (useMyCalendar
+// + firestoreCalendarDeps).
 export default function App() {
+  // Only the local emulator mode has to wait here (see src/firebase.ts).
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    firebaseReady.then(
+      () => setReady(true),
+      (error: unknown) => console.warn('Starting Firebase failed', error),
+    );
+  }, []);
+
+  if (!ready) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+  return <AuthGate />;
+}
+
+function AuthGate() {
   const auth = useAuthUser(subscribeToAuth);
 
   return (
