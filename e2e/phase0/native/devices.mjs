@@ -186,6 +186,14 @@ export function android() {
     async fresh() {
       shell('am', 'force-stop', APP_ID);
       shell('pm', 'clear', APP_ID);
+      // Android 17 asks for local network access on first launch, and the dialog stops
+      // the dev client loading the bundle (iOS skips its prompt with a launch argument).
+      // pm clear resets it, so grant it again. Older Android has no such permission.
+      shell('pm', 'grant', APP_ID, 'android.permission.ACCESS_LOCAL_NETWORK');
+      // pm clear removes the app's task in the background; a launch before that finishes
+      // is killed along with the old task.
+      const end = Date.now() + 10_000;
+      while (Date.now() < end && shell('dumpsys', 'activity', 'activities').includes(`:${APP_ID}}`)) await sleep(250);
     },
     async launch() {
       shell('am', 'force-stop', APP_ID);
