@@ -6,7 +6,7 @@
 
 ## Context
 
-UI 設計見 [Meal plan app design](https://claude.ai/artifact/JcMqnAZB5UDVc4vpSTaur6)。使用者在月曆上看到每天自己和對方吃什麼（自己煮、外食、吃剩菜、其他），點開一天可以安排餐點，每餐有一張由字串組成的清單（步驟或食材）。另有購物行程，可以排在某天，也可以先不排日期。
+UI 設計見 [Meal plan app design](https://claude.ai/artifact/JcMqnAZB5UDVc4vpSTaur6)。使用者在月曆上看到每天自己和對方吃什麼（自己煮、外食、吃剩菜、還不確定），點開一天可以安排餐點，每餐有一張由字串組成的清單（步驟或食材）。另有購物行程，可以排在某天，也可以先不排日期。
 
 - 前端以兩人設計，後端要直接支援家庭多人，之後只換 UI。
 - 一個使用者目前只參加一個行事曆，多個行事曆之後再考慮。
@@ -33,10 +33,10 @@ enum Role {
 }
 
 enum MealType {
-  Cook = 'cook',
-  EatOut = 'out',
-  Leftovers = 'left',
-  Other = 'other',
+  Cook = 'self cook',
+  EatOut = 'eat out',
+  Leftovers = 'leftovers',
+  NotSure = 'not sure',
 }
 
 // Stored as a token; the UI maps each token to an actual color,
@@ -106,7 +106,7 @@ type Invite = {
 ```
 
 - Firestore 存的是 enum 的字串值。Security Rules 只接受列出的值，所以新增 enum 值時，要先部署 Security Rules，再發布會寫入新值的 App。
-- `MealType.Other` 的圖示與 `MealColor` 的實際色值，UI 還沒有設計。
+- `MealType.NotSure` 的圖示與 `MealColor` 的實際色值，UI 還沒有設計。
 
 ### 每人每天一餐
 餐點的文件 ID 是 `{date}_{ownerUid}`，「每人每天最多一餐」由文件 ID 保證，不靠程式檢查。多人時每位成員各自一份，不需要改模型。

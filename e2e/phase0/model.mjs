@@ -8,7 +8,7 @@
 //   { $ts: ISO }       -> Timestamp
 
 export const Role = { Owner: 'owner', Editor: 'editor', Viewer: 'viewer' };
-export const MealType = { Cook: 'cook', EatOut: 'out', Leftovers: 'left', Other: 'other' };
+export const MealType = { Cook: 'self cook', EatOut: 'eat out', Leftovers: 'leftovers', NotSure: 'not sure' };
 export const MealColor = { Color1: 'color1', Color2: 'color2', Color3: 'color3', Color4: 'color4', Color5: 'color5' };
 
 export const server = { $server: true };

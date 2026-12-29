@@ -18,7 +18,7 @@ service cloud.firestore {
       return request.resource.data.updatedBy == request.auth.uid &&
         request.resource.data.updatedAt == request.time;
     }
-    function validType(d) { return !('type' in d) || d.type in ['cook', 'out', 'left', 'other']; }
+    function validType(d) { return !('type' in d) || d.type in ['self cook', 'eat out', 'leftovers', 'not sure']; }
 
     match /calendars/{cid} {
       // Seeded by the admin in Phase 0; clients only read.
