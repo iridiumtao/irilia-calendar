@@ -1,0 +1,48 @@
+import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+
+import { colors, fonts } from '../theme';
+
+type Variant = 'primary' | 'outline' | 'text';
+
+type ButtonProps = {
+  label: string;
+  onPress: () => void;
+  variant?: Variant;
+  busy?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+};
+
+// The design's pill buttons: filled, outlined, or a plain text link.
+export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, style }: ButtonProps) {
+  const off = disabled || busy;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: off, busy }}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => [styles.base, styles[variant], (pressed || off) && styles.dimmed, style]}
+    >
+      {busy ? (
+        <ActivityIndicator color={variant === 'primary' ? colors.onDark : colors.ink} />
+      ) : (
+        <Text style={[styles.label, variant === 'primary' ? styles.labelOnDark : variant === 'text' ? styles.labelLink : null]}>
+          {label}
+        </Text>
+      )}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: { minHeight: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
+  primary: { backgroundColor: colors.inkSoft },
+  outline: { borderWidth: 1.5, borderColor: colors.outline },
+  text: { minHeight: 44 },
+  dimmed: { opacity: 0.6 },
+  label: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, textAlign: 'center' },
+  labelOnDark: { color: colors.onDark },
+  labelLink: { color: colors.inkSoft },
+});

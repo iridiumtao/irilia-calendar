@@ -11,7 +11,10 @@ module.exports = {
   testEnvironment: 'node',
   roots: ['<rootDir>/test'],
   transform: { '\\.ts$': ['babel-jest', { presets: [babelPresetExpo] }] },
-  moduleNameMapper: { '^@react-native-firebase/firestore$': 'firebase/firestore' },
+  moduleNameMapper: {
+    '^@react-native-firebase/firestore$': 'firebase/firestore',
+    '^expo-file-system$': '<rootDir>/test/fakeFileSystem.ts',
+  },
   testTimeout: 20000,
   // The test files share one emulator project and clear it before each test, so they run one at a time.
   maxWorkers: 1,

@@ -3,6 +3,15 @@
 // Writes return a promise that settles when the server accepts or rejects them. Offline it stays
 // pending until reconnection, so do not await it in UI code; .catch() it to show
 // "this change was not saved" (ADR-0003).
+//
+// listenMeals and listenTrips report the sync state of their list (ADR-0001 S4.2):
+// - upToDate: the server has confirmed everything right now. The sync-status bar stays quiet.
+// - lastSyncedAt: when the list was last up to date on this phone, kept across restarts, null if
+//   never. When not upToDate the bar shows 「上次同步 HH:mm」, or 「還沒同步過」 for null. Combine
+//   meals and trips: up to date only if both are, with the older of the two times.
+// - downloaded: lastSyncedAt !== null. While false, show an empty day as "not downloaded yet",
+//   not "nothing planned".
+// - serverConfirmed: this listener has heard from the server since it started.
 export type { CalendarContext, ListKind } from './context';
 export { addItem, removeItem, setItemDone, type ListRef } from './items';
 export type { Listing } from './lists';

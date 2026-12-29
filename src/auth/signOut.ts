@@ -3,6 +3,8 @@ import type { AuthUser, SubscribeToAuth } from './useAuthUser';
 export type ClearCacheDeps = {
   terminate: () => Promise<void>;
   clearPersistence: () => Promise<void>;
+  // Forgets this Firebase app's last sync times on this phone (src/data/syncTime.ts).
+  clearSyncTimes: () => void;
   reportError: (error: unknown) => void;
 };
 
@@ -36,7 +38,8 @@ export async function hasUnsyncedChanges(
  * the sign-out button: Firebase can sign a user out on its own (password changed
  * elsewhere, account disabled), and an earlier failed clear is retried on the
  * next launch. Clearing also deletes unsent writes, so the sign-out button warns
- * first when hasUnsyncedChanges() is true.
+ * first when hasUnsyncedChanges() is true. The last sync times go with the
+ * cache, so the next account does not read an empty calendar as "nothing planned".
  */
 export function clearCacheOnSignOut(subscribe: SubscribeToAuth, deps: ClearCacheDeps): SubscribeToAuth {
   return (listener) => {
@@ -63,13 +66,29 @@ export function clearCacheOnSignOut(subscribe: SubscribeToAuth, deps: ClearCache
 }
 
 async function clearCache(deps: ClearCacheDeps): Promise<void> {
+  // Each step reports its own error, and one failing never traps the user on a blank screen: the
+  // next signed-out state (at the latest, the next launch) tries again.
   try {
-    // clearPersistence fails while the instance runs; terminate stops it and its listeners.
+    // Stops every listener first, so none can save a sync time after it is cleared.
+    // clearPersistence also fails while the instance runs.
     await deps.terminate();
+  } catch (error) {
+    deps.reportError(error);
+    forgetSyncTimes(deps);
+    return;
+  }
+  forgetSyncTimes(deps);
+  try {
     await deps.clearPersistence();
   } catch (error) {
-    // Do not trap the user on a blank screen over a cache error; the next
-    // signed-out state (at the latest, the next launch) tries again.
+    deps.reportError(error);
+  }
+}
+
+function forgetSyncTimes(deps: ClearCacheDeps): void {
+  try {
+    deps.clearSyncTimes();
+  } catch (error) {
     deps.reportError(error);
   }
 }
