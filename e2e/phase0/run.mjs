@@ -65,7 +65,7 @@ function checkJava() {
   try {
     execFileSync('java', ['-version'], { stdio: 'pipe', env: process.env });
   } catch {
-    throw new Error('The Firestore emulator needs Java 21 or newer. Install a JDK, or set JAVA_HOME and put $JAVA_HOME/bin on PATH.');
+    throw new Error('The Firestore emulator needs Java (21 recommended). Install a JDK, or set JAVA_HOME and put $JAVA_HOME/bin on PATH.');
   }
 }
 

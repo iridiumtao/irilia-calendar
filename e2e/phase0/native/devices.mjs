@@ -29,10 +29,17 @@ function findIosApp() {
   if (existsSync(own)) return own;
   const derived = path.join(os.homedir(), 'Library/Developer/Xcode/DerivedData');
   if (!existsSync(derived)) return null;
+  // Other checkouts (worktrees) build into DerivedData too, and may be mid-build:
+  // use only complete builds of this checkout's own Xcode project.
+  const workspaceOf = (dir) => sh('plutil', ['-extract', 'WorkspacePath', 'raw', path.join(dir, 'info.plist')], { allowFail: true }).trim();
+  const complete = (app) => existsSync(path.join(app, 'Info.plist')) &&
+    sh('plutil', ['-extract', 'CFBundleIdentifier', 'raw', path.join(app, 'Info.plist')], { allowFail: true }).trim() === APP_ID;
   const apps = readdirSync(derived)
     .filter((d) => d.startsWith('IriliaCalendar-'))
-    .map((d) => path.join(derived, d, 'Build/Products/Debug-iphonesimulator/IriliaCalendar.app'))
-    .filter(existsSync)
+    .map((d) => path.join(derived, d))
+    .filter((dir) => workspaceOf(dir).startsWith(path.join(ROOT, 'ios')))
+    .map((dir) => path.join(dir, 'Build/Products/Debug-iphonesimulator/IriliaCalendar.app'))
+    .filter(complete)
     .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
   return apps[0] ?? null;
 }

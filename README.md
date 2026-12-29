@@ -22,7 +22,7 @@
 
 需要的環境：
 
-- Java 21 以上，給 Firestore Emulator 使用。`java` 要在 PATH 上，或設定 `JAVA_HOME` 並把 `$JAVA_HOME/bin` 加到 PATH。
+- Java，給 Firestore Emulator 使用，建議 21。firebase-tools 14 遇到較舊的版本只會警告，firebase-tools 15 起會要求 21。`java` 要在 PATH 上，或設定 `JAVA_HOME` 並把 `$JAVA_HOME/bin` 加到 PATH。Android Studio 內附的 JDK 也可以用。
 - iOS：已安裝的開發版。找不到時會自動 prebuild 並用 `xcodebuild` 建置。測試使用名為 `Irilia Phase 0` 的模擬器，沒有就自動建立；可用 `IRILIA_IOS_SIMULATOR` 改名，或用 `IRILIA_IOS_APP` 指定 `.app`。
 - Android：連著一台裝置或已開啟的模擬器；有多台時設定 `ANDROID_SERIAL`。沒有裝置時，可設定 `IRILIA_AVD` 讓測試自動開啟模擬器。找不到 APK 時會自動 prebuild 並用 Gradle 建置，也可用 `IRILIA_ANDROID_APK` 指定。
 

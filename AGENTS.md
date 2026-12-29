@@ -25,10 +25,11 @@ Users are couples and families sharing a calendar. Design from what they experie
 - `npm run ios` / `npm run android`: build and run the development build
 - `npm start`: start Metro for an installed development build
 - `npm run typecheck`: TypeScript check
-- `npm run test:phase0 -- [ios|android|emulator]`: Phase 0 acceptance tests, fully automatic, 30-minute limit. Needs Java 21+. Test data shapes live in `e2e/phase0/model.mjs`; update them when the schema changes.
+- `npm run test:phase0 -- [ios|android|emulator]`: Phase 0 acceptance tests, fully automatic, 30-minute limit. Needs Java for the Firestore emulator; 21 is recommended (older versions only warn in firebase-tools 14, and firebase-tools 15 will require 21). Test data shapes live in `e2e/phase0/model.mjs`; update them when the schema changes.
 
 ## Notes
 
+- We use the pre-release Expo SDK 59.0.7 (npm `next` tag; `latest` is still 58.x) with React Native 0.89.1. These versions let iOS build with Swift Package Manager only, with no CocoaPods (`"useCocoaPods": false` in `app.json`). Do not add CocoaPods or a Podfile-based step; native iOS dependencies come in through Swift Package Manager.
 - `google-services.json` and `GoogleService-Info.plist` are gitignored and must exist in the repo root to build.
 - `/ios` and `/android` are generated and gitignored; change native settings through `app.json` config plugins.
 - Roadmap and architecture decisions: `docs/adr/`. Tick the checklist in ADR-0001 when an item is verified done.
