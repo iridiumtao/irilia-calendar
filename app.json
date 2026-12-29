@@ -11,6 +11,7 @@
     },
     "android": {
       "package": "com.irilia.calendar",
+      "predictiveBackGestureEnabled": true,
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
@@ -25,7 +26,9 @@
           }
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-font",
+      "expo-localization"
     ]
   }
 }
