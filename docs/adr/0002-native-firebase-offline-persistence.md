@@ -6,7 +6,7 @@
 
 ## Context
 
-Irilia Calendar 的 iOS 和 Android MVP 需要在使用者登入並下載資料後，支援離線查看與編輯行程及待辦。已寫入本機的待同步變更要在 App 程序重啟後保留，恢復連線時再送交伺服器。兩種 Firebase SDK 都能提供 Auth 和 Firestore，但 Firebase JS SDK 在 React Native 上缺少 Firestore 磁碟持久化。 [Firebase JS SDK 平台支援](https://firebase.google.com/docs/web/environments-js-sdk#other-environments)
+Irilia Calendar 的 iOS 和 Android MVP 需要在使用者登入並下載資料後，支援離線查看與編輯餐點及購物清單。已寫入本機的待同步變更要在 App 程序重啟後保留，恢復連線時再送交伺服器。兩種 Firebase SDK 都能提供 Auth 和 Firestore，但 Firebase JS SDK 在 React Native 上缺少 Firestore 磁碟持久化。 [Firebase JS SDK 平台支援](https://firebase.google.com/docs/web/environments-js-sdk#other-environments)
 
 ## Decision
 

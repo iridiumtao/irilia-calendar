@@ -61,7 +61,7 @@ Prevent rejections: soft delete, form limits equal to the Rules limits, Rules th
 
 ## 3. Schema
 
-- Put data that grows in subcollections, not in arrays or maps. A document is limited to 1 MiB. [docs]
+- Put data that grows in subcollections, not in arrays or maps. A document is limited to 1 MiB. [docs] Exception in this project: list items are a capped map keyed by item ID, so each item can be edited on its own path (ADR-0003, ADR-0004).
 - Deleting a document does **not** delete its subcollections. [docs]
 - Use automatic document IDs. Avoid sequential IDs. Use deterministic IDs only when two offline devices must reach the same document. [docs]
 - Always write every field that is filtered or sorted on, including `deletedAt: null`. `orderBy` and inequality filters leave out documents without the field. [docs]

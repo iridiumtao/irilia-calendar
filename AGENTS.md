@@ -1,6 +1,6 @@
 # Irilia Calendar
 
-Offline-first, collaborative calendar + todo app. Expo (development build, not Expo Go) with React Native Firebase (Auth, Firestore), iOS and Android.
+Offline-first meal-plan calendar with shopping lists, shared by a couple or family. Expo (development build, not Expo Go) with React Native Firebase (Auth, Firestore), iOS and Android.
 
 ## Project Scale: 5-Day Hackathon
 

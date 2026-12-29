@@ -6,91 +6,98 @@
 
 ## Context
 
-Irilia Calendar 是整合行事曆與 Todo 的行動 App，需要支援離線操作與多人協作。離線衝突與帳號快取隔離如果太晚驗證，可能得回頭修改資料模型。決定當下已完成 Expo 專案與 React Native Firebase 設定。
+Irilia Calendar 是兩人共用的餐點行事曆，附帶購物清單。每人每天記一餐（自己煮、外食、吃剩菜、其他），每餐有一張由字串組成的待辦清單；購物行程可以有日期，也可以先不排日期。前端先以兩人設計，後端要能直接支援家庭多人。
+
+離線衝突、成員移除與帳號快取隔離如果太晚驗證，可能得回頭修改資料模型。決定當下已完成 Expo 專案與 React Native Firebase 設定。
 
 ## Decision
 
-我們依 Phase 0 到 Phase 4 的順序開發：先做技術驗證，再依序完成個人工作區、協作、產品功能與強化上線。
+我們依 Phase 0 到 Phase 4 的順序開發：先做技術驗證，再依序完成個人餐點行事曆、共用、產品功能與強化上線。
 
-Firebase SDK 選型與離線驗證進度見 [ADR-0002](0002-native-firebase-offline-persistence.md)。
+Firebase SDK 選型見 [ADR-0002](0002-native-firebase-offline-persistence.md)，衝突與寫入被拒的行為見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)，資料模型與共用權限見 [ADR-0004](0004-meal-plan-data-model-and-sharing.md)。
 
 ### Phase 0 — Technical Spike
-- [ ] Expo Development Build + React Native Firebase
-- [ ] 離線 CRUD 與 App 重啟測試
 
-以下 spike 的行為依據見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)。每一項在 iOS 與 Android 都通過才打勾。
+Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資料模型的不確定性。我們自己的 Security Rules 對不對，隨 Phase 1、2 的 Emulator 測試驗證。
 
-**S1 兩個裝置離線修改後的衝突**
-- [ ] S1.1 兩人改不同欄位，兩邊的修改都保留
-- [ ] S1.2 兩人改同一欄位，後送達者的內容保留，`updatedBy` 是後送達者
-- [ ] S1.3 一人改時間、一人改時區，結果是其中一人的完整時段，不會混合
-- [ ] S1.4 刪除與編輯不論誰先送達，項目都維持已刪除，還原後看得到對方的編輯
-- [ ] S1.5 客戶端無法真正刪除文件
+測試在 Firestore Emulator 與 iOS 模擬器上執行，全部要能用一個指令、30 分鐘內自動跑完。這台 Mac 沒有 Android SDK，Android 的驗證移到 Phase 4。
 
-**S2 寫入被拒**
-- [ ] S2.1 成員在正常操作下（新增、編輯、刪除、還原、編輯已被刪除的項目）沒有任何寫入被拒
-- [ ] S2.2 離線修改期間被移出行事曆，App 能辨識原因，且只顯示一次說明
-- [ ] S2.3 App 開著時寫入被拒，能收到錯誤並帶回剛才輸入的內容
-- [ ] S2.4 一筆寫入被拒，不影響後面的寫入
-- [ ] S2.5 記錄 App 重啟後寫入被拒的實際行為，確認已知缺口的範圍
-- [ ] S2.6 表單擋下的內容與 Security Rules 擋下的一致
-- [ ] S2.7 未同步圖示在離線修改後出現，同步後消失，重啟後仍正確
+已打勾的項目依據 [Phase 0 Spike 報告](../phase-0-spike-report.md)。那次用的是通用行程的資料形狀，但打勾的都是與資料形狀無關的 Firestore 行為。
 
-**S3 重複行程的資料模型**
-- [ ] S3.1 主文件加單次例外文件的模型，能表達修改單次、刪除單次、修改此次及之後
-- [ ] S3.2 兩人離線改同一系列的不同次，兩邊都保留；改同一次則後送達者贏
-- [ ] S3.3 跨日光節約時間仍維持當地時間，全天行程不會偏移一天
-- [ ] S3.4 改了系列規則後，既有例外的處理方式明確，不會出現孤兒或重複的行程
-- [ ] S3.5 離線時只靠快取就能展開一個月的行程
+- [x] Expo Development Build + React Native Firebase（iOS，見 ADR-0002）
+- [x] 離線 CRUD 與 App 重啟測試（iOS，見 ADR-0002）
+- [ ] 所有 Phase 0 測試收進 repo，一個指令在 30 分鐘內全自動跑完。目前測試程式只存在暫存資料夾，重開機可能消失
 
-**S4 帳號切換與本機快取隔離**
-- [ ] S4.1 A 登出、B 登入後，B 離線時看不到 A 的資料
-- [ ] S4.2 A 尚未同步的寫入不會以 B 的身分送出，A 重新登入後仍會送出
-- [ ] S4.3 比較登出流程的做法並選定一種，不會讓使用者在不知情下失去未同步的修改
+**S1 兩個裝置離線修改後的衝突**（Emulator）
+- [x] S1.1 兩人改同一份文件的不同欄位，兩邊的修改都保留
+- [x] S1.2 兩人改同一欄位，後送達者的內容保留，`updatedBy` 是後送達者
+- [ ] S1.3 兩人在同一張清單的 map 各新增項目，兩邊的項目都保留
+- [ ] S1.4 一人用 `deleteField()` 移除項目、另一人勾選同一項目，不論誰先送達，結果都沒有 `text`
+- [ ] S1.5 兩台裝置對同一個固定 ID 各寫入一次 `set()`，最後只有一份文件，內容是後送達的那份
+- [x] S1.6 刪除與編輯不論誰先送達，文件都維持已刪除
 
-**S5 快取完整性**
-- [ ] S5.1 離線時能看到已載入過的月份
-- [ ] S5.2 離線時能區分「沒有行程」與「這個月還沒下載」
+**S2 寫入被拒**（iOS）
+- [x] S2.1 App 開著時寫入被拒，能收到錯誤
+- [x] S2.2 一筆寫入被拒，不影響後面其他文件的寫入
+- [x] S2.3 記錄 App 重啟後寫入被拒的實際行為，確認已知缺口的範圍
+- [x] S2.4 離線修改期間被移出行事曆，App 能辨識原因，且只顯示一次說明
+- [ ] S2.5 離線修改期間被改成只能看，App 能辨識原因，且只顯示一次說明
+- [x] S2.6 未同步標示在離線修改後出現，同步後消失，重啟後仍正確
 
-### Phase 1 — Personal Workspace
-- [ ] Firebase Authentication
-- [ ] Workspace 與基礎 Security Rules
-- [ ] Todo List CRUD
-- [ ] Calendar Event CRUD
-- [ ] 離線操作與同步狀態
+**S3 帳號切換與本機快取隔離**（iOS）
+- [x] S3.1 A 登出、B 登入後，B 離線時看不到 A 的資料
+- [x] S3.2 A 尚未同步的寫入不會以 B 的身分送出，A 重新登入後仍會送出
+- [x] S3.3 比較登出流程的做法並選定一種，不會讓使用者在不知情下失去未同步的修改
 
-### Phase 2 — Collaboration
-- [ ] Workspace 邀請與加入
+**S4 快取完整性**（iOS）
+- [ ] S4.1 監聽整個行事曆，首次下載完成後，離線時能看到任何一個月份
+- [ ] S4.2 首次下載完成前，App 能區分「這天沒有安排」與「還沒下載」
+
+### Phase 1 — Personal Meal Plan
+- [ ] 登入（登入方式由 Firebase Authentication 處理）
+- [ ] 第一次登入時建立行事曆，基礎 Security Rules
+- [ ] 月曆、今日卡片、單日彈窗
+- [ ] 餐點 CRUD（類型、背景色、名稱、清單項目）
+- [ ] 購物行程 CRUD（名稱、選填日期、清單項目）
+- [ ] 同步狀態列與未同步標示
+- [ ] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒
+
+### Phase 2 — Sharing
+- [ ] 用 email 邀請與接受邀請
 - [ ] Owner / Editor / Viewer 權限
-- [ ] 多人非同步編輯
-- [ ] Conflict Resolution Policy
-- [ ] Soft Delete 與成員移除
+- [ ] 替其他成員安排餐點
+- [ ] 改變角色與停止共用
+- [ ] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作
+- [ ] 被移出的成員手機上已下載的內容仍可唯讀查看，並只收到一次說明
 
 ### Phase 3 — Product Features
-- [ ] Recurring Events
-- [ ] Recurring Tasks
-- [ ] Calendar / Todo 整合呈現
-- [ ] 跨時區與 All-day Events
 - [ ] 帳號刪除及資料匯出
 
 ### Phase 4 — Hardening
-- [ ] Security Rules Emulator Tests
+- [ ] Security Rules Emulator Tests 補強
+- [ ] Android 上重跑 Phase 0 的 S2 至 S4
 - [ ] 多裝置 E2E Tests
 - [ ] 離線及同步失敗測試
 - [ ] Firestore 用量監控
 - [ ] CI/CD 與正式部署
 
+### 暫不排入
+- 一個使用者參加多個行事曆
+- 超過兩人的成員介面（後端已支援，見 ADR-0004）
+- 刪除後的復原介面
+- 重複餐點、時段與時區
+
 ## Alternatives Considered
 
-### 功能優先，離線與協作之後再補
+### 功能優先，離線與共用之後再補
 - **Pros**: 較早有可展示的畫面
-- **Cons**: 衝突處理可能迫使資料模型重做
+- **Cons**: 衝突與成員移除的處理可能迫使資料模型重做
 - **Why not**: 離線同步是風險最高的部分
 
-### 第一階段就做多人協作
+### 第一階段就做共用
 - **Pros**: 權限模型一開始就定型
 - **Cons**: 同時除錯權限、同步與 CRUD，問題難以定位
-- **Why not**: 個人工作區可以先獨立驗證
+- **Why not**: 個人行事曆可以先獨立驗證；資料模型在 Phase 1 就依 ADR-0004 支援多人，所以 Phase 2 不必改 schema
 
 ## Consequences
 
@@ -100,9 +107,9 @@ Firebase SDK 選型與離線驗證進度見 [ADR-0002](0002-native-firebase-offl
 
 ### Negative
 - Phase 0 不會產出使用者看得到的功能
-- 協作功能較晚才能取得回饋
+- 共用功能較晚才能取得回饋
 
 ### Risks
-- **資料模型返工**：時區、All-day、`deletedAt`、Workspace 歸屬等欄位，在 Phase 1 設計 schema 時就先定好。
 - **Security Rules 太晚測試**：Emulator Tests 從 Phase 1 隨規則一起寫，Phase 4 只做補強。
 - **衝突靜默覆蓋**：Firestore 離線寫入預設是後寫入者覆蓋，transaction 離線時無法執行。處理方式見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)。
+- **舊的 spike 結果**：[Phase 0 Spike 報告](../phase-0-spike-report.md)是用通用行程模型測的。衝突、寫入被拒、帳號切換與快取的結論仍可參考，重複行程與時區的部分已不適用。

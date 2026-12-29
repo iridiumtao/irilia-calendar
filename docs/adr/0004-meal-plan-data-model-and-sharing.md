@@ -1,0 +1,183 @@
+# ADR-0004: 餐點行事曆的資料模型與共用權限
+
+**Date**: 2026-12-29
+**Status**: accepted
+**Deciders**: 歐東 Iridium
+
+## Context
+
+UI 設計見 [Meal plan app design](https://claude.ai/artifact/JcMqnAZB5UDVc4vpSTaur6)。使用者在月曆上看到每天自己和對方吃什麼（自己煮、外食、吃剩菜、其他），點開一天可以安排餐點，每餐有一張由字串組成的清單（步驟或食材）。另有購物行程，可以排在某天，也可以先不排日期。
+
+- 前端以兩人設計，後端要直接支援家庭多人，之後只換 UI。
+- 一個使用者目前只參加一個行事曆，多個行事曆之後再考慮。
+- Viewer 只能看，不能做任何修改，包括勾選項目。
+- 停止共用就是移除存取權：資料保留，被移出的人看不到之後的新內容。
+- 登入方式由 Firebase Authentication 處理。
+
+## Decision
+
+### 集合
+
+```
+calendars/{calendarId}
+calendars/{calendarId}/meals/{date}_{ownerUid}
+calendars/{calendarId}/trips/{autoId}
+invites/{calendarId}_{email}
+```
+
+```ts
+enum Role {
+  Owner = 'owner',
+  Editor = 'editor',
+  Viewer = 'viewer',
+}
+
+enum MealType {
+  Cook = 'cook',
+  EatOut = 'out',
+  Leftovers = 'left',
+  Other = 'other',
+}
+
+// Stored as a token; the UI maps each token to an actual color,
+// so the palette can change without migrating data.
+enum MealColor {
+  Color1 = 'color1',
+  Color2 = 'color2',
+  Color3 = 'color3',
+  Color4 = 'color4',
+  Color5 = 'color5',
+}
+
+enum InviteStatus {
+  Pending = 'pending',
+  Accepted = 'accepted',
+  Cancelled = 'cancelled',
+}
+
+type Calendar = {
+  ownerUid: string;
+  memberUids: string[];                  // 查詢「我參加的行事曆」與 Security Rules
+  members: Record<string, {
+    role: Role;
+    name: string;                        // 加入時取自 Auth 的顯示名稱
+    joinedAt: Timestamp;
+  }>;
+};
+
+type Meal = {
+  date: string;                          // 'YYYY-MM-DD'，當地日期，沒有時段與時區
+  ownerUid: string;                      // 這一餐是誰的，不一定是建立者
+  type: MealType;
+  backgroundColor: MealColor;            // 使用者從 5 個顏色中選，建立時預設 Color1
+  name: string;                          // 可以是空字串
+  items: Record<string, Item>;           // key 是客戶端產生的隨機 ID
+  deletedAt: Timestamp | null;
+  deletedBy: string | null;
+  updatedBy: string;
+  updatedAt: Timestamp;
+};
+
+type Trip = {
+  ownerUid: string;
+  name: string;                          // 可以是空字串
+  date: string | null;                   // null 是「還沒排日期」
+  items: Record<string, Item>;
+  deletedAt: Timestamp | null;
+  deletedBy: string | null;
+  updatedBy: string;
+  updatedAt: Timestamp;
+};
+
+type Item = {
+  text: string;                          // 沒有 text 的項目不顯示（見 ADR-0003）
+  done: boolean;
+  addedAt: Timestamp;                    // 客戶端時間，只用來排序
+};
+
+type Invite = {
+  calendarId: string;
+  email: string;                         // 一律存小寫
+  role: Role.Editor | Role.Viewer;
+  invitedBy: string;
+  status: InviteStatus;
+  createdAt: Timestamp;
+};
+```
+
+- Firestore 存的是 enum 的字串值。Security Rules 只接受列出的值，所以新增 enum 值時，要先部署 Security Rules，再發布會寫入新值的 App。
+- `MealType.Other` 的圖示與 `MealColor` 的實際色值，UI 還沒有設計。
+
+### 每人每天一餐
+餐點的文件 ID 是 `{date}_{ownerUid}`，「每人每天最多一餐」由文件 ID 保證，不靠程式檢查。多人時每位成員各自一份，不需要改模型。
+
+### 不儲存的資料
+顏色、頭像字母、未同步標示、同步狀態、「下一個空白日」、月曆上與自己相同就隱藏的對方類型，都從既有資料與快照的 metadata 算出。成員的顏色依 `joinedAt` 排序決定。
+
+### 讀取
+- 用 `calendars where memberUids array-contains uid` 找到自己的行事曆。目前只會有一個；若因接受邀請而有兩個，顯示 `joinedAt` 最新的那個。
+- 監聽整個 `meals` 與 `trips`（`deletedAt == null`），不按月份查詢。兩人一年約 730 餐，規模夠小；首次下載完成後，離線時任何月份都完整。
+
+### 長度限制
+不設限制，表單與 Security Rules 都不檢查名稱長度、項目長度或項目數量。Security Rules 只檢查欄位、型別與 enum 值。
+
+儲存前清掉被切半的 emoji（落單的 surrogate）。Spike 發現 JS SDK 遇到它會讓寫入卡在佇列，iOS 則會存成 `�`。
+
+### 權限
+
+| 動作 | Owner | Editor | Viewer |
+|---|---|---|---|
+| 查看餐點與購物行程 | ✓ | ✓ | ✓ |
+| 建立、編輯、刪除任何成員的餐點與購物行程，勾選項目 | ✓ | ✓ | |
+| 邀請、改變角色、停止共用 | ✓ | | |
+
+- `ownerUid` 必須是目前的成員。
+- 每次寫入都必須帶 `updatedBy == request.auth.uid` 與 `updatedAt == request.time`。
+- 客戶端不能真正刪除文件。
+
+### 邀請與加入
+1. 第一次登入時，先查有沒有寄給自己 email 的邀請；沒有才建立自己的行事曆，自己是 Owner。
+2. Owner 寫入 `invites/{calendarId}_{email}`，文件 ID 固定，讓 Security Rules 能直接讀到。
+3. 受邀者接受時，用一個 batch 把自己加進 `members` 與 `memberUids`，並把邀請改成 `accepted`。Security Rules 只允許加入自己、角色與邀請相同、邀請還是 `pending`，且 `request.auth.token.email_verified` 為真、email 相符。
+
+### 停止共用
+- Owner 用一個 batch 移除該成員，並把對應的邀請改成 `cancelled`，避免他用舊邀請重新加入。
+- 行事曆裡的資料都保留，包括被移出者的餐點。畫面只顯示目前成員的座位，被移出者的餐點留在資料庫但不顯示。
+- 被移出者的「我參加的行事曆」查詢在伺服器確認後少了這一個，App 顯示一次說明。手機上已下載的內容仍可唯讀查看，之後的更新都收不到。這只是盡量保留：快取可能被清掉，登出也會清除。
+
+## Alternatives Considered
+
+### 依成員人數寫死兩人欄位（例如 `meals.mine`、`meals.theirs`）
+- **Pros**: 和目前 UI 一對一
+- **Cons**: 要支援家庭時得改 schema 與 Security Rules
+- **Why not**: 以 `ownerUid` 區分，多人不需要遷移
+
+### `users/{uid}` 記錄目前的行事曆
+- **Pros**: 一次讀取就知道要開哪個行事曆
+- **Cons**: 被移出時這份文件不會變，App 只能從權限錯誤猜原因；多一份要保持一致的資料
+- **Why not**: `memberUids` 查詢在伺服器確認後就能明確知道自己被移出了，之後要支援多個行事曆也直接可用
+
+### 邀請連結或邀請碼
+- **Pros**: 不依賴 email 相符，Apple「隱藏我的電子郵件」的使用者也能加入
+- **Cons**: 要處理連結分享、過期與 deep link
+- **Why not**: UI 設計是用 email 邀請；先接受下面的風險
+
+## Consequences
+
+### Positive
+- 「每人每天一餐」與「離線不重複」由文件 ID 保證
+- 從兩人換成家庭只需要改 UI
+- 每次寫入的 Security Rules 只需要讀一次行事曆文件
+
+### Negative
+- 接受邀請後，受邀者原本的行事曆會留著但看不到，直到支援多個行事曆
+- 被移出者的餐點留在資料庫但不顯示，佔用少量空間
+
+### Risks
+- **Apple 隱藏 email**：用 Apple 登入並隱藏 email 的人，登入的 email 是轉寄地址，和邀請的 email 不同，會無法接受邀請。如果實際使用時遇到，就改用邀請碼。
+- **未驗證的 email**：若之後啟用 email／密碼登入，必須先完成 email 驗證才能接受邀請。
+- **超過單一文件上限**：一餐或一個購物行程的所有項目都在同一份文件，Firestore 單一文件最多 1 MiB。若有人貼入極長的內容讓文件超過上限，那筆修改會被拒並消失。正常使用不會發生，接受這個缺口，不為它加限制。
+
+## Verification
+
+驗收條件見 [ADR-0001 Phase 0](0001-phased-mvp-roadmap.md#phase-0--technical-spike) 的 S1、S4，以及 Phase 1、2 的 Security Rules 測試。
