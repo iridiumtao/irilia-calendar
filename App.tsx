@@ -12,6 +12,9 @@ import { SignInScreen } from './src/auth/SignInScreen';
 import { SignOutButton } from './src/auth/SignOutButton';
 import { useAuthUser } from './src/auth/useAuthUser';
 
+// TEMPORARY TEST UI: the loading view, sign-in screen and placeholder home are
+// only for testing auth on a device. The UI teammate owns the real screens;
+// keep the auth gate logic (useAuthUser + subscribeToAuth) when replacing them.
 export default function App() {
   const auth = useAuthUser(subscribeToAuth);
 
@@ -27,7 +30,7 @@ export default function App() {
         <SignInScreen signIn={signInWithEmail} signUp={signUpWithEmail} />
       )}
       {auth.status === 'signedIn' && (
-        // Placeholder home until the calendar screen lands.
+        // Placeholder home (test only) until the real calendar screen lands.
         <View style={styles.center}>
           <Text accessibilityRole="header" style={styles.title}>
             {auth.user.displayName ?? auth.user.email}
