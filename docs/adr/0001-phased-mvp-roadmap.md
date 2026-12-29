@@ -12,6 +12,8 @@ Irilia Calendar 是整合行事曆與 Todo 的行動 App，需要支援離線操
 
 我們依 Phase 0 到 Phase 4 的順序開發：先做技術驗證，再依序完成個人工作區、協作、產品功能與強化上線。
 
+Firebase SDK 選型與離線驗證進度見 [ADR-0002](0002-native-firebase-offline-persistence.md)。
+
 ### Phase 0 — Technical Spike
 - [ ] Expo Development Build + React Native Firebase
 - [ ] 離線 CRUD 與 App 重啟測試

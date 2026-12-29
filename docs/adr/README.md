@@ -3,3 +3,4 @@
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
 | [0001](0001-phased-mvp-roadmap.md) | MVP 分階段開發，先驗證離線同步再做功能 | accepted | 2026-12-29 |
+| [0002](0002-native-firebase-offline-persistence.md) | 採用 React Native Firebase 與 Firestore 原生離線持久化 | accepted | 2026-12-29 |
