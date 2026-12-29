@@ -21,6 +21,14 @@ export type SignInScreenProps = {
   signUp: (name: string, email: string, password: string) => Promise<void>;
 };
 
+/**
+ * TEMPORARY TEST UI. Not the product design.
+ *
+ * This screen exists only so the auth flow can be exercised on a device. The
+ * real UI is owned by the UI teammate and will replace it; feel free to delete
+ * or restyle this file. Keep the behavior it relies on, which lives outside
+ * the UI: validateCredentials.ts, authErrors.ts and firebaseAuthService.ts.
+ */
 export function SignInScreen({ signIn, signUp }: SignInScreenProps) {
   const [mode, setMode] = useState<Mode>('signIn');
   const [name, setName] = useState('');

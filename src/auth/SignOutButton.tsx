@@ -6,6 +6,14 @@ export type SignOutButtonProps = {
   signOut: () => Promise<void>;
 };
 
+/**
+ * TEMPORARY TEST UI. Not the product design.
+ *
+ * The UI teammate owns where and how sign-out appears. Whatever replaces this
+ * button must keep its behavior: call checkUnsyncedChanges() first and, if it
+ * is true, warn that unsent edits will be lost and default to staying signed in
+ * (Phase 0 S3.3). The cache itself is cleared in firebaseAuthService.ts.
+ */
 export function SignOutButton({ checkUnsyncedChanges, signOut }: SignOutButtonProps) {
   const [busy, setBusy] = useState(false);
 
