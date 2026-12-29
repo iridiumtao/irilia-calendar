@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Button, StyleSheet, Text, View } from 'react-native';
 
 import {
   checkUnsyncedChanges,
@@ -10,11 +10,17 @@ import {
 } from './src/auth/firebaseAuthService';
 import { SignInScreen } from './src/auth/SignInScreen';
 import { SignOutButton } from './src/auth/SignOutButton';
-import { useAuthUser } from './src/auth/useAuthUser';
+import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
+import { useMyCalendar } from './src/calendar/useMyCalendar';
+import { firestoreCalendarDeps } from './src/data/calendars';
+import { firestore } from './src/firebase';
+
+const calendarDeps = firestoreCalendarDeps(firestore);
 
 // TEMPORARY TEST UI: the loading view, sign-in screen and placeholder home are
 // only for testing auth on a device. The UI teammate owns the real screens;
-// keep the auth gate logic (useAuthUser + subscribeToAuth) when replacing them.
+// keep the auth gate logic (useAuthUser + subscribeToAuth) and the calendar
+// gate (useMyCalendar + firestoreCalendarDeps) when replacing them.
 export default function App() {
   const auth = useAuthUser(subscribeToAuth);
 
@@ -29,16 +35,36 @@ export default function App() {
       {auth.status === 'signedOut' && (
         <SignInScreen signIn={signInWithEmail} signUp={signUpWithEmail} />
       )}
-      {auth.status === 'signedIn' && (
-        // Placeholder home (test only) until the real calendar screen lands.
-        <View style={styles.center}>
-          <Text accessibilityRole="header" style={styles.title}>
-            {auth.user.displayName ?? auth.user.email}
-          </Text>
-          <SignOutButton checkUnsyncedChanges={checkUnsyncedChanges} signOut={signOutOfAccount} />
-        </View>
-      )}
+      {auth.status === 'signedIn' && <Home user={auth.user} />}
     </>
+  );
+}
+
+// Placeholder home (test only) until the real calendar screen lands.
+function Home({ user }: { user: AuthUser }) {
+  const calendar = useMyCalendar(calendarDeps, user);
+
+  return (
+    <View style={styles.center}>
+      <Text accessibilityRole="header" style={styles.title}>
+        {user.displayName ?? user.email}
+      </Text>
+      {calendar.status === 'loading' && (
+        <>
+          <ActivityIndicator />
+          <Text style={styles.note}>正在準備你的行事曆…</Text>
+        </>
+      )}
+      {calendar.status === 'ready' && <Text style={styles.note}>行事曆已就緒</Text>}
+      {calendar.status === 'error' && (
+        <>
+          <Text style={styles.note}>行事曆沒有準備好，請再試一次。</Text>
+          <Button title="再試一次" onPress={calendar.retry} />
+        </>
+      )}
+      {/* Kept on every state, so a phone stuck offline with an empty cache can still sign out. */}
+      <SignOutButton checkUnsyncedChanges={checkUnsyncedChanges} signOut={signOutOfAccount} />
+    </View>
   );
 }
 
@@ -52,4 +78,5 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   title: { color: '#111', fontSize: 24, fontWeight: '600', textAlign: 'center' },
+  note: { color: '#444', fontSize: 16, textAlign: 'center' },
 });

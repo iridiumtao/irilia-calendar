@@ -19,7 +19,7 @@ UI 設計見 [Meal plan app design](https://claude.ai/artifact/JcMqnAZB5UDVc4vpS
 ### 集合
 
 ```
-calendars/{calendarId}
+calendars/{calendarId}                    // 自己建立的那本，calendarId 是自己的 uid
 calendars/{calendarId}/meals/{date}_{ownerUid}
 calendars/{calendarId}/trips/{autoId}
 invites/{calendarId}_{email}
@@ -138,7 +138,10 @@ Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `upda
 - 客戶端不能真正刪除文件。
 
 ### 邀請與加入
-1. 第一次登入時，先查有沒有寄給自己 email 的邀請；沒有才建立自己的行事曆，自己是 Owner。
+1. 第一次登入時，先查有沒有寄給自己 email 的邀請；沒有才建立自己的行事曆，自己是 Owner（Phase 1 還沒有邀請，直接建立）。
+   - 自己建立的那本行事曆，ID 固定是自己的 uid（`calendars/{uid}`）。兩支手機同時第一次登入會寫到同一份文件，後到的寫入對 Security Rules 來說是 update 而被拒；被拒的那支手機再向伺服器查一次，打開另一支手機建立的那本。接受邀請後加入的行事曆 ID 是對方的 uid，目前要開哪本仍依自己的 `joinedAt` 決定。
+   - 只有伺服器確認查無行事曆才建立。只有空快取（例如新手機離線）時繼續等，不建立，以免多出一本空的行事曆。已下載過的行事曆離線也直接打開；剛建立的要等伺服器確認才算完成。
+   - 成員名稱取自 Auth 的顯示名稱。註冊時 Auth 可能還沒存好名字，先用註冊表單上的名字；都拿不到時（例如 `updateProfile` 失敗後重開 App）用「成員」。Security Rules 只檢查名稱是字串。
 2. Owner 寫入 `invites/{calendarId}_{email}`，文件 ID 固定，讓 Security Rules 能直接讀到。
 3. 受邀者接受時，用一個 batch 把自己加進 `members` 與 `memberUids`，並把邀請改成 `accepted`。Security Rules 只允許加入自己、角色與邀請相同、邀請還是 `pending`，且 `request.auth.token.email_verified` 為真、email 相符。
 
