@@ -11,6 +11,9 @@ module.exports = {
   testEnvironment: 'node',
   roots: ['<rootDir>/test'],
   transform: { '\\.ts$': ['babel-jest', { presets: [babelPresetExpo] }] },
-  moduleNameMapper: { '^@react-native-firebase/firestore$': 'firebase/firestore' },
+  moduleNameMapper: {
+    '^@react-native-firebase/firestore$': 'firebase/firestore',
+    '^expo-file-system$': '<rootDir>/test/fakeFileSystem.ts',
+  },
   testTimeout: 20000,
 };

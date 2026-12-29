@@ -51,7 +51,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 **S4 快取完整性**（iOS）
 - [x] S4.1 監聽整個行事曆，首次下載完成後，離線時能看到任何一個月份
-- [x] S4.2 首次下載完成前，App 能區分「這天沒有安排」與「還沒下載」
+- [x] S4.2 首次下載完成前，App 能區分「這天沒有安排」與「還沒下載」。離線重開後也能區分：監聽回傳的 `downloaded`（見下方風險）
 
 ### Phase 1 — Personal Meal Plan
 - [x] 登入：Email + 密碼。Apple、Google 與 Email 連結延後到 MVP 之後
@@ -113,5 +113,5 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - **Security Rules 太晚測試**：Emulator Tests 從 Phase 1 隨規則一起寫，Phase 4 只做補強。
 - **衝突靜默覆蓋**：Firestore 離線寫入預設是後寫入者覆蓋，transaction 離線時無法執行。處理方式見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)。
 - **Spike 結果**：見 [Phase 0 Spike 報告](../phase-0-spike-report.md)，包括必須由 App 處理的事項與還沒驗證的部分。
-- **首次下載與離線重開分不清**：監聽回傳的 `serverConfirmed` 只記得這次訂閱有沒有收到伺服器快照，App 離線重開後會是 false，無法區分「之前已下載、這天沒有安排」和「從未下載」。接上空白狀態與同步狀態列前，要把「首次下載」和「離線重開」分開驗收，必要時把「已下載過」存在本機。
+- **首次下載與離線重開分不清**（已處理）：`serverConfirmed` 只記得這次訂閱有沒有收到伺服器快照，App 離線重開後會是 false。因此監聽另外回傳 `downloaded`：這支手機上、這個使用者的這個行事曆的餐點或採買清單，只要收過一次伺服器快照就是 true，重開後仍保留，登出時跟 Firestore 快取一起清掉。旗標用 `expo-file-system` 存成文件資料夾裡的空檔案（Expo 本來就內含，沒有新增原生模組）。空白狀態用 `downloaded` 判斷「這天沒有安排」或「還沒下載」，同步狀態列用 `serverConfirmed` 判斷「現在是否為最新」。Emulator 測試涵蓋首次下載與離線重開；實機上的離線重開，等空白狀態與同步狀態列接上後再一起驗收。已知限制：旗標寫入失敗時只影響下次啟動，該次會顯示「還沒下載」直到連上線。
 - **資料結構還會小改**：測試資料的形狀集中在 `e2e/phase0/model.mjs`，schema 調整時一併更新，並重跑 `npm run test:phase0`。

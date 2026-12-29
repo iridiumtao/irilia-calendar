@@ -19,7 +19,9 @@ describe('clearCacheOnSignOut', () => {
   const user: AuthUser = { uid: 'u1', email: 'a@b.co', displayName: 'A' };
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  const setup = (overrides: { clearPersistence?: () => Promise<void> } = {}) => {
+  const setup = (
+    overrides: { clearPersistence?: () => Promise<void>; clearDownloaded?: () => void } = {},
+  ) => {
     const calls: string[] = [];
     let emit: (user: AuthUser | null) => void = () => {};
     const unsubscribe = jest.fn();
@@ -31,6 +33,7 @@ describe('clearCacheOnSignOut', () => {
       terminate: jest.fn(async () => void calls.push('terminate')),
       clearPersistence:
         overrides.clearPersistence ?? jest.fn(async () => void calls.push('clearPersistence')),
+      clearDownloaded: overrides.clearDownloaded ?? jest.fn(() => void calls.push('clearDownloaded')),
       reportError: jest.fn(),
     };
     const received: (AuthUser | null)[] = [];
@@ -50,9 +53,22 @@ describe('clearCacheOnSignOut', () => {
   it('terminates Firestore and clears the cache before reporting signed out', async () => {
     const { emit, calls } = setup();
     emit(null);
-    expect(calls).toEqual(['terminate']);
+    expect(calls).toEqual(['clearDownloaded', 'terminate']);
+    await flush();
+    expect(calls).toEqual(['clearDownloaded', 'terminate', 'clearPersistence', 'signedOut']);
+  });
+
+  it('still clears the Firestore cache when forgetting downloaded calendars fails', async () => {
+    const failure = new Error('delete failed');
+    const { emit, calls, deps } = setup({
+      clearDownloaded: () => {
+        throw failure;
+      },
+    });
+    emit(null);
     await flush();
     expect(calls).toEqual(['terminate', 'clearPersistence', 'signedOut']);
+    expect(deps.reportError).toHaveBeenCalledWith(failure);
   });
 
   it('still reports signed out and reports the error when clearing fails', async () => {

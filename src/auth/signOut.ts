@@ -3,6 +3,8 @@ import type { AuthUser, SubscribeToAuth } from './useAuthUser';
 export type ClearCacheDeps = {
   terminate: () => Promise<void>;
   clearPersistence: () => Promise<void>;
+  // Forgets which calendars were downloaded on this phone (src/data/downloaded.ts).
+  clearDownloaded: () => void;
   reportError: (error: unknown) => void;
 };
 
@@ -36,7 +38,8 @@ export async function hasUnsyncedChanges(
  * the sign-out button: Firebase can sign a user out on its own (password changed
  * elsewhere, account disabled), and an earlier failed clear is retried on the
  * next launch. Clearing also deletes unsent writes, so the sign-out button warns
- * first when hasUnsyncedChanges() is true.
+ * first when hasUnsyncedChanges() is true. The "downloaded" flags go with the
+ * cache, so the next account does not read an empty calendar as "nothing planned".
  */
 export function clearCacheOnSignOut(subscribe: SubscribeToAuth, deps: ClearCacheDeps): SubscribeToAuth {
   return (listener) => {
@@ -63,6 +66,12 @@ export function clearCacheOnSignOut(subscribe: SubscribeToAuth, deps: ClearCache
 }
 
 async function clearCache(deps: ClearCacheDeps): Promise<void> {
+  // First and on its own, so a failure here never keeps the Firestore cache from being cleared.
+  try {
+    deps.clearDownloaded();
+  } catch (error) {
+    deps.reportError(error);
+  }
   try {
     // clearPersistence fails while the instance runs; terminate stops it and its listeners.
     await deps.terminate();

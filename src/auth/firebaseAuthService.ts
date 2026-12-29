@@ -9,6 +9,7 @@ import {
 } from '@react-native-firebase/auth';
 import { clearPersistence, terminate, waitForPendingWrites } from '@react-native-firebase/firestore';
 
+import { clearDownloaded } from '../data/downloaded';
 import { firebaseAuth, firestore } from '../firebase';
 import { clearCacheOnSignOut, hasUnsyncedChanges } from './signOut';
 import type { AuthUser, SubscribeToAuth } from './useAuthUser';
@@ -34,6 +35,7 @@ const subscribeToFirebaseAuth: SubscribeToAuth = (listener) => {
 export const subscribeToAuth: SubscribeToAuth = clearCacheOnSignOut(subscribeToFirebaseAuth, {
   terminate: () => terminate(firestore),
   clearPersistence: () => clearPersistence(firestore),
+  clearDownloaded,
   reportError: (error) => console.warn('Clearing the local cache on sign-out failed', error),
 });
 

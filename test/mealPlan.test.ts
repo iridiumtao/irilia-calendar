@@ -12,6 +12,7 @@ import {
 import type { Firestore } from '@react-native-firebase/firestore';
 import { collection, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import type { CalendarContext } from '../src/data/context';
+import { clearDownloaded } from '../src/data/downloaded';
 import { addItem, removeItem, setItemDone } from '../src/data/items';
 import { deleteMeal, editMeal, listenMeals, mealId, planMeal } from '../src/data/meals';
 import type { Listing } from '../src/data/lists';
@@ -248,6 +249,39 @@ describe('review fixes', () => {
     await deleted;
     const synced = await nextListing(listenMeals, me, (l) => l.serverConfirmed && l.unsyncedIds.length === 0);
     expect(synced.docs).toEqual([]);
+  });
+});
+
+// The flag behind "nothing planned" versus "not downloaded yet" (ADR-0001 S4.2). A new listener on
+// a phone whose network is off stands in for an app restart while offline.
+describe('downloaded', () => {
+  test('an empty calendar reads as downloaded after one server snapshot, even offline later', async () => {
+    const me = as(OWNER);
+    await disableNetwork(me.db as never);
+    const never = await nextListing(listenMeals, me, () => true);
+    expect(never).toMatchObject({ docs: [], serverConfirmed: false, downloaded: false });
+
+    await enableNetwork(me.db as never);
+    const online = await nextListing(listenMeals, me, (l) => l.serverConfirmed);
+    expect(online).toMatchObject({ docs: [], downloaded: true });
+
+    await disableNetwork(me.db as never);
+    const restarted = await nextListing(listenMeals, me, () => true);
+    expect(restarted).toMatchObject({ docs: [], serverConfirmed: false, downloaded: true });
+    // Trips are downloaded by their own listener.
+    expect(await nextListing(listenTrips, me, () => true)).toMatchObject({ downloaded: false });
+  });
+
+  test('the flag belongs to one user, and sign-out forgets it', async () => {
+    const me = as(OWNER);
+    await nextListing(listenMeals, me, (l) => l.serverConfirmed);
+    const other = as(EDITOR);
+    await disableNetwork(other.db as never);
+    expect(await nextListing(listenMeals, other, () => true)).toMatchObject({ downloaded: false });
+
+    clearDownloaded();
+    await disableNetwork(me.db as never);
+    expect(await nextListing(listenMeals, me, () => true)).toMatchObject({ downloaded: false });
   });
 });
 
