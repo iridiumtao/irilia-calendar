@@ -10,10 +10,11 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import type { Firestore } from '@react-native-firebase/firestore';
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import type { CalendarContext } from '../src/data/context';
 import { addItem, removeItem, setItemDone } from '../src/data/items';
 import { deleteMeal, editMeal, listenMeals, mealId, planMeal } from '../src/data/meals';
+import type { Listing } from '../src/data/lists';
 import { deleteTrip, editTrip, listenTrips, startTrip } from '../src/data/trips';
 import { MealColor, MealType } from '../src/model/mealPlan';
 
@@ -163,6 +164,90 @@ describe('trips', () => {
       }, reject);
     });
     expect(ids).toEqual([kept.id]);
+  });
+});
+
+// Resolves with the first listing that passes the check.
+function nextListing<T>(
+  listen: (ctx: CalendarContext, on: (l: Listing<T>) => void, onError: (e: Error) => void) => () => void,
+  ctx: CalendarContext,
+  check: (l: Listing<T>) => boolean,
+): Promise<Listing<T>> {
+  return new Promise((resolve, reject) => {
+    let stop: (() => void) | undefined;
+    let done = false;
+    stop = listen(ctx, (l) => {
+      if (done || !check(l)) return;
+      done = true;
+      stop?.();
+      resolve(l);
+    }, reject);
+    if (done) stop();
+  });
+}
+
+describe('review fixes', () => {
+  test('saving a stale full draft does not bring back a deleted meal or drop new items', async () => {
+    const mine = as(OWNER);
+    const theirs = as(EDITOR);
+    const id = mealId(DATE, OWNER);
+    await planMeal(mine, { date: DATE, type: MealType.Cook, name: 'Soup' });
+    const draft = { ...(await adminRead(mealPath(id))), name: 'Miso soup' };
+    const added = addItem(theirs, { kind: 'meals', id }, 'Tofu');
+    await added.saved;
+    await deleteMeal(theirs, id);
+
+    await editMeal(mine, id, draft as never);
+    const stored = await adminRead(mealPath(id));
+    expect(stored?.name).toBe('Miso soup');
+    expect(stored?.deletedBy).toBe(EDITOR);
+    expect(stored?.deletedAt).not.toBeNull();
+    expect(Object.keys(stored?.items as object)).toContain(added.id);
+  });
+
+  test('a stale trip draft keeps the delete, and date null still clears the date', async () => {
+    const me = as(OWNER);
+    const trip = startTrip(me, { name: 'Market', date: DATE });
+    await trip.saved;
+    const draft = { ...(await adminRead(tripPath(trip.id))), date: null };
+    await deleteTrip(as(EDITOR), trip.id);
+    await editTrip(me, trip.id, { ...draft, name: undefined } as never);
+    const stored = await adminRead(tripPath(trip.id));
+    expect(stored).toMatchObject({ date: null, name: 'Market', deletedBy: EDITOR });
+  });
+
+  // Accepted gap (ADR-0003): an item added offline to a meal that someone else deletes and plans
+  // again lands in the new meal, because both plans share one document id.
+  test('an offline item on a deleted meal lands in the re-planned meal', async () => {
+    const mine = as(OWNER);
+    const theirs = as(EDITOR);
+    const id = mealId(DATE, OWNER);
+    await planMeal(mine, { date: DATE, type: MealType.Cook });
+    await getDoc(doc(mine.db as never, mealPath(id)));
+    await disableNetwork(mine.db as never);
+    const added = addItem(mine, { kind: 'meals', id }, 'Tofu');
+    await deleteMeal(theirs, id);
+    await planMeal(theirs, { date: DATE, ownerUid: OWNER, type: MealType.EatOut });
+    await enableNetwork(mine.db as never);
+    await added.saved;
+    const stored = await adminRead(mealPath(id));
+    expect(stored?.type).toBe(MealType.EatOut);
+    expect((stored?.items as Record<string, { text: string }>)[added.id].text).toBe('Tofu');
+  });
+
+  test('a delete made offline counts as unsynced until the server has it', async () => {
+    const me = as(OWNER);
+    const id = mealId(DATE, OWNER);
+    await planMeal(me, { date: DATE, type: MealType.Cook });
+    await nextListing(listenMeals, me, (l) => l.serverConfirmed && l.docs.length === 1);
+    await disableNetwork(me.db as never);
+    const deleted = deleteMeal(me, id);
+    const offline = await nextListing(listenMeals, me, (l) => l.docs.length === 0);
+    expect(offline.unsyncedIds).toEqual([id]);
+    await enableNetwork(me.db as never);
+    await deleted;
+    const synced = await nextListing(listenMeals, me, (l) => l.serverConfirmed && l.unsyncedIds.length === 0);
+    expect(synced.docs).toEqual([]);
   });
 });
 
