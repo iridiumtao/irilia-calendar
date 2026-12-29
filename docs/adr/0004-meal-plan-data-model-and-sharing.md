@@ -22,6 +22,7 @@ UI 設計見 [Meal plan app design](https://claude.ai/artifact/JcMqnAZB5UDVc4vpS
 calendars/{calendarId}                    // 自己建立的那本，calendarId 是自己的 uid
 calendars/{calendarId}/meals/{date}_{ownerUid}
 calendars/{calendarId}/trips/{autoId}
+calendars/{calendarId}/settings/look
 invites/{calendarId}_{email}
 ```
 
@@ -39,15 +40,36 @@ enum MealType {
   NotSure = 'not sure',
 }
 
-// Stored as a token; the UI maps each token to an actual color,
-// so the palette can change without migrating data.
+// Stored as a token; CalendarLook.listColors maps each token to an actual color,
+// so members can change the palette without migrating meals.
 enum MealColor {
   Color1 = 'color1',
   Color2 = 'color2',
   Color3 = 'color3',
   Color4 = 'color4',
-  Color5 = 'color5',
 }
+
+// The 16 icons in the design. Stored as an id; the app draws it.
+enum MealIcon {
+  Pot = 'pot',
+  Pan = 'pan',
+  ChefHat = 'hat',
+  Bowl = 'bowl',
+  Fork = 'fork',
+  Pizza = 'pizza',
+  Burger = 'burger',
+  Drink = 'cup',
+  Container = 'box',
+  Fridge = 'fridge',
+  Takeout = 'takeout',
+  Apple = 'apple',
+  Nose = 'nose',
+  Paw = 'paw',
+  Question = 'ask',
+  Heart = 'heart',
+}
+
+type HexColor = string;                  // '#RRGGBB'
 
 enum InviteStatus {
   Pending = 'pending',
@@ -69,7 +91,7 @@ type Meal = {
   date: string;                          // 'YYYY-MM-DD'，當地日期，沒有時段與時區
   ownerUid: string;                      // 這一餐是誰的，不一定是建立者
   type: MealType;
-  backgroundColor: MealColor;            // 使用者從 5 個顏色中選，建立時預設 Color1
+  backgroundColor: MealColor | null;     // null 是白色（沒有底色），建立時的預設值
   name: string;                          // 可以是空字串
   items: Record<string, Item>;           // key 是客戶端產生的隨機 ID
   deletedAt: Timestamp | null;
@@ -95,6 +117,14 @@ type Item = {
   addedAt: Timestamp;                    // 客戶端時間，只用來排序
 };
 
+// 共用外觀，整個行事曆一份。文件不存在時用 App 內建的預設值。
+type CalendarLook = {
+  types: Record<MealType, { icon: MealIcon; color: HexColor }>;
+  listColors: Record<MealColor, HexColor>;
+  updatedBy: string;
+  updatedAt: Timestamp;
+};
+
 type Invite = {
   calendarId: string;
   email: string;                         // 一律存小寫
@@ -108,13 +138,26 @@ type Invite = {
 ```
 
 - Firestore 存的是 enum 的字串值。Security Rules 只接受列出的值，所以新增 enum 值時，要先部署 Security Rules，再發布會寫入新值的 App。
-- `MealType.NotSure` 的圖示與 `MealColor` 的實際色值，UI 還沒有設計。
 
 ### 每人每天一餐
 餐點的文件 ID 是 `{date}_{ownerUid}`，「每人每天最多一餐」由文件 ID 保證，不靠程式檢查。多人時每位成員各自一份，不需要改模型。
 
 ### 不儲存的資料
-顏色、頭像字母、未同步標示、同步狀態、「下一個空白日」、月曆上與自己相同就隱藏的對方類型，都從既有資料與快照的 metadata 算出。成員的顏色依 `joinedAt` 排序決定。
+頭像字母、未同步標示、同步狀態、「下一個空白日」、月曆上與自己相同就隱藏的對方類型，都從既有資料與快照的 metadata 算出。主題顏色存在手機上，不進 Firestore（見「外觀設定」）。
+
+### 外觀設定
+設定頁分成兩種：
+
+| 設定 | 存在哪裡 | 誰看得到 |
+|---|---|---|
+| 主題顏色：背景、自己的顏色、其他成員的顏色 | 手機上，依登入的 uid 分開存 | 只有自己 |
+| 每種餐點類型的圖示與顏色、四個清單底色 | `calendars/{cid}/settings/look` | 所有成員 |
+
+- **主題顏色**只影響自己看到的畫面，不需要同步，也不必寫 Security Rules。成員的顏色以 uid 為 key，自己也在內；沒設定過的成員依 `joinedAt` 排序給預設色。換手機或重裝 App 後會回到預設值，接受這個缺口。
+- **共用外觀**整個行事曆一份，誰改都是改給所有人。已經設定上去的餐點，在對方的手機上也顯示同樣的圖示與底色。修改時用 `update()` 逐欄位寫入（例如只寫「自己煮」的圖示），兩人同時改不同的類型都會保留；同一欄位後到的贏（ADR-0003）。
+- **圖示不重複**：選了另一個類型正在用的圖示時，兩個類型互換，兩個欄位在同一次 `update()` 寫入。兩人同時離線互換，可能有兩個類型用同一個圖示；畫面仍能顯示，再換一次即可，接受這個缺口。
+- 「恢復原本樣子」把共用外觀寫回預設值，主題顏色清掉；Undo 只在畫面上，不存。
+- 顏色可以是任意 `#RRGGBB`，Security Rules 只檢查圖示是 `MealIcon` 的值。
 
 ### 讀取
 - 用 `calendars where memberUids array-contains uid` 找到自己的行事曆。目前只會有一個；若因接受邀請而有兩個，顯示 `joinedAt` 最新的那個。
@@ -133,6 +176,7 @@ Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `upda
 |---|---|---|---|
 | 查看餐點與購物行程 | ✓ | ✓ | ✓ |
 | 建立、編輯、刪除任何成員的餐點與購物行程，勾選項目 | ✓ | ✓ | |
+| 改共用外觀（餐點類型的圖示與顏色、清單底色） | ✓ | ✓ | |
 | 邀請、改變角色、停止共用 | ✓ | | |
 | 自己退出行事曆 | | ✓ | ✓ |
 
