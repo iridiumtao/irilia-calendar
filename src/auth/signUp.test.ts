@@ -73,6 +73,8 @@ describe('signUpWith', () => {
     await first;
     expect(t.names.displayNameOf(named('b@example.com'))).toBe('Bo');
     expect(t.deps.reemitUser).not.toHaveBeenCalled();
+    // The native call sends to whoever is signed in now, which would be B.
+    expect(t.deps.sendVerification).not.toHaveBeenCalled();
 
     t.profileCalls.b.resolve();
     await second;
