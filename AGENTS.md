@@ -2,6 +2,24 @@
 
 Offline-first, collaborative calendar + todo app. Expo (development build, not Expo Go) with React Native Firebase (Auth, Firestore), iOS and Android.
 
+## Project Scale: 5-Day Hackathon
+
+This is a small project, scoped like a 5-day hackathon. Do not over-engineer.
+
+- Choose the simplest solution that works for one couple or family. Do not design for large-scale production use yet.
+- Add abstractions, layers, dependencies or configuration only when the current feature needs them, not for possible future needs.
+- When a simple approach has a known limit at larger scale, accept it and move on.
+
+## Design Principle: Start From the User
+
+Users are couples and families sharing a calendar. Design from what they experience, not from what the technology makes possible.
+
+- Start each feature by naming the real situation the user is in and what they need to know or do. If there is no such situation, do not build it.
+- Prefer preventing a problem over building UI to explain or recover from it.
+- Interrupt the user only when they need to act or would otherwise be misled. Success stays quiet.
+- Use the user's words in UI text, not technical terms such as sync conflict, permission denied or write rejected.
+- Before adding a mechanism for an edge case, check how likely real users are to hit it and how comparable apps handle it. Record accepted gaps in an ADR.
+
 ## Commands
 
 - `npm run ios` / `npm run android`: build and run the development build
