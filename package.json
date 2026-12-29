@@ -8,7 +8,8 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test:phase0": "node e2e/phase0/run.mjs"
+    "test:phase0": "node e2e/phase0/run.mjs",
+    "test": "firebase emulators:exec --config test/firebase.json --only firestore --project demo-irilia-test \"vitest run\""
   },
   "dependencies": {
     "@react-native-firebase/app": "27.2.0",
@@ -22,9 +23,11 @@
     "react-native": "0.89.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
     "@types/react": "~19.3.0",
     "firebase": "13.5.1",
     "firebase-tools": "14.27.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "5.1.2"
   }
 }
