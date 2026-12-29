@@ -3,6 +3,8 @@ node_modules/
 dist/
 /ios/
 /android/
+/GoogleService-Info.plist
+/google-services.json
 .env*.local
 *.tsbuildinfo
 *.jks

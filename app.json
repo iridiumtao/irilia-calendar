@@ -1,8 +1,31 @@
 {
   "expo": {
-    "name": "FoodCal Between Us",
-    "slug": "foodcal-between-us",
+    "name": "Irillia Calendar",
+    "slug": "irillia-calendar",
     "version": "0.1.0",
-    "platforms": ["ios", "android"]
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "com.irilia.calendar",
+      "googleServicesFile": "./GoogleService-Info.plist"
+    },
+    "android": {
+      "package": "com.irilia.calendar",
+      "googleServicesFile": "./google-services.json"
+    },
+    "plugins": [
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "useFrameworks": "dynamic"
+          },
+          "android": {
+            "kotlinVersion": "2.4.0"
+          }
+        }
+      ]
+    ]
   }
 }
