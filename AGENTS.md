@@ -10,7 +10,6 @@ Offline-first, collaborative calendar + todo app. Expo (development build, not E
 
 ## Notes
 
-- The product name is "Irilia" (one `l`). The Firebase project ID `irillia-calendar` (two `l`) is permanent; do not "fix" it.
 - `google-services.json` and `GoogleService-Info.plist` are gitignored and must exist in the repo root to build.
 - `/ios` and `/android` are generated and gitignored; change native settings through `app.json` config plugins.
 - Roadmap and architecture decisions: `docs/adr/`. Tick the checklist in ADR-0001 when an item is verified done.
