@@ -29,10 +29,21 @@ service cloud.firestore {
         d.backgroundColor in ['color1', 'color2', 'color3', 'color4', 'color5'];
     }
 
+    // The calendar a user creates on first sign-in: its id is their uid and they are its only
+    // member, as owner. Its id being the uid means two phones creating it at once cannot make
+    // two; the second write is an update and is rejected. The name is not checked beyond its type.
+    function ownNewCalendar(cid, d) {
+      let uid = request.auth.uid;
+      return cid == uid && d.ownerUid == uid && d.memberUids == [uid] &&
+        d.members.keys().hasOnly([uid]) && d.members[uid].role == 'owner' &&
+        d.members[uid].name is string && d.members[uid].joinedAt == request.time;
+    }
+
     match /calendars/{cid} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
-      // Creating the calendar on first sign-in and changing members are not written yet.
-      allow write: if false;
+      allow create: if signedIn() && ownNewCalendar(cid, request.resource.data);
+      // Changing members comes with sharing in Phase 2.
+      allow update, delete: if false;
 
       match /meals/{mealId} {
         allow read: if isMember(cid);
