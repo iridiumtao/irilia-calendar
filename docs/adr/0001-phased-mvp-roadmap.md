@@ -59,7 +59,9 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] 月曆、今日卡片、單日彈窗（UI）
 - [x] 餐點 CRUD（類型、背景色、名稱、清單項目）
 - [x] 購物行程 CRUD（名稱、選填日期、清單項目）
-- [ ] 同步狀態列與未同步標示
+- [ ] 同步狀態列與未同步標示（UI）
+  - [x] 資料層：監聽回傳 `upToDate`、`lastSyncedAt`（PR #4，用法見下方風險「首次下載與離線重開分不清」）
+  - [ ] 狀態列本身（UI）
 - [x] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒（`npm run test:rules`，餐點與購物行程）
 
 ### Phase 2 — Sharing
@@ -113,5 +115,11 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - **Security Rules 太晚測試**：Emulator Tests 從 Phase 1 隨規則一起寫，Phase 4 只做補強。
 - **衝突靜默覆蓋**：Firestore 離線寫入預設是後寫入者覆蓋，transaction 離線時無法執行。處理方式見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)。
 - **Spike 結果**：見 [Phase 0 Spike 報告](../phase-0-spike-report.md)，包括必須由 App 處理的事項與還沒驗證的部分。
-- **首次下載與離線重開分不清**（已處理）：`serverConfirmed` 只記得這次訂閱有沒有收到伺服器快照，App 離線重開後會是 false。因此監聽另外回傳 `downloaded`：這支手機上、這個使用者的這個行事曆的餐點或採買清單，只要收過一次伺服器快照就是 true，重開後仍保留，登出時跟 Firestore 快取一起清掉。旗標用 `expo-file-system` 存成文件資料夾裡的空檔案（Expo 本來就內含，沒有新增原生模組）。空白狀態用 `downloaded` 判斷「這天沒有安排」或「還沒下載」，同步狀態列用 `serverConfirmed` 判斷「現在是否為最新」。Emulator 測試涵蓋首次下載與離線重開；實機上的離線重開，等空白狀態與同步狀態列接上後再一起驗收。已知限制：旗標寫入失敗時只影響下次啟動，該次會顯示「還沒下載」直到連上線。
+- **首次下載與離線重開分不清**（已處理）：`serverConfirmed` 只記得這次訂閱有沒有收到伺服器快照，App 離線重開後會是 false。因此監聽另外回傳三個欄位，餐點與採買清單各自一份：
+  - `upToDate`：最新的快照來自伺服器，而且這支手機的修改都已被確認（`!fromCache && !hasPendingWrites`）。
+  - `lastSyncedAt`：這支手機上次處於 `upToDate` 的時間，重開後仍保留；從沒同步過是 `null`。同步中每次快照都更新記憶體裡的時間，但最多每分鐘寫入一次；離開同步（變成離線或有未確認的修改）時立刻寫入。App 在同步中被關掉，最多少記一分鐘。
+  - `downloaded`：等於 `lastSyncedAt !== null`。空白狀態用它判斷「這天沒有安排」或「還沒下載」。
+  - 同步狀態列：`upToDate` 時不顯示；否則顯示「上次同步 HH:mm」，`lastSyncedAt` 是 `null` 時顯示「還沒同步過」。UI 合併餐點與採買清單：兩者都 `upToDate` 才算最新，時間取較早的那個。Firestore 要過一小段時間才會發現自己離線，所以這是最後一次確認同步的時間，不是精確的斷線時間。
+  - 儲存：用 `expo-file-system` 在文件資料夾裡每個 Firebase app、使用者、行事曆、清單各存一個 ISO 時間文字檔（Expo 本來就內含，沒有新增原生模組）。Firebase app 也是路徑的一部分，因為 Emulator 模式用自己的 app，在那裡登出不能清掉正式帳號的時間。登出時先 `terminate` 停掉所有監聽，再清掉該 app 的時間，最後清 Firestore 快取，避免監聽在清除後又寫回去。
+  - 驗收：Emulator 測試涵蓋首次下載、離線重開、未確認的修改與登出清除；實機上的離線重開，等空白狀態與同步狀態列接上後再一起驗收。已知限制：時間寫入失敗只影響下次啟動，該次會顯示較舊的時間或「還沒同步過」，直到連上線。
 - **資料結構還會小改**：測試資料的形狀集中在 `e2e/phase0/model.mjs`，schema 調整時一併更新，並重跑 `npm run test:phase0`。

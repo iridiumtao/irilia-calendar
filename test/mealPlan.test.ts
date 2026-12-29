@@ -12,7 +12,7 @@ import {
 import type { Firestore } from '@react-native-firebase/firestore';
 import { collection, deleteDoc, disableNetwork, doc, enableNetwork, getDoc, getDocs, setDoc } from 'firebase/firestore';
 import type { CalendarContext } from '../src/data/context';
-import { clearDownloaded } from '../src/data/downloaded';
+import { clearSyncTimes } from '../src/data/syncTime';
 import { addItem, removeItem, setItemDone } from '../src/data/items';
 import { deleteMeal, editMeal, listenMeals, mealId, planMeal } from '../src/data/meals';
 import type { Listing } from '../src/data/lists';
@@ -252,36 +252,55 @@ describe('review fixes', () => {
   });
 });
 
-// The flag behind "nothing planned" versus "not downloaded yet" (ADR-0001 S4.2). A new listener on
-// a phone whose network is off stands in for an app restart while offline.
-describe('downloaded', () => {
+// What the empty state and the sync-status bar read (ADR-0001 S4.2). A new listener on a phone
+// whose network is off stands in for an app restart while offline.
+describe('sync state', () => {
+  const appName = (ctx: CalendarContext) => ctx.db.app.name;
+
   test('an empty calendar reads as downloaded after one server snapshot, even offline later', async () => {
     const me = as(OWNER);
     await disableNetwork(me.db as never);
     const never = await nextListing(listenMeals, me, () => true);
-    expect(never).toMatchObject({ docs: [], serverConfirmed: false, downloaded: false });
+    expect(never).toMatchObject({ docs: [], serverConfirmed: false, upToDate: false, lastSyncedAt: null, downloaded: false });
 
     await enableNetwork(me.db as never);
+    const before = Date.now();
     const online = await nextListing(listenMeals, me, (l) => l.serverConfirmed);
-    expect(online).toMatchObject({ docs: [], downloaded: true });
+    expect(online).toMatchObject({ docs: [], upToDate: true, downloaded: true });
+    expect(online.lastSyncedAt!.getTime()).toBeGreaterThanOrEqual(before);
 
     await disableNetwork(me.db as never);
     const restarted = await nextListing(listenMeals, me, () => true);
-    expect(restarted).toMatchObject({ docs: [], serverConfirmed: false, downloaded: true });
+    expect(restarted).toMatchObject({ docs: [], serverConfirmed: false, upToDate: false, downloaded: true });
+    expect(restarted.lastSyncedAt!.getTime()).toBeGreaterThanOrEqual(online.lastSyncedAt!.getTime());
     // Trips are downloaded by their own listener.
-    expect(await nextListing(listenTrips, me, () => true)).toMatchObject({ downloaded: false });
+    expect(await nextListing(listenTrips, me, () => true)).toMatchObject({ lastSyncedAt: null, downloaded: false });
   });
 
-  test('the flag belongs to one user, and sign-out forgets it', async () => {
+  test('a change not yet confirmed by the server is not up to date', async () => {
+    const me = as(OWNER);
+    await nextListing(listenMeals, me, (l) => l.upToDate);
+    await disableNetwork(me.db as never);
+    const saved = planMeal(me, { date: DATE, type: MealType.Cook });
+    const offline = await nextListing(listenMeals, me, (l) => l.docs.length === 1);
+    expect(offline).toMatchObject({ upToDate: false, downloaded: true });
+    await enableNetwork(me.db as never);
+    await saved;
+    expect(await nextListing(listenMeals, me, (l) => l.upToDate)).toMatchObject({ unsyncedIds: [] });
+  });
+
+  test('sync times belong to one user and one Firebase app, and sign-out forgets them', async () => {
     const me = as(OWNER);
     await nextListing(listenMeals, me, (l) => l.serverConfirmed);
     const other = as(EDITOR);
     await disableNetwork(other.db as never);
     expect(await nextListing(listenMeals, other, () => true)).toMatchObject({ downloaded: false });
 
-    clearDownloaded();
     await disableNetwork(me.db as never);
-    expect(await nextListing(listenMeals, me, () => true)).toMatchObject({ downloaded: false });
+    clearSyncTimes(appName(other));
+    expect(await nextListing(listenMeals, me, () => true)).toMatchObject({ downloaded: true });
+    clearSyncTimes(appName(me));
+    expect(await nextListing(listenMeals, me, () => true)).toMatchObject({ lastSyncedAt: null, downloaded: false });
   });
 });
 

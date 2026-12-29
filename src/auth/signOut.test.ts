@@ -20,7 +20,11 @@ describe('clearCacheOnSignOut', () => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   const setup = (
-    overrides: { clearPersistence?: () => Promise<void>; clearDownloaded?: () => void } = {},
+    overrides: {
+      terminate?: () => Promise<void>;
+      clearPersistence?: () => Promise<void>;
+      clearSyncTimes?: () => void;
+    } = {},
   ) => {
     const calls: string[] = [];
     let emit: (user: AuthUser | null) => void = () => {};
@@ -30,10 +34,10 @@ describe('clearCacheOnSignOut', () => {
       return unsubscribe;
     };
     const deps = {
-      terminate: jest.fn(async () => void calls.push('terminate')),
+      terminate: overrides.terminate ?? jest.fn(async () => void calls.push('terminate')),
       clearPersistence:
         overrides.clearPersistence ?? jest.fn(async () => void calls.push('clearPersistence')),
-      clearDownloaded: overrides.clearDownloaded ?? jest.fn(() => void calls.push('clearDownloaded')),
+      clearSyncTimes: overrides.clearSyncTimes ?? jest.fn(() => void calls.push('clearSyncTimes')),
       reportError: jest.fn(),
     };
     const received: (AuthUser | null)[] = [];
@@ -50,18 +54,32 @@ describe('clearCacheOnSignOut', () => {
     expect(calls).toEqual(['user:u1']);
   });
 
-  it('terminates Firestore and clears the cache before reporting signed out', async () => {
+  it('terminates Firestore, then forgets sync times and clears the cache, before reporting signed out', async () => {
     const { emit, calls } = setup();
     emit(null);
-    expect(calls).toEqual(['clearDownloaded', 'terminate']);
     await flush();
-    expect(calls).toEqual(['clearDownloaded', 'terminate', 'clearPersistence', 'signedOut']);
+    expect(calls).toEqual(['terminate', 'clearSyncTimes', 'clearPersistence', 'signedOut']);
   });
 
-  it('still clears the Firestore cache when forgetting downloaded calendars fails', async () => {
+  it('a snapshot that arrives while signing out leaves no sync time behind', async () => {
+    // A listener still running saves a sync time until terminate stops it.
+    const stored = new Set<string>();
+    const { emit } = setup({
+      terminate: async () => {
+        stored.add('meals');
+      },
+      clearSyncTimes: () => stored.clear(),
+    });
+    stored.add('trips');
+    emit(null);
+    await flush();
+    expect([...stored]).toEqual([]);
+  });
+
+  it('still clears the Firestore cache when forgetting sync times fails', async () => {
     const failure = new Error('delete failed');
     const { emit, calls, deps } = setup({
-      clearDownloaded: () => {
+      clearSyncTimes: () => {
         throw failure;
       },
     });
@@ -69,6 +87,16 @@ describe('clearCacheOnSignOut', () => {
     await flush();
     expect(calls).toEqual(['terminate', 'clearPersistence', 'signedOut']);
     expect(deps.reportError).toHaveBeenCalledWith(failure);
+  });
+
+  it('still forgets sync times when terminating fails', async () => {
+    const failure = new Error('terminate failed');
+    const { emit, calls, deps, received } = setup({ terminate: () => Promise.reject(failure) });
+    emit(null);
+    await flush();
+    expect(calls).toEqual(['clearSyncTimes', 'signedOut']);
+    expect(deps.reportError).toHaveBeenCalledWith(failure);
+    expect(received).toEqual([null]);
   });
 
   it('still reports signed out and reports the error when clearing fails', async () => {

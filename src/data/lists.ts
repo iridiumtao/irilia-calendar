@@ -8,8 +8,9 @@ import {
 } from '@react-native-firebase/firestore';
 import type { Item } from '../model/mealPlan';
 import { listCollection, stamp, type CalendarContext, type ListKind } from './context';
-import { downloadedFlag } from './downloaded';
 import { visibleItems } from './items';
+import { syncTimeFile } from './syncTime';
+import { createSyncTracker } from './syncTracker';
 import { cleanStrings } from './text';
 
 // Shared by meals and trips: edit, soft delete and listen.
@@ -50,11 +51,17 @@ export type Listing<T> = {
   // and therefore no longer in docs.
   unsyncedIds: string[];
   // False until this listener has had one snapshot from the server. It starts false again after
-  // every app restart, even when the list was downloaded before; use it for "up to date now".
+  // every app restart, even when the list was downloaded before.
   serverConfirmed: boolean;
-  // True once this list has had any server snapshot on this phone for this user, kept across app
-  // restarts and cleared on sign-out. While false, an empty day means "not downloaded yet"; once
-  // true, it means "nothing planned" (ADR-0001 S4.2), even offline.
+  // True while the latest snapshot came from the server with every change on this phone
+  // confirmed. The sync-status bar stays quiet while this is true.
+  upToDate: boolean;
+  // When this list was last up to date on this phone, kept across app restarts and cleared on
+  // sign-out; null if it never was. Firestore notices it is offline only after a short delay, so
+  // this is the last confirmed sync, not an exact moment.
+  lastSyncedAt: Date | null;
+  // lastSyncedAt !== null: the list has reached this phone at least once. While false, an empty
+  // day means "not downloaded yet"; once true, it means "nothing planned", even offline.
   downloaded: boolean;
 };
 
@@ -69,45 +76,23 @@ export function listenList<T extends { items: Record<string, Item> }>(
   onError: (error: FirestoreError) => void,
 ): Unsubscribe {
   let serverConfirmed = false;
-  const flag = downloadedFlag({ uid: ctx.uid, calendarId: ctx.calendarId, kind });
-  let downloaded = readFlag(flag);
+  const sync = createSyncTracker(
+    syncTimeFile({ appName: ctx.db.app.name, uid: ctx.uid, calendarId: ctx.calendarId, kind }),
+  );
   return onSnapshot(
     listCollection(ctx, kind),
     { includeMetadataChanges: true },
     (snapshot) => {
-      if (!snapshot.metadata.fromCache) {
-        serverConfirmed = true;
-        if (!downloaded) {
-          downloaded = true;
-          saveFlag(flag);
-        }
-      }
+      if (!snapshot.metadata.fromCache) serverConfirmed = true;
+      const { upToDate, lastSyncedAt } = sync.update(snapshot.metadata);
       const docs = snapshot.docs
         .map((d) => ({ data: d.data({ serverTimestamps: 'estimate' }) as T & { deletedAt: unknown }, id: d.id }))
         .filter(({ data }) => data.deletedAt == null)
         .map(({ data, id }) => ({ ...data, items: visibleItems(data.items), id }));
       const unsyncedIds = snapshot.docs.filter((d) => d.metadata.hasPendingWrites).map((d) => d.id);
-      onChange({ docs, unsyncedIds, serverConfirmed, downloaded });
+      onChange({ docs, unsyncedIds, serverConfirmed, upToDate, lastSyncedAt, downloaded: lastSyncedAt !== null });
     },
     onError,
   );
 }
 
-// A disk error only costs the remembered state: this run still knows, and the next run shows
-// "not downloaded yet" until it is online again.
-function readFlag(flag: ReturnType<typeof downloadedFlag>): boolean {
-  try {
-    return flag.get();
-  } catch (error) {
-    console.warn('Reading the downloaded flag failed', error);
-    return false;
-  }
-}
-
-function saveFlag(flag: ReturnType<typeof downloadedFlag>): void {
-  try {
-    flag.set();
-  } catch (error) {
-    console.warn('Saving the downloaded flag failed', error);
-  }
-}
