@@ -22,7 +22,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 測試在 Firestore Emulator 與 iOS 模擬器上執行，全部要能用一個指令、30 分鐘內自動跑完。這台 Mac 沒有 Android SDK，Android 的驗證移到 Phase 4。
 
-測試指令是 `npm run test:phase0`，見 [README](../../README.md#phase-0-測試)。2026-12-29 在 iOS 27.3 模擬器上全部通過，耗時 137 秒。Android 的指令已準備好，尚未執行。
+測試指令是 `npm run test:phase0`，見 [README](../../README.md#phase-0-測試)。2026-12-29 在 iOS 27.3 模擬器上全部通過，耗時 137 秒。Android 於 2026-12-29 在 Android 17 模擬器上全部通過，耗時 194 秒（見 Phase 4）。
 
 - [x] Expo Development Build + React Native Firebase（iOS，見 ADR-0002）
 - [x] 離線 CRUD 與 App 重啟測試（iOS，見 ADR-0002）
@@ -63,9 +63,9 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] 註冊時的名字在 Auth 更新前就能用；拿不到名字時用「成員」
   - [x] Security Rules Emulator 測試：只能建立自己的行事曆，自己是唯一的 Owner；已存在時不能再建立
   - [x] iOS 模擬器接 Emulator 實跑「註冊 → 建立 → 離線重開」（`npm run emulators` + `npm run start:emulator`，2026-12-29 通過）
-- [ ] 月曆、今日卡片、單日彈窗
-- [ ] 餐點 CRUD（類型、背景色、名稱、清單項目）
-- [ ] 購物行程 CRUD（名稱、選填日期、清單項目）
+- [ ] 月曆、今日卡片、單日彈窗（UI）
+- [x] 餐點 CRUD（類型、背景色、名稱、清單項目）
+- [x] 購物行程 CRUD（名稱、選填日期、清單項目）
 - [ ] 同步狀態列與未同步標示
 - [x] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒（`npm run test:rules`，餐點與購物行程）
 
@@ -82,7 +82,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 ### Phase 4 — Hardening
 - [ ] Security Rules Emulator Tests 補強
-- [ ] Android 上執行 `npm run test:phase0 -- android`
+- [x] Android 上執行 `npm run test:phase0 -- android`（2026-12-29，Android 17 模擬器，20 項全部通過，耗時 194 秒）
 - [ ] 多裝置 E2E Tests
 - [ ] 離線及同步失敗測試
 - [ ] Firestore 用量監控
