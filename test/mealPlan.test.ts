@@ -1,0 +1,196 @@
+// Security Rules and data layer for meals and shopping trips, against the Firestore emulator.
+// Covers the Phase 1 rules checks in ADR-0001; the rest waits for Phase 4 hardening.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import type { Firestore } from '@react-native-firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, setDoc } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import type { CalendarContext } from '../src/data/context';
+import { addItem, removeItem, setItemDone } from '../src/data/items';
+import { deleteMeal, editMeal, listenMeals, mealId, planMeal } from '../src/data/meals';
+import { deleteTrip, editTrip, listenTrips, startTrip } from '../src/data/trips';
+import { MealColor, MealType } from '../src/model/mealPlan';
+
+const OWNER = 'owner';
+const EDITOR = 'editor';
+const VIEWER = 'viewer';
+const STRANGER = 'stranger';
+const DATE = '2027-01-12';
+
+let env: RulesTestEnvironment;
+let calendarId: string;
+let n = 0;
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-irilia-test',
+    firestore: {
+      host: '127.0.0.1',
+      port: 8380,
+      rules: readFileSync(path.resolve(__dirname, '../firestore.rules'), 'utf8'),
+    },
+  });
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+// A fresh calendar per test, seeded without rules: an owner, an editor and a viewer.
+beforeEach(async () => {
+  calendarId = `cal${++n}`;
+  const member = (role: string) => ({ role, name: role, joinedAt: new Date() });
+  await env.withSecurityRulesDisabled(async (admin) => {
+    await setDoc(doc(admin.firestore(), 'calendars', calendarId), {
+      ownerUid: OWNER,
+      memberUids: [OWNER, EDITOR, VIEWER],
+      members: { [OWNER]: member('owner'), [EDITOR]: member('editor'), [VIEWER]: member('viewer') },
+    });
+  });
+});
+
+const as = (uid: string): CalendarContext => ({
+  db: env.authenticatedContext(uid).firestore() as unknown as Firestore,
+  calendarId,
+  uid,
+});
+const adminRead = async (p: string) => {
+  let data: Record<string, unknown> | undefined;
+  await env.withSecurityRulesDisabled(async (admin) => {
+    data = (await getDoc(doc(admin.firestore(), p))).data();
+  });
+  return data;
+};
+const mealPath = (id: string) => `calendars/${calendarId}/meals/${id}`;
+const tripPath = (id: string) => `calendars/${calendarId}/trips/${id}`;
+
+describe('meals', () => {
+  test('every normal operation is accepted, for every meal type', async () => {
+    const me = as(EDITOR);
+    const id = mealId(DATE, EDITOR);
+    const meal = { kind: 'meals', id } as const;
+
+    for (const type of Object.values(MealType)) {
+      await assertSucceeds(planMeal(me, { date: DATE, type, name: 'Soup', items: ['Buy tofu'] }));
+    }
+    await assertSucceeds(editMeal(me, id, { name: 'Miso soup', backgroundColor: MealColor.Color3 }));
+    const added = addItem(me, meal, 'Slice scallions');
+    await assertSucceeds(added.saved);
+    await assertSucceeds(setItemDone(me, meal, added.id, true));
+    await assertSucceeds(removeItem(me, meal, added.id));
+    await assertSucceeds(deleteMeal(me, id));
+    expect((await adminRead(mealPath(id)))?.deletedBy).toBe(EDITOR);
+
+    // Planning again on a deleted day starts over: old items do not come back.
+    await assertSucceeds(planMeal(me, { date: DATE, type: MealType.Cook }));
+    const stored = await adminRead(mealPath(id));
+    expect(stored).toMatchObject({ deletedAt: null, deletedBy: null, items: {}, updatedBy: EDITOR });
+  });
+
+  test('a meal can be planned for another member', async () => {
+    await assertSucceeds(planMeal(as(EDITOR), { date: DATE, ownerUid: OWNER, type: MealType.EatOut }));
+  });
+
+  test('cut emoji halves are removed before saving', async () => {
+    const me = as(OWNER);
+    await planMeal(me, { date: DATE, type: MealType.Cook, name: 'Soup \uD83C', items: ['\uDF5C noodles'] });
+    const stored = await adminRead(mealPath(mealId(DATE, OWNER)));
+    expect(stored?.name).toBe('Soup ');
+    expect(Object.values(stored?.items as Record<string, { text: string }>)[0].text).toBe(' noodles');
+  });
+
+  test('the listener shows live meals and visible items, and says when the first download is done', async () => {
+    const me = as(OWNER);
+    await planMeal(me, { date: DATE, type: MealType.Cook, items: ['Buy tofu'] });
+    await planMeal(me, { date: '2027-01-13', type: MealType.Leftovers });
+    await deleteMeal(me, mealId('2027-01-13', OWNER));
+    // A checked item whose text was removed by someone else (ADR-0003) stays hidden.
+    await env.withSecurityRulesDisabled(async (admin) => {
+      const ref = doc(admin.firestore(), mealPath(mealId(DATE, OWNER)));
+      const { items } = (await getDoc(ref)).data() as { items: Record<string, unknown> };
+      await setDoc(ref, { items: { ...items, leftover: { done: true } } }, { merge: true });
+    });
+
+    const listing = await new Promise<Parameters<Parameters<typeof listenMeals>[1]>[0]>((resolve, reject) => {
+      const stop = listenMeals(as(VIEWER), (l) => {
+        if (!l.complete) return;
+        stop();
+        resolve(l);
+      }, reject);
+    });
+    expect(listing.docs.map((m) => m.id)).toEqual([mealId(DATE, OWNER)]);
+    expect(Object.values(listing.docs[0].items).map((i) => i.text)).toEqual(['Buy tofu']);
+    expect(listing.unsyncedIds).toEqual([]);
+  });
+});
+
+describe('trips', () => {
+  test('every normal operation is accepted', async () => {
+    const me = as(OWNER);
+    const started = startTrip(me, { name: 'Weekly shop', items: ['Eggs'] });
+    await assertSucceeds(started.saved);
+    const trip = { kind: 'trips', id: started.id } as const;
+    expect(await adminRead(tripPath(started.id))).toMatchObject({ date: null, ownerUid: OWNER });
+
+    await assertSucceeds(editTrip(me, started.id, { date: DATE, name: 'Big shop' }));
+    await assertSucceeds(editTrip(me, started.id, { date: null }));
+    const added = addItem(me, trip, 'Rice');
+    await assertSucceeds(added.saved);
+    await assertSucceeds(setItemDone(me, trip, added.id, true));
+    await assertSucceeds(removeItem(me, trip, added.id));
+    await assertSucceeds(deleteTrip(me, started.id));
+  });
+
+  test('the listener leaves out deleted trips', async () => {
+    const me = as(EDITOR);
+    const kept = startTrip(me, { name: 'Bakery' });
+    const gone = startTrip(me, { name: 'Market' });
+    await Promise.all([kept.saved, gone.saved]);
+    await deleteTrip(me, gone.id);
+    const ids = await new Promise<string[]>((resolve, reject) => {
+      const stop = listenTrips(me, (l) => {
+        if (!l.complete) return;
+        stop();
+        resolve(l.docs.map((t) => t.id));
+      }, reject);
+    });
+    expect(ids).toEqual([kept.id]);
+  });
+});
+
+describe('access', () => {
+  test('nobody can truly delete a meal or a trip', async () => {
+    const me = as(OWNER);
+    await planMeal(me, { date: DATE, type: MealType.Cook });
+    const trip = startTrip(me, { name: 'Market' });
+    await trip.saved;
+    await assertFails(deleteDoc(doc(me.db as never, mealPath(mealId(DATE, OWNER)))));
+    await assertFails(deleteDoc(doc(me.db as never, tripPath(trip.id))));
+  });
+
+  test('a viewer can read but not write', async () => {
+    await planMeal(as(OWNER), { date: DATE, type: MealType.Cook });
+    const viewer = as(VIEWER);
+    await assertSucceeds(getDocs(collection(viewer.db as never, `calendars/${calendarId}/meals`)));
+    await assertFails(planMeal(viewer, { date: '2027-01-14', type: MealType.Cook }));
+    await assertFails(editMeal(viewer, mealId(DATE, OWNER), { name: 'Changed' }));
+    await assertFails(startTrip(viewer, { name: 'Market' }).saved);
+  });
+
+  test('someone outside the calendar cannot read or write', async () => {
+    const stranger = as(STRANGER);
+    await assertFails(getDocs(collection(stranger.db as never, `calendars/${calendarId}/meals`)));
+    await assertFails(getDocs(collection(stranger.db as never, `calendars/${calendarId}/trips`)));
+    await assertFails(planMeal(stranger, { date: DATE, type: MealType.Cook }));
+  });
+
+  test('a meal cannot be planned for someone outside the calendar', async () => {
+    await assertFails(planMeal(as(OWNER), { date: DATE, ownerUid: STRANGER, type: MealType.Cook }));
+  });
+});
