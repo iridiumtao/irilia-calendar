@@ -21,3 +21,4 @@ firebase-debug.log
 firestore-debug.log
 # Test coverage reports
 coverage/
+.claude/worktrees/

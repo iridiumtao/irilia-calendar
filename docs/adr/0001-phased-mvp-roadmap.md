@@ -54,7 +54,6 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] S4.2 首次下載完成前，App 能區分「這天沒有安排」與「還沒下載」
 
 ### Phase 1 — Personal Meal Plan
-<<<<<<< HEAD
 - [x] 登入：Email + 密碼。Apple、Google 與 Email 連結延後到 MVP 之後
 - [ ] 第一次登入時建立行事曆，基礎 Security Rules
 - [ ] 月曆、今日卡片、單日彈窗（UI）
