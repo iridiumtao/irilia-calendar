@@ -10,6 +10,8 @@
 
 開發版已安裝後，只改 JavaScript 或 TypeScript 時，執行 `npm start` 並開啟已安裝的 App 即可。原生相依套件或 Expo config plugin 有變更時才需要重建。執行 `npm run typecheck` 可檢查 TypeScript。
 
+執行 `npm test` 會啟動 Firestore Emulator，跑 Security Rules 與 `src/data` 資料層的測試，需要 Java 21 以上。測試時 `@react-native-firebase/firestore` 會換成 Firebase JS SDK，兩者的 modular API 相同，所以測的是 App 實際使用的程式碼。
+
 ## Phase 0 測試
 
 `npm run test:phase0` 會自動啟動 Firebase Emulator、測試用 Metro 與裝置，跑完 [ADR-0001](docs/adr/0001-phased-mvp-roadmap.md#phase-0--technical-spike) Phase 0 的所有驗收項目，限時 30 分鐘。測試只連到本機 Emulator 的 `demo-irilia` 專案，不會碰到正式的 Firebase 專案。

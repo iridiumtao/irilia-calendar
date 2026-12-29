@@ -44,6 +44,7 @@ afterAll(async () => {
 
 // A fresh calendar per test, seeded without rules: an owner, an editor and a viewer.
 beforeEach(async () => {
+  await env.clearFirestore();
   calendarId = `cal${++n}`;
   const member = (role: string) => ({ role, name: role, joinedAt: new Date() });
   await env.withSecurityRulesDisabled(async (admin) => {
@@ -90,7 +91,8 @@ describe('meals', () => {
     // Planning again on a deleted day starts over: old items do not come back.
     await assertSucceeds(planMeal(me, { date: DATE, type: MealType.Cook }));
     const stored = await adminRead(mealPath(id));
-    expect(stored).toMatchObject({ deletedAt: null, deletedBy: null, items: {}, updatedBy: EDITOR });
+    expect(stored).toMatchObject({ deletedAt: null, deletedBy: null, updatedBy: EDITOR });
+    expect(stored?.items).toEqual({});
   });
 
   test('a meal can be planned for another member', async () => {
@@ -105,7 +107,7 @@ describe('meals', () => {
     expect(Object.values(stored?.items as Record<string, { text: string }>)[0].text).toBe(' noodles');
   });
 
-  test('the listener shows live meals and visible items, and says when the first download is done', async () => {
+  test('the listener shows live meals and visible items, and says when the server has confirmed', async () => {
     const me = as(OWNER);
     await planMeal(me, { date: DATE, type: MealType.Cook, items: ['Buy tofu'] });
     await planMeal(me, { date: '2027-01-13', type: MealType.Leftovers });
@@ -119,7 +121,7 @@ describe('meals', () => {
 
     const listing = await new Promise<Parameters<Parameters<typeof listenMeals>[1]>[0]>((resolve, reject) => {
       const stop = listenMeals(as(VIEWER), (l) => {
-        if (!l.complete) return;
+        if (!l.serverConfirmed) return;
         stop();
         resolve(l);
       }, reject);
@@ -155,7 +157,7 @@ describe('trips', () => {
     await deleteTrip(me, gone.id);
     const ids = await new Promise<string[]>((resolve, reject) => {
       const stop = listenTrips(me, (l) => {
-        if (!l.complete) return;
+        if (!l.serverConfirmed) return;
         stop();
         resolve(l.docs.map((t) => t.id));
       }, reject);
@@ -188,6 +190,16 @@ describe('access', () => {
     await assertFails(getDocs(collection(stranger.db as never, `calendars/${calendarId}/meals`)));
     await assertFails(getDocs(collection(stranger.db as never, `calendars/${calendarId}/trips`)));
     await assertFails(planMeal(stranger, { date: DATE, type: MealType.Cook }));
+  });
+
+  test('meals of a removed member can still be edited and deleted', async () => {
+    const me = as(OWNER);
+    await planMeal(as(EDITOR), { date: DATE, type: MealType.Cook });
+    await env.withSecurityRulesDisabled(async (admin) => {
+      await setDoc(doc(admin.firestore(), 'calendars', calendarId), { memberUids: [OWNER, VIEWER] }, { merge: true });
+    });
+    await assertSucceeds(editMeal(me, mealId(DATE, EDITOR), { name: 'Soup' }));
+    await assertSucceeds(deleteMeal(me, mealId(DATE, EDITOR)));
   });
 
   test('a meal cannot be planned for someone outside the calendar', async () => {

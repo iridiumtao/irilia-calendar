@@ -119,7 +119,9 @@ type Invite = {
 - 監聽整個 `meals` 與 `trips`（`deletedAt == null`），不按月份查詢。兩人一年約 730 餐，規模夠小；首次下載完成後，離線時任何月份都完整。
 
 ### 長度限制
-不設限制，表單與 Security Rules 都不檢查名稱長度、項目長度或項目數量。Security Rules 只檢查欄位、型別與 enum 值。
+不設限制，表單與 Security Rules 都不檢查名稱長度、項目長度或項目數量。
+
+Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `updatedAt`、`ownerUid` 是成員（只在設定或更改時檢查，被移出成員的餐點仍可編輯）、餐點的文件 ID 等於 `{date}_{ownerUid}`、禁止真正刪除，以及 enum 值。其他欄位與型別不檢查，讓 schema 在上線前可以隨時調整；Phase 4 強化時再補上欄位與型別檢查（[`firestore.rules`](../../firestore.rules)）。
 
 儲存前清掉被切半的 emoji（落單的 surrogate）。Spike 發現 JS SDK 遇到它會讓寫入卡在佇列，iOS 則會存成 `�`。
 
@@ -131,7 +133,7 @@ type Invite = {
 | 建立、編輯、刪除任何成員的餐點與購物行程，勾選項目 | ✓ | ✓ | |
 | 邀請、改變角色、停止共用 | ✓ | | |
 
-- `ownerUid` 必須是目前的成員。
+- `ownerUid` 必須是目前的成員，在建立或更改 `ownerUid` 時檢查；被移出成員的餐點仍可編輯與刪除。
 - 每次寫入都必須帶 `updatedBy == request.auth.uid` 與 `updatedAt == request.time`。
 - 客戶端不能真正刪除文件。
 
