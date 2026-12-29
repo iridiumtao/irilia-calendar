@@ -55,7 +55,14 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 ### Phase 1 — Personal Meal Plan
 - [x] 登入：Email + 密碼。Apple、Google 與 Email 連結延後到 MVP 之後
-- [ ] 第一次登入時建立行事曆，基礎 Security Rules
+- [x] 第一次登入時建立行事曆，基礎 Security Rules
+  - [x] 伺服器確認沒有行事曆才建立 `calendars/{uid}`；只有空快取時繼續等，不建立
+  - [x] 兩支手機同時第一次登入，兩邊都進入同一本，先建立的內容不被覆寫
+  - [x] 已下載的行事曆離線重開時直接顯示；剛建立的等伺服器確認後才算就緒
+  - [x] 登出或換帳號時忽略舊的回呼；同一帳號改名字不會重新建立
+  - [x] 註冊時的名字在 Auth 更新前就能用；拿不到名字時用「成員」
+  - [x] Security Rules Emulator 測試：只能建立自己的行事曆，自己是唯一的 Owner；已存在時不能再建立
+  - [x] iOS 模擬器接 Emulator 實跑「註冊 → 建立 → 離線重開」（`npm run emulators` + `npm run start:emulator`，2026-12-29 通過）
 - [ ] 月曆、今日卡片、單日彈窗（UI）
 - [x] 餐點 CRUD（類型、背景色、名稱、清單項目）
 - [x] 購物行程 CRUD（名稱、選填日期、清單項目）

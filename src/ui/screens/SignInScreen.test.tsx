@@ -1,0 +1,63 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { setLanguageForTests } from '../i18n';
+import { SignInScreen } from './SignInScreen';
+
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
+const setup = async (overrides: Partial<React.ComponentProps<typeof SignInScreen>> = {}) => {
+  const props = {
+    signIn: jest.fn(() => Promise.resolve()),
+    signUp: jest.fn(() => Promise.resolve()),
+    ...overrides,
+  };
+  await render(<SignInScreen {...props} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Continue with email' }));
+  return props;
+};
+
+describe('SignInScreen', () => {
+  beforeEach(() => setLanguageForTests('en'));
+
+  it('signs in with the trimmed email', async () => {
+    const { signIn } = await setup();
+    await fireEvent.changeText(screen.getByLabelText('Email'), ' a@b.co ');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(signIn).toHaveBeenCalledWith('a@b.co', 'secret1');
+  });
+
+  it('shows the field checks in English and does not call Firebase', async () => {
+    const { signIn } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(screen.getByText('Enter your email.')).toBeTruthy();
+    expect(screen.getByText('Enter your password.')).toBeTruthy();
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it('shows a wrong password in the user’s words', async () => {
+    await setup({ signIn: jest.fn(() => Promise.reject({ code: 'auth/invalid-credential' })) });
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'a@b.co');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'nope12');
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is wrong.');
+  });
+
+  it('creates an account with a name', async () => {
+    const { signUp } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'New here? Create an account' }));
+    await fireEvent.changeText(screen.getByLabelText('Name'), ' Mia ');
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'mia@b.co');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret1');
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(signUp).toHaveBeenCalledWith('Mia', 'mia@b.co', 'secret1');
+  });
+
+  it('uses Traditional Chinese when the phone does', async () => {
+    setLanguageForTests('zh-Hant');
+    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} />);
+    await fireEvent.press(screen.getByRole('button', { name: '用 Email 繼續' }));
+    await fireEvent.press(screen.getByRole('button', { name: '登入' }));
+    expect(screen.getByText('請輸入 Email。')).toBeTruthy();
+  });
+});

@@ -3,6 +3,24 @@ import type { Timestamp } from '@react-native-firebase/firestore';
 // Stored shapes of meals and shopping trips (ADR-0004). Enum values are what Firestore stores;
 // add a value to firestore.rules before shipping an app that writes it.
 
+export enum Role {
+  Owner = 'owner',
+  Editor = 'editor',
+  Viewer = 'viewer',
+}
+
+export type Member = {
+  role: Role;
+  name: string; // shown to other members
+  joinedAt: Timestamp;
+};
+
+export type Calendar = {
+  ownerUid: string;
+  memberUids: string[]; // for "calendars I belong to" and Security Rules
+  members: Record<string, Member>;
+};
+
 export enum MealType {
   Cook = 'self cook',
   EatOut = 'eat out',

@@ -1,0 +1,89 @@
+import Svg, { G, Path, Rect } from 'react-native-svg';
+
+import { MealType } from '../model/mealPlan';
+
+// Line icons from the design canvas, drawn on a 24×24 grid. Decorative: the text next to them
+// says what they mean, so screen readers skip them.
+
+type IconProps = { size: number; color: string; strokeWidth?: number };
+
+function Frame({ size, color, strokeWidth = 1.9, children }: IconProps & { children: React.ReactNode }) {
+  return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={color}
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      accessible={false}
+      importantForAccessibility="no-hide-descendants"
+    >
+      {children}
+    </Svg>
+  );
+}
+
+export function MealTypeIcon({ type, ...props }: IconProps & { type: MealType }) {
+  switch (type) {
+    case MealType.Cook:
+      return (
+        <Frame {...props}>
+          <Path d="M12 3.5v2" />
+          <Path d="M5.5 9.5a6.5 4 0 0 1 13 0" />
+          <Path d="M3.5 9.5h17" />
+          <Path d="M5.5 9.5V17a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3V9.5" />
+          <Path d="M5.5 13.5H2.5M18.5 13.5h3" />
+        </Frame>
+      );
+    case MealType.EatOut:
+      return (
+        <Frame {...props}>
+          <Path d="M7.5 3v18" />
+          <Path d="M4 3v5a3.5 3.5 0 0 0 7 0V3" />
+          <Path d="M17.5 21V3c-2.6 1.6-4 4.8-4 8.5V14h4" />
+        </Frame>
+      );
+    case MealType.Leftovers:
+      return (
+        <Frame {...props}>
+          <Rect x="2" y="6" width="20" height="4" rx="1.5" />
+          <Path d="M3.8 10l1 6.3a2.2 2.2 0 0 0 2.2 1.9h10a2.2 2.2 0 0 0 2.2-1.9l1-6.3" />
+          <Path d="M4.4 14c2.5-1.6 5 1.6 7.6 0s5.1-1.6 7.6 0" />
+        </Frame>
+      );
+    case MealType.NotSure:
+      return (
+        <Frame {...props}>
+          <G transform="translate(-2.1 -2.1) scale(1.18)">
+            <Path
+              d="M9.3 6h5.4c1.3 0 1.9 1.5 1 2.4l-2.7 2.8a1.4 1.4 0 0 1-2 0L8.3 8.4c-.9-.9-.3-2.4 1-2.4z"
+              fill={props.color}
+            />
+            <Path d="M12 11.5v3" />
+            <Path d="M12 14.5c0 2.3-1.7 3.8-4 3.8s-4-1.5-4-3.6" />
+            <Path d="M12 14.5c0 2.3 1.7 3.8 4 3.8s4-1.5 4-3.6" />
+          </G>
+        </Frame>
+      );
+  }
+}
+
+export function BagIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.2} {...props}>
+      <Path d="M5 8.5h14l-1 12H6z" />
+      <Path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4" />
+    </Frame>
+  );
+}
+
+export function ChevronIcon({ direction, ...props }: IconProps & { direction: 'left' | 'right' }) {
+  return (
+    <Frame strokeWidth={2.5} {...props}>
+      <Path d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </Frame>
+  );
+}
