@@ -54,11 +54,11 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] S4.2 首次下載完成前，App 能區分「這天沒有安排」與「還沒下載」
 
 ### Phase 1 — Personal Meal Plan
-- [ ] 登入（登入方式由 Firebase Authentication 處理）
+- [x] 登入（登入方式由 Firebase Authentication 處理）
 - [ ] 第一次登入時建立行事曆，基礎 Security Rules
-- [ ] 月曆、今日卡片、單日彈窗
-- [ ] 餐點 CRUD（類型、背景色、名稱、清單項目）
-- [ ] 購物行程 CRUD（名稱、選填日期、清單項目）
+- [ ] 月曆、今日卡片、單日彈窗（UI）
+- [x] 餐點 CRUD（類型、背景色、名稱、清單項目）
+- [x] 購物行程 CRUD（名稱、選填日期、清單項目）
 - [ ] 同步狀態列與未同步標示
 - [ ] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒
 
