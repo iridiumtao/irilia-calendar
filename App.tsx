@@ -6,7 +6,7 @@ export default function App() {
     <View style={styles.screen}>
       <StatusBar style="dark" />
       <Text accessibilityRole="header" style={styles.title}>
-        Irillia Calendar
+        Irilia Calendar
       </Text>
     </View>
   );

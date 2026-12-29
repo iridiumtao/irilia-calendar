@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Irillia Calendar",
-    "slug": "irillia-calendar",
+    "name": "Irilia Calendar",
+    "slug": "irilia-calendar",
     "version": "0.1.0",
     "platforms": ["ios", "android"],
     "ios": {
