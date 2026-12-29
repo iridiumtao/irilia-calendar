@@ -100,7 +100,9 @@ type Invite = {
   email: string;                         // 一律存小寫
   role: Role.Editor | Role.Viewer;
   invitedBy: string;
+  invitedByEmail: string;                // 邀請者已驗證的 email，讓受邀者看得出是誰邀請的
   status: InviteStatus;
+  acceptedBy?: string;                   // 接受邀請的 uid
   createdAt: Timestamp;
 };
 ```
@@ -132,21 +134,29 @@ Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `upda
 | 查看餐點與購物行程 | ✓ | ✓ | ✓ |
 | 建立、編輯、刪除任何成員的餐點與購物行程，勾選項目 | ✓ | ✓ | |
 | 邀請、改變角色、停止共用 | ✓ | | |
+| 自己退出行事曆 | | ✓ | ✓ |
 
 - `ownerUid` 必須是目前的成員，在建立或更改 `ownerUid` 時檢查；被移出成員的餐點仍可編輯與刪除。
 - 每次寫入都必須帶 `updatedBy == request.auth.uid` 與 `updatedAt == request.time`。
 - 客戶端不能真正刪除文件。
+- Owner 不能被移除、不能退出，也不能把 Owner 轉給別人；需要時在 MVP 之後再設計。
+- 成員名稱與 `joinedAt` 只在加入時寫入。成員自己不能改；Owner 理論上也不該改，但規則還擋不住（見下一點）。`joinedAt` 決定成員打開哪本行事曆。
+- 已知缺口（Phase 4 前接受）：Security Rules 無法取出「被改的是哪個成員」，所以 Owner 改角色時，只檢查只改了一位既有成員、不是 Owner 自己，不檢查寫進去的內容。Owner 因此也能寫入無效的角色、改那位成員的名字或 `joinedAt`（影響他有兩本行事曆時打開哪本），甚至把那一項換成不是 map 的值。只有行事曆的 Owner 做得到，所以先接受；要補上可以設成員人數上限，逐一檢查每位成員。客戶端讀成員資料時要能容忍格式不對的項目。
 
 ### 邀請與加入
 1. 第一次登入時，先查有沒有寄給自己 email 的邀請；沒有才建立自己的行事曆，自己是 Owner（Phase 1 還沒有邀請，直接建立）。
    - 自己建立的那本行事曆，ID 固定是自己的 uid（`calendars/{uid}`）。兩支手機同時第一次登入會寫到同一份文件，後到的寫入對 Security Rules 來說是 update 而被拒；被拒的那支手機再向伺服器查一次，打開另一支手機建立的那本。接受邀請後加入的行事曆 ID 是對方的 uid，目前要開哪本仍依自己的 `joinedAt` 決定。
    - 只有伺服器確認查無行事曆才建立。只有空快取（例如新手機離線）時繼續等，不建立，以免多出一本空的行事曆。已下載過的行事曆離線也直接打開；剛建立的要等伺服器確認才算完成。
    - 成員名稱取自 Auth 的顯示名稱。註冊時 Auth 可能還沒存好名字，先用註冊表單上的名字；都拿不到時（例如 `updateProfile` 失敗後重開 App）用「成員」。Security Rules 只檢查名稱是字串。
-2. Owner 寫入 `invites/{calendarId}_{email}`，文件 ID 固定，讓 Security Rules 能直接讀到。
-3. 受邀者接受時，用一個 batch 把自己加進 `members` 與 `memberUids`，並把邀請改成 `accepted`。Security Rules 只允許加入自己、角色與邀請相同、邀請還是 `pending`，且 `request.auth.token.email_verified` 為真、email 相符。
+2. Owner 寫入 `invites/{calendarId}_{email}`，文件 ID 固定，讓 Security Rules 能直接讀到。Owner 的 email 必須已驗證，邀請上記下 `invitedByEmail`。任何人都能邀請任何 email，所以 App 必須顯示邀請者的 email，並由受邀者明確按下接受，不能自動接受。
+3. 受邀者接受時，用一個 batch 把自己加進 `members` 與 `memberUids`，並把邀請改成 `accepted`。Security Rules 只允許加入自己、角色與邀請相同、邀請還是 `pending`，且 `request.auth.token.email_verified` 為真、email 相符（以小寫比對）。邀請改成 `accepted` 也只能在這個 batch 裡發生，所以一份邀請只能用一次。
+4. 受邀者在 email 驗證前就能讀到寄給自己的邀請，讓 App 可以提醒他先驗證。
+5. Owner 可以取消邀請，也可以把同一份邀請重新設成 `pending`（例如停止共用後再次邀請），角色可以不同。接受過這份邀請的人（`acceptedBy`）還在行事曆裡時不能重新邀請，否則他退出後可以不經過新的邀請就回來。改成員角色要用改角色，不是重新邀請。邀請不能刪除。
+6. 讀取不存在的邀請會被拒絕，而不是回傳「不存在」。App 要用 `where('email', '==', 自己的 email)` 查詢邀請。
 
 ### 停止共用
-- Owner 用一個 batch 移除該成員，並把對應的邀請改成 `cancelled`，避免他用舊邀請重新加入。
+- Owner 用一個 batch 移除該成員，並把對應的邀請改成 `cancelled`。已接受的邀請本來就不能再用，改成 `cancelled` 是讓 Owner 的邀請列表顯示正確。
+- Editor 與 Viewer 可以自己退出，只移除自己；邀請維持 `accepted`，同樣不能再用。要回來需要 Owner 重新邀請。
 - 行事曆裡的資料都保留，包括被移出者的餐點。畫面只顯示目前成員的座位，被移出者的餐點留在資料庫但不顯示。
 - 被移出者的「我參加的行事曆」查詢在伺服器確認後少了這一個，App 顯示一次說明。手機上已下載的內容仍可唯讀查看，之後的更新都收不到。這只是盡量保留：快取可能被清掉，登出也會清除。
 
