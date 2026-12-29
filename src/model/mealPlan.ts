@@ -1,0 +1,49 @@
+import type { Timestamp } from '@react-native-firebase/firestore';
+
+// Stored shapes of meals and shopping trips (ADR-0004). Enum values are what Firestore stores;
+// add a value to firestore.rules before shipping an app that writes it.
+
+export enum MealType {
+  Cook = 'self cook',
+  EatOut = 'eat out',
+  Leftovers = 'leftovers',
+  NotSure = 'not sure',
+}
+
+// Stored as a token; the UI maps each token to an actual color.
+export enum MealColor {
+  Color1 = 'color1',
+  Color2 = 'color2',
+  Color3 = 'color3',
+  Color4 = 'color4',
+  Color5 = 'color5',
+}
+
+export type Item = {
+  text: string; // items without text are not shown (ADR-0003)
+  done: boolean;
+  addedAt: Timestamp; // client time, only for ordering
+};
+
+type Stamped = {
+  deletedAt: Timestamp | null;
+  deletedBy: string | null;
+  updatedBy: string;
+  updatedAt: Timestamp;
+};
+
+export type Meal = Stamped & {
+  date: string; // 'YYYY-MM-DD', local date
+  ownerUid: string; // whose meal it is, not necessarily who created it
+  type: MealType;
+  backgroundColor: MealColor;
+  name: string;
+  items: Record<string, Item>;
+};
+
+export type Trip = Stamped & {
+  ownerUid: string;
+  name: string;
+  date: string | null; // null: no date yet
+  items: Record<string, Item>;
+};

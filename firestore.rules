@@ -1,0 +1,51 @@
+rules_version = '2';
+
+// Product rules (ADR-0004). Until Phase 4 hardening they check only what keeps data safe:
+// membership, role, the authorship stamp, ownerUid being a member, no hard delete, enum values,
+// and a meal's id being '{date}_{ownerUid}'. Other fields are not checked, so the schema can change
+// without a rules change. Add a new enum value here before shipping an app that writes it.
+// Not checked yet (Phase 4): an update that clears deletedAt, deletedBy naming someone else.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function calendarOf(cid) { return get(/databases/$(database)/documents/calendars/$(cid)).data; }
+    function isMember(cid) { return signedIn() && request.auth.uid in calendarOf(cid).memberUids; }
+    function canEdit(cid) {
+      let c = calendarOf(cid);
+      return signedIn() && request.auth.uid in c.memberUids &&
+        c.members[request.auth.uid].role in ['owner', 'editor'];
+    }
+    function stamped(d) { return d.updatedBy == request.auth.uid && d.updatedAt == request.time; }
+    // Checked when ownerUid is set or changed, so a removed member's meals stay editable.
+    function ownedByMember(cid) {
+      let d = request.resource.data;
+      return (resource != null && d.ownerUid == resource.data.ownerUid) ||
+        d.ownerUid in calendarOf(cid).memberUids;
+    }
+    function validMeal(id, d) {
+      return id == d.date + '_' + d.ownerUid &&
+        d.type in ['self cook', 'eat out', 'leftovers', 'not sure'] &&
+        d.backgroundColor in ['color1', 'color2', 'color3', 'color4', 'color5'];
+    }
+
+    match /calendars/{cid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+      // Creating the calendar on first sign-in and changing members are not written yet.
+      allow write: if false;
+
+      match /meals/{mealId} {
+        allow read: if isMember(cid);
+        allow create, update: if canEdit(cid) && stamped(request.resource.data) &&
+          ownedByMember(cid) && validMeal(mealId, request.resource.data);
+        allow delete: if false;
+      }
+
+      match /trips/{tripId} {
+        allow read: if isMember(cid);
+        allow create, update: if canEdit(cid) && stamped(request.resource.data) && ownedByMember(cid);
+        allow delete: if false;
+      }
+    }
+  }
+}
