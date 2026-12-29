@@ -113,4 +113,5 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - **Security Rules 太晚測試**：Emulator Tests 從 Phase 1 隨規則一起寫，Phase 4 只做補強。
 - **衝突靜默覆蓋**：Firestore 離線寫入預設是後寫入者覆蓋，transaction 離線時無法執行。處理方式見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)。
 - **Spike 結果**：見 [Phase 0 Spike 報告](../phase-0-spike-report.md)，包括必須由 App 處理的事項與還沒驗證的部分。
+- **首次下載與離線重開分不清**：監聽回傳的 `serverConfirmed` 只記得這次訂閱有沒有收到伺服器快照，App 離線重開後會是 false，無法區分「之前已下載、這天沒有安排」和「從未下載」。接上空白狀態與同步狀態列前，要把「首次下載」和「離線重開」分開驗收，必要時把「已下載過」存在本機。
 - **資料結構還會小改**：測試資料的形狀集中在 `e2e/phase0/model.mjs`，schema 調整時一併更新，並重跑 `npm run test:phase0`。
