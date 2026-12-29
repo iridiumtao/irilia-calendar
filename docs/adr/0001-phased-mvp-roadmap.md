@@ -74,7 +74,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] Owner / Editor / Viewer 權限
 - [ ] 替其他成員安排餐點
 - [ ] 改變角色與停止共用
-- [ ] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作
+- [x] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作（`test/sharing.test.ts`；規則已寫好，資料函式與畫面還沒做）
 - [ ] 被移出的成員手機上已下載的內容仍可唯讀查看，並只收到一次說明
 
 ### Phase 3 — Product Features
