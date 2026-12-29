@@ -19,3 +19,5 @@ dist/
 /e2e/phase0/out/
 firebase-debug.log
 firestore-debug.log
+# Test coverage reports
+coverage/
