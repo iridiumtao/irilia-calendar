@@ -6,6 +6,7 @@
     "platforms": ["ios", "android"],
     "ios": {
       "bundleIdentifier": "com.irilia.calendar",
+      "useCocoaPods": false,
       "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
@@ -15,17 +16,16 @@
     "plugins": [
       "@react-native-firebase/app",
       "@react-native-firebase/auth",
+      "./plugins/with-rnfirebase-ios",
       [
         "expo-build-properties",
         {
-          "ios": {
-            "useFrameworks": "dynamic"
-          },
           "android": {
             "kotlinVersion": "2.4.0"
           }
         }
-      ]
+      ],
+      "expo-status-bar"
     ]
   }
 }
