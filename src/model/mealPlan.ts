@@ -65,3 +65,24 @@ export type Trip = Stamped & {
   date: string | null; // null: no date yet
   items: Record<string, Item>;
 };
+
+export enum InviteStatus {
+  Pending = 'pending',
+  Accepted = 'accepted',
+  Cancelled = 'cancelled',
+}
+
+// invites/{calendarId}_{email} (ADR-0004). The id is fixed so Security Rules can read it directly.
+export type Invite = {
+  calendarId: string;
+  email: string; // always lowercase
+  role: Role.Editor | Role.Viewer;
+  invitedBy: string;
+  invitedByEmail: string; // the inviter's verified email, so the invitee can see who it is from
+  status: InviteStatus;
+  acceptedBy?: string; // uid of whoever accepted it
+  createdAt: Timestamp;
+};
+
+// An invite as the app reads it, with its document id.
+export type InviteEntry = Invite & { id: string };

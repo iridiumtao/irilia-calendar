@@ -1,4 +1,6 @@
+import { InviteStatus, Role, type InviteEntry } from '../model/mealPlan';
 import {
+  EmailNotVerifiedError,
   pickCalendar,
   watchMyCalendar,
   type CalendarEntry,
@@ -11,7 +13,14 @@ const UID = 'me';
 
 type PendingCreate = { uid: string; name: string; resolve: () => void; reject: (e: unknown) => void };
 
-function setup(options: { server?: CalendarEntry[] | Error } = {}) {
+type SetupOptions = {
+  server?: CalendarEntry[] | Error;
+  email?: string | null;
+  invites?: InviteEntry[] | Error;
+  verified?: boolean;
+};
+
+function setup(options: SetupOptions = {}) {
   let onSnapshot: ((s: CalendarsSnapshot) => void) | null = null;
   let onError: ((e: unknown) => void) | null = null;
   const creates: PendingCreate[] = [];
@@ -30,10 +39,17 @@ function setup(options: { server?: CalendarEntry[] | Error } = {}) {
       if (options.server instanceof Error) throw options.server;
       return options.server ?? [];
     }),
+    findInvites: jest.fn(async () => {
+      if (options.invites instanceof Error) throw options.invites;
+      return options.invites ?? [];
+    }),
+    accept: jest.fn(async () => {}),
+    ensureVerifiedEmail: jest.fn(async () => options.verified ?? true),
   };
   const states: CalendarState[] = [];
   let name = 'Alex';
-  const stop = watchMyCalendar(deps, UID, () => name, (s) => states.push(s));
+  const user = { uid: UID, email: options.email === undefined ? null : options.email };
+  const stop = watchMyCalendar(deps, user, () => name, (s) => states.push(s));
   return {
     deps,
     states,
@@ -53,6 +69,18 @@ const entry = (id: string, joinedAt: number | null = 1, pendingWrite = false): C
   pendingWrite,
 });
 const flush = () => new Promise((r) => setImmediate(r));
+
+const EMAIL = 'me@example.com';
+const anInvite = (calendarId = 'partner'): InviteEntry => ({
+  id: `${calendarId}_${EMAIL}`,
+  calendarId,
+  email: EMAIL,
+  role: Role.Editor,
+  invitedBy: calendarId,
+  invitedByEmail: 'partner@example.com',
+  status: InviteStatus.Pending,
+  createdAt: null as never,
+});
 
 describe('pickCalendar', () => {
   test('picks the calendar the user joined most recently', () => {
@@ -214,5 +242,105 @@ describe('watchMyCalendar', () => {
     t.stop();
     if (error.status === 'error') error.retry();
     expect(t.deps.listen).toHaveBeenCalledTimes(1);
+  });
+});
+
+// First sign-in with an invite waiting: the user chooses to accept or start their own (ADR-0004).
+describe('watchMyCalendar with invites', () => {
+  test('with no calendar on the server, checks invites to the email before creating', async () => {
+    const t = setup({ email: EMAIL });
+    t.snapshot({ calendars: [], fromServer: true });
+    expect(t.deps.findInvites).toHaveBeenCalledWith(EMAIL);
+    expect(t.deps.create).not.toHaveBeenCalled();
+    await flush();
+    expect(t.deps.create).toHaveBeenCalledWith(UID, 'Alex');
+    expect(t.last()).toEqual({ status: 'loading' });
+  });
+
+  test('an empty cache does not check invites', () => {
+    const t = setup({ email: EMAIL });
+    t.snapshot({ calendars: [], fromServer: false });
+    expect(t.deps.findInvites).not.toHaveBeenCalled();
+  });
+
+  test('an existing calendar opens without checking invites', () => {
+    const t = setup({ email: EMAIL });
+    t.snapshot({ calendars: [entry(UID)], fromServer: true });
+    expect(t.deps.findInvites).not.toHaveBeenCalled();
+    expect(t.last()).toEqual({ status: 'ready', calendarId: UID });
+  });
+
+  test('with a pending invite, waits for the user and creates nothing', async () => {
+    const invite = anInvite();
+    const t = setup({ email: EMAIL, invites: [invite] });
+    t.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    expect(t.last()).toMatchObject({ status: 'invited', invites: [invite] });
+    t.snapshot({ calendars: [], fromServer: true });
+    expect(t.last().status).toBe('invited');
+    expect(t.deps.findInvites).toHaveBeenCalledTimes(1);
+    expect(t.deps.create).not.toHaveBeenCalled();
+  });
+
+  test('starting their own calendar instead creates it', async () => {
+    const t = setup({ email: EMAIL, invites: [anInvite()] });
+    t.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const invited = t.last();
+    if (invited.status !== 'invited') throw new Error('not invited');
+    invited.startOwnCalendar();
+    expect(t.deps.create).toHaveBeenCalledWith(UID, 'Alex');
+    expect(t.last()).toEqual({ status: 'loading' });
+    t.snapshot({ calendars: [entry(UID)], fromServer: true });
+    expect(t.last()).toEqual({ status: 'ready', calendarId: UID });
+  });
+
+  test('accepting joins with the current name, and the joined calendar opens when the server has it', async () => {
+    const invite = anInvite('partner');
+    const t = setup({ email: EMAIL, invites: [invite] });
+    t.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const invited = t.last();
+    if (invited.status !== 'invited') throw new Error('not invited');
+    t.setName('Alex Chen');
+    await invited.accept(invite);
+    expect(t.deps.ensureVerifiedEmail).toHaveBeenCalled();
+    expect(t.deps.accept).toHaveBeenCalledWith(UID, 'Alex Chen', invite);
+    t.snapshot({ calendars: [entry('partner')], fromServer: true });
+    expect(t.last()).toEqual({ status: 'ready', calendarId: 'partner' });
+    expect(t.deps.create).not.toHaveBeenCalled();
+  });
+
+  test('accepting with an unverified email rejects and joins nothing', async () => {
+    const invite = anInvite();
+    const t = setup({ email: EMAIL, invites: [invite], verified: false });
+    t.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const invited = t.last();
+    if (invited.status !== 'invited') throw new Error('not invited');
+    await expect(invited.accept(invite)).rejects.toBeInstanceOf(EmailNotVerifiedError);
+    expect(t.deps.accept).not.toHaveBeenCalled();
+    expect(t.last().status).toBe('invited');
+  });
+
+  test('a failed invite check shows an error, and retry checks again', async () => {
+    const t = setup({ email: EMAIL, invites: new Error('unavailable') });
+    t.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const error = t.last();
+    expect(error.status).toBe('error');
+    expect(t.deps.create).not.toHaveBeenCalled();
+    if (error.status === 'error') error.retry();
+    t.snapshot({ calendars: [], fromServer: true });
+    expect(t.deps.findInvites).toHaveBeenCalledTimes(2);
+  });
+
+  test('an invite check that ends after stop is ignored', async () => {
+    const t = setup({ email: EMAIL, invites: [anInvite()] });
+    t.snapshot({ calendars: [], fromServer: true });
+    t.stop();
+    const count = t.states.length;
+    await flush();
+    expect(t.states).toHaveLength(count);
   });
 });
