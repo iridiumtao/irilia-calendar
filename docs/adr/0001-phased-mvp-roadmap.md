@@ -112,5 +112,5 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 ### Risks
 - **Security Rules 太晚測試**：Emulator Tests 從 Phase 1 隨規則一起寫，Phase 4 只做補強。
 - **衝突靜默覆蓋**：Firestore 離線寫入預設是後寫入者覆蓋，transaction 離線時無法執行。處理方式見 [ADR-0003](0003-conflict-and-rejected-write-policy.md)。
-- **舊的 spike 結果**：[Phase 0 Spike 報告](../phase-0-spike-report.md)是用通用行程模型測的，目前的驗收以 `npm run test:phase0` 為準。報告中重複行程與時區的部分已不適用。
+- **Spike 結果**：見 [Phase 0 Spike 報告](../phase-0-spike-report.md)，包括必須由 App 處理的事項與還沒驗證的部分。
 - **資料結構還會小改**：測試資料的形狀集中在 `e2e/phase0/model.mjs`，schema 調整時一併更新，並重跑 `npm run test:phase0`。
