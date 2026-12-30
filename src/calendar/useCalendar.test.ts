@@ -67,4 +67,19 @@ describe('useCalendar', () => {
     await act(async () => calls[0].onChange(listing(Role.Editor)));
     expect(result.current).toEqual({ status: 'loading' });
   });
+
+  test('switching back to a calendar waits for its new listener, not the old role', async () => {
+    const { listen, calls } = fakeListen();
+    const { result, rerender } = await renderHook((id: string) => useCalendar(listen, id, 'me'), {
+      initialProps: 'a',
+    });
+    await act(async () => calls[0].onChange(listing(Role.Owner)));
+
+    await rerender('b'); // b has not answered yet
+    await rerender('a');
+    expect(result.current).toEqual({ status: 'loading' });
+
+    await act(async () => calls[2].onChange(listing(Role.Viewer)));
+    expect(result.current).toEqual({ status: 'ready', calendar: listing(Role.Viewer) });
+  });
 });

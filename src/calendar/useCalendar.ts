@@ -32,6 +32,9 @@ export function useCalendar(listen: ListenCalendar, calendarId: string, uid: str
     return () => {
       active = false;
       stop();
+      // Forget this subscription's view, so switching back to this calendar (A -> B -> A) shows
+      // loading until the new listener answers, never the role from before.
+      setCurrent((c) => (c.key === key ? { key, view: LOADING } : c));
     };
   }, [listen, calendarId, uid, key]);
 
