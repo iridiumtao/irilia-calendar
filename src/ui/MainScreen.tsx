@@ -237,6 +237,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             }).then((result) => {
               if (result === 'notVerified') {
                 Alert.alert(t('inviteVerifyFirst'), t('inviteVerifyFirstLine', { email: ownerEmail }), [
+                  // TODO(UI): switch to resendVerification() and block rapid taps for 60 s (src/auth/verificationEmail.ts).
                   { text: t('resendVerification'), onPress: () => void resendVerificationEmail().catch(() => {}) },
                   { text: t('ok') },
                 ]);

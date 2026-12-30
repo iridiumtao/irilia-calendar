@@ -42,7 +42,7 @@ export async function signUpWith<U extends SignUpUser>(
   }
   // Accepting an invite later requires a verified email (ADR-0004). The native call sends to whoever
   // is signed in now, so skip it if that is no longer this account; that user can sign in again
-  // and ask for a new email (accepted gap: rare, and there is no resend button yet).
+  // and ask for a new email with resendVerification in firebaseAuthService.ts.
   if (!deps.isLatestUser(user.uid)) return;
   deps.sendVerification(user).catch((error: unknown) => {
     console.warn('Sending the verification email failed', error);
