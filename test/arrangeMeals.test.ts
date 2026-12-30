@@ -15,6 +15,7 @@ import type { CalendarContext } from '../src/data/context';
 import { addItem, removeItem, setItemDone } from '../src/data/items';
 import type { Listing } from '../src/data/lists';
 import { deleteMeal, editMeal, listenMeals, mealId, planMeal, type MealEdit } from '../src/data/meals';
+import { deleteTrip, editTrip, startTrip } from '../src/data/trips';
 import { mealsByDay } from '../src/data/mealsByDay';
 import { MealType, type Meal } from '../src/model/mealPlan';
 
@@ -175,5 +176,25 @@ describe('arranging meals for other members', () => {
     // Their meal stays in the calendar but has no seat.
     const listing = await serverListing(owner, (l) => l.docs.length === 2);
     expect(Object.keys(mealsByDay(listing.docs, [OWNER, VIEWER]))).toEqual(['2027-01-14']);
+  });
+
+  test("a removed member's deleted shopping trip can still be changed and restored, as before", async () => {
+    const trip = startTrip(as(EDITOR), { name: 'Market' });
+    await trip.saved;
+    await deleteTrip(as(EDITOR), trip.id);
+    await env.withSecurityRulesDisabled(async (admin) => {
+      await setDoc(doc(admin.firestore(), 'calendars', calendarId), { memberUids: [OWNER, VIEWER] }, { merge: true });
+    });
+    const owner = as(OWNER);
+
+    await assertSucceeds(editTrip(owner, trip.id, { name: 'Night market' }));
+    await assertSucceeds(
+      updateDoc(doc(owner.db as never, `calendars/${calendarId}/trips/${trip.id}`), {
+        deletedAt: null,
+        deletedBy: null,
+        updatedBy: OWNER,
+        updatedAt: serverTimestamp(),
+      }),
+    );
   });
 });

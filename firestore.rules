@@ -18,12 +18,17 @@ service cloud.firestore {
         c.members[request.auth.uid].role in ['owner', 'editor'];
     }
     function stamped(d) { return d.updatedBy == request.auth.uid && d.updatedAt == request.time; }
-    // Checked when ownerUid is set or changed, so a removed member's live meals stay editable. A
-    // deleted one is not: planning their day again would bring back a meal nobody can see.
+    // Checked when ownerUid is set or changed, so a removed member's meals and trips stay editable.
     function ownedByMember(cid) {
       let d = request.resource.data;
-      return (resource != null && d.ownerUid == resource.data.ownerUid && resource.data.deletedAt == null) ||
+      return (resource != null && d.ownerUid == resource.data.ownerUid) ||
         d.ownerUid in calendarOf(cid).memberUids;
+    }
+    // A removed member's deleted meal is not: planning their day again would bring back a meal
+    // that has no seat. Trips have no seats, so this applies to meals only.
+    function notRemovedMembersDeletedMeal(cid) {
+      return resource == null || resource.data.deletedAt == null ||
+        request.resource.data.ownerUid in calendarOf(cid).memberUids;
     }
     function validMeal(id, d) {
       return id == d.date + '_' + d.ownerUid &&
@@ -102,7 +107,7 @@ service cloud.firestore {
       match /meals/{mealId} {
         allow read: if isMember(cid);
         allow create, update: if canEdit(cid) && stamped(request.resource.data) &&
-          ownedByMember(cid) && validMeal(mealId, request.resource.data);
+          ownedByMember(cid) && notRemovedMembersDeletedMeal(cid) && validMeal(mealId, request.resource.data);
         allow delete: if false;
       }
 
