@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { MealColor, MealType, type Meal, type Trip } from '../../model/mealPlan';
+import { MealColor, MealType, Role, type Meal, type Trip } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People } from '../people';
 import { DayPopup } from './DayPopup';
@@ -32,6 +32,8 @@ const trip = (id: string, ownerUid: string, name: string): Trip & { id: string }
 });
 
 const people = (canEdit = true): People => ({
+  myRole: canEdit ? Role.Owner : Role.Viewer,
+  partnerRole: Role.Editor,
   me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' },
   partner: {
     uid: 'leo',
@@ -53,6 +55,7 @@ const setup = async (data: DayData, canEdit = true) => {
     onClose: jest.fn(),
     onPlan: jest.fn(),
     onOpenMeal: jest.fn(),
+    onDeleteMeal: jest.fn(),
     onOpenTrip: jest.fn(),
   };
   await render(<DayPopup {...props} />);
@@ -86,6 +89,20 @@ describe('DayPopup', () => {
     expect(onOpenMeal).toHaveBeenCalledWith(mine);
     await fireEvent.press(screen.getByRole('button', { name: 'Leo: Asian market, Shopping' }));
     expect(onOpenTrip).toHaveBeenCalledWith(shop);
+  });
+
+  it('deletes a meal through the screen reader action that stands for the swipe', async () => {
+    const mine = meal('mia', MealType.EatOut, 'Thai place');
+    const { onDeleteMeal } = await setup({ ...empty, mine });
+    const card = screen.getByRole('button', { name: 'Mia: Thai place, Eat out' });
+    expect(card.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete Mia’s meal' }]);
+    await fireEvent(card, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    expect(onDeleteMeal).toHaveBeenCalledWith(mine);
+  });
+
+  it('does not let a viewer delete a meal', async () => {
+    await setup({ ...empty, mine: meal('mia', MealType.Cook, 'Mapo tofu') }, false);
+    expect(screen.getByRole('button', { name: /^Mia: Mapo tofu/ }).props.accessibilityActions).toBeUndefined();
   });
 
   it('offers viewers nothing to plan', async () => {

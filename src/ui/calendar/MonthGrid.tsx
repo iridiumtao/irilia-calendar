@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { MealColor, type Meal, type Trip } from '../../model/mealPlan';
+import { useSwipePager } from '../components/gestures';
 import { longDate, monthCells, weekdayNames, type Cell, type MonthIndex } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, MealTypeIcon } from '../icons';
@@ -15,12 +16,15 @@ export type DayData = { mine?: Doc<Meal>; theirs?: Doc<Meal>; myTrips: Doc<Trip>
 type MonthGridProps = {
   month: MonthIndex;
   today: string;
+  selected: string; // the day card's day
   people: People;
   dayData: (key: string) => DayData;
   onPickDay: (key: string) => void;
+  onStepMonth: (step: 1 | -1) => void; // swiping the days: left for next month, right for previous
 };
 
-export function MonthGrid({ month, today, people, dayData, onPickDay }: MonthGridProps) {
+export function MonthGrid({ month, today, selected, people, dayData, onPickDay, onStepMonth }: MonthGridProps) {
+  const pager = useSwipePager(onStepMonth);
   const { width } = useWindowDimensions();
   const cells = monthCells(month);
   const cellWidth = (width - 4) / 7;
@@ -35,12 +39,13 @@ export function MonthGrid({ month, today, people, dayData, onPickDay }: MonthGri
           </Text>
         ))}
       </View>
-      <View style={styles.grid}>
+      <Animated.View {...pager.panHandlers} style={[styles.grid, pager.style]}>
         {cells.map((cell) => (
           <DayCell
             key={cell.key}
             cell={cell}
             isToday={cell.key === today}
+            glows={cell.key === selected}
             data={dayData(cell.key)}
             people={people}
             width={cellWidth}
@@ -48,7 +53,7 @@ export function MonthGrid({ month, today, people, dayData, onPickDay }: MonthGri
             onPress={onPickDay}
           />
         ))}
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -56,6 +61,7 @@ export function MonthGrid({ month, today, people, dayData, onPickDay }: MonthGri
 type DayCellProps = {
   cell: Cell;
   isToday: boolean;
+  glows: boolean;
   data: DayData;
   people: People;
   width: number;
@@ -63,7 +69,8 @@ type DayCellProps = {
   onPress: (key: string) => void;
 };
 
-const DayCell = memo(function DayCell({ cell, isToday, data, people, width, height, onPress }: DayCellProps) {
+const DayCell = memo(function DayCell(props: DayCellProps) {
+  const { cell, isToday, glows, data, people, width, height, onPress } = props;
   const { mine, theirs, myTrips, theirTrips } = data;
   const iShop = myTrips.length > 0;
   const theyShop = theirTrips.length > 0;
@@ -83,7 +90,13 @@ const DayCell = memo(function DayCell({ cell, isToday, data, people, width, heig
     >
       {({ pressed }) => (
         <View
-          style={[styles.circle, { backgroundColor: background }, isToday && styles.today, pressed && styles.pressed]}
+          style={[
+            styles.circle,
+            { backgroundColor: background },
+            isToday && styles.today,
+            glows && styles.glow,
+            pressed && styles.pressed,
+          ]}
         >
           {/* Mounted only while pressed, so no circle's colour ever changes from transparent. */}
           {pressed && <View style={styles.pressShade} />}
@@ -144,6 +157,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   today: { borderWidth: 2, borderColor: colors.ink },
+  glow: { boxShadow: `0 0 12px 4px ${colors.glow}` },
   // Press feedback: the circle shrinks a little and darkens, whatever its colour.
   pressed: { transform: [{ scale: press.scale }] },
   pressShade: {

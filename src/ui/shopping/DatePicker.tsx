@@ -101,7 +101,7 @@ export function DatePicker({ value, onPick, onClose }: DatePickerProps) {
 
 const styles = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFill, zIndex: 30, elevation: 30, alignItems: 'center', justifyContent: 'center' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10, 28, 22, 0.5)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   card: {
     width: 346,
     paddingTop: 16,
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     borderRadius: 32,
     backgroundColor: colors.card,
-    shadowColor: '#0A1C16',
+    shadowColor: colors.shadowRaised,
     shadowOpacity: 0.3,
     shadowRadius: 15,
     shadowOffset: { width: 0, height: 14 },
@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   grid: { width: 308, flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
   day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  dayOn: { backgroundColor: colors.inkSoft },
+  dayOn: { backgroundColor: colors.primary },
   dayPressed: { backgroundColor: colors.selected },
   today: { borderWidth: 2, borderColor: colors.ink },
   num: { paddingTop: 4, fontFamily: fonts.display, fontSize: 18, color: colors.ink },
