@@ -32,6 +32,7 @@ export {
   firestoreListenCalendar,
   listenCalendar,
   listenMyCalendars,
+  reopenMyCalendar,
 } from './calendars';
 export {
   acceptInvite,
@@ -44,6 +45,7 @@ export {
   normalizeEmail,
 } from './invites';
 export { changeMemberRole, leaveCalendar, stopSharing } from './memberChanges';
+export { OwnCalendarSharedError, switchToInvitedCalendar, type CurrentCalendar } from './switchCalendar';
 export {
   DEFAULT_LOOK,
   LIST_COLORS,

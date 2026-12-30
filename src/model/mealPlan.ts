@@ -19,6 +19,9 @@ export type Calendar = {
   ownerUid: string;
   memberUids: string[]; // for "calendars I belong to" and Security Rules
   members: Record<string, Member>;
+  // Set when the owner gave this calendar up to join someone else's (ADR-0004 關閉自己的行事曆).
+  // Nothing is deleted; the app no longer opens it. Missing on calendars made before this existed.
+  closedAt?: Timestamp | null;
 };
 
 export enum MealType {

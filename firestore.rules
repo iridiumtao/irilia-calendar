@@ -81,7 +81,7 @@ service cloud.firestore {
     function joining(cid, old, d) {
       let uid = request.auth.uid;
       let invite = get(invitePath(cid, myEmail())).data;
-      return !(uid in old.memberUids) && onlyMembersChange(old, d) &&
+      return !(uid in old.memberUids) && onlyMembersChange(old, d) && !isClosed(old) &&
         d.memberUids == old.memberUids.concat([uid]) &&
         d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
         verified() && invite.calendarId == cid && invite.status == 'pending' &&
@@ -112,12 +112,25 @@ service cloud.firestore {
         diff.changedKeys().size() == 1 && !(old.ownerUid in diff.changedKeys());
     }
 
+    // The owner closes their calendar to join someone else's, or opens it again, while they are its
+    // only member (ADR-0004 關閉自己的行事曆). Only closedAt changes: from open to now, or from closed
+    // back to null. Closing an already closed calendar is refused, so a second phone of the same
+    // account, still showing the old calendar, cannot switch to another calendar too: its whole
+    // batch fails. Nothing is deleted. A closed calendar cannot be joined or invited to.
+    function isClosed(c) { return c.get('closedAt', null) != null; }
+    function closingOrReopening(old, d) {
+      return request.auth.uid == old.ownerUid && old.memberUids == [old.ownerUid] &&
+        d.diff(old).affectedKeys().hasOnly(['closedAt']) &&
+        ((!isClosed(old) && d.closedAt == request.time) || (isClosed(old) && d.closedAt == null));
+    }
+
     match /calendars/{cid} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow create: if signedIn() && ownNewCalendar(cid, request.resource.data);
       allow update: if signedIn() && (joining(cid, resource.data, request.resource.data) ||
         removing(resource.data, request.resource.data) ||
-        changingRole(resource.data, request.resource.data));
+        changingRole(resource.data, request.resource.data) ||
+        closingOrReopening(resource.data, request.resource.data));
       allow delete: if false;
 
       match /meals/{mealId} {
@@ -150,7 +163,8 @@ service cloud.firestore {
           'createdAt']) &&
         d.role in ['editor', 'viewer'] && d.invitedBy == request.auth.uid &&
         verified() && d.invitedByEmail == myEmail() &&
-        d.status == 'pending' && d.createdAt == request.time && ownsCalendar(d.calendarId);
+        d.status == 'pending' && d.createdAt == request.time && ownsCalendar(d.calendarId) &&
+        calendarOf(d.calendarId).get('closedAt', null) == null;
     }
     // Inviting again replaces the invite. Not while the person who accepted it is still a member:
     // an unused invite would let them leave and come back without the owner asking again.
