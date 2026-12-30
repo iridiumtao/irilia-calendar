@@ -62,6 +62,8 @@ const setup = async (role: Role) => {
     setMemberColor: jest.fn(),
     clearPhoneColors,
     restorePhoneColors,
+    showTypeNames: false,
+    setShowTypeNames: jest.fn(),
   });
 
   const mainScreen = { user, calendarId: 'family', onSignOut: jest.fn() };

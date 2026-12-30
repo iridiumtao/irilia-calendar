@@ -85,7 +85,7 @@ describe('DayPopup', () => {
       theirTrips: [shop],
     });
     expect(screen.queryByText('Plan your day')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Leo: No name yet, Self cook' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Leo: Self cook' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Mia: Thai place, Eat out' }));
     expect(onOpenMeal).toHaveBeenCalledWith(mine);
     await fireEvent.press(screen.getByRole('button', { name: 'Leo: Asian market, To-Dos' }));

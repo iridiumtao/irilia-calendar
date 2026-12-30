@@ -7,7 +7,7 @@ import { Paws } from '../components/Paws';
 import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
 import { CheckIcon, MealTypeIcon } from '../icons';
-import { mealTitle, typeLabel, type Person } from '../people';
+import { typeLabel, useMealTitle, type Person } from '../people';
 import { colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
 import { BackButton, badgeStyle, ListPage, NameInput, Title, TitleCard, titleCardTop } from './parts';
 
@@ -41,6 +41,7 @@ export function MealListScreen(props: MealListScreenProps) {
   const insets = useSafeAreaInsets();
   const [choosingType, setChoosingType] = useState(false);
   const cardTop = titleCardTop(insets.top);
+  const mealTitle = useMealTitle();
 
   // Android's back button closes the type chooser first, then goes back to the day.
   const hardwareBack = useCallback(() => (choosingType ? setChoosingType(false) : onBack()), [choosingType, onBack]);
@@ -75,7 +76,8 @@ export function MealListScreen(props: MealListScreenProps) {
           <NameInput
             name={meal.name}
             label={t('mealName')}
-            placeholder={t('mealNamePlaceholder')}
+            // With type names on, an empty name shows the type as its hint; the name itself stays empty.
+            placeholder={mealTitle({ name: '', type: meal.type }) || t('mealNamePlaceholder')}
             onRename={props.onRename}
           />
         ) : (
@@ -89,7 +91,7 @@ export function MealListScreen(props: MealListScreenProps) {
   return (
     <ListPage
       background={colors.card}
-      label={`${owner.name}, ${mealTitle(meal)}`}
+      label={[owner.name, mealTitle(meal)].filter(Boolean).join(', ')}
       header={header}
       items={meal.items}
       canEdit={canEdit}

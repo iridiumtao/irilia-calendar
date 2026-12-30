@@ -111,7 +111,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] 被移出的成員手機上已下載的內容仍可唯讀查看，並只收到一次說明
   - [x] 資料層：`watchMyCalendar` 發現被移出時記在手機上（在這支手機上自己退出的不算，重開時快取沒有行事曆文件也找得到），停在 `removed` 狀態直到使用者往下走；`useRemovedCalendars` 給出只出現一次的說明，`readRemovedCalendar` 從快取唯讀讀出舊的餐點與清單；快取不見時回傳空的內容（`npm test`、`test/removedCalendars.test.ts`）
   - [ ] 說明與唯讀查看的畫面（UI）
-- [ ] 共用外觀對所有成員生效；Viewer 只能看共用外觀，仍可改自己的主題顏色
+- [x] 共用外觀對所有成員生效；Viewer 只能看共用外觀，仍可改自己的主題顏色（兩台 iOS 模擬器接 Emulator，Owner 與 Viewer 實跑，2026-12-30 通過）
 - [x] Security Rules Emulator 測試：Viewer 與非成員不能改 `settings/look`（`test/look.test.ts`）
 
 ### Phase 3 — Product Features

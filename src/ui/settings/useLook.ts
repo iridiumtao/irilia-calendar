@@ -5,6 +5,7 @@ import { DEFAULT_LOOK, listenLook, type Look } from '../../data/look';
 import { resolveThemeColors, themeColorsFile, type ThemeColors } from '../../data/themeColors';
 import type { MemberEntry } from '../../calendar/calendarInfo';
 import type { HexColor } from '../../model/mealPlan';
+import { phonePrefsFile, type PhonePrefs } from './phonePrefs';
 
 // The look you see: the calendar's shared meal icons, meal colours and list colours, plus the
 // background and member colours kept on this phone. Changes show at once; the shared ones also
@@ -29,6 +30,10 @@ export function useLook(ctx: CalendarContext, members: MemberEntry[]) {
     file.save(next);
   };
 
+  const prefsFile = useMemo(() => phonePrefsFile({ appName: ctx.db.app.name, uid: ctx.uid }), [ctx]);
+  const [prefs, setPrefs] = useState<PhonePrefs>(() => prefsFile.read());
+  useEffect(() => setPrefs(prefsFile.read()), [prefsFile]);
+
   const theme = useMemo(() => resolveThemeColors(saved, members, ctx.uid), [saved, members, ctx.uid]);
   const memberColor = useCallback((uid: string): HexColor | undefined => theme.members[uid], [theme]);
   return {
@@ -40,6 +45,12 @@ export function useLook(ctx: CalendarContext, members: MemberEntry[]) {
     setMemberColor: (uid: string, color: HexColor) => save({ ...saved, members: { ...saved.members, [uid]: color } }),
     clearPhoneColors: () => save({ background: null, members: {} }),
     restorePhoneColors: (colors: ThemeColors) => save(colors),
+    showTypeNames: prefs.showTypeNames,
+    setShowTypeNames: (showTypeNames: boolean) => {
+      const next = { ...prefs, showTypeNames };
+      setPrefs(next);
+      prefsFile.save(next);
+    },
   };
 }
 

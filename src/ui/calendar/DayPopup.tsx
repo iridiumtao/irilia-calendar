@@ -9,7 +9,7 @@ import { Tap } from '../components/Tap';
 import { longDate, shortDate } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, CloseIcon, MealTypeIcon } from '../icons';
-import { mealTitle, typeLabel, type People, type Person } from '../people';
+import { mealLabel, typeLabel, useMealTitle, type People, type Person } from '../people';
 import { cjkText, colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
 import type { DayData } from './MonthGrid';
 
@@ -252,7 +252,7 @@ type MealCardProps = {
 
 // Push the card sideways off the table to delete the meal; screen readers get a Delete action.
 function MealCard({ person, meal, big, canEdit, onPress, onDelete }: MealCardProps) {
-  const title = mealTitle(meal);
+  const title = useMealTitle()(meal);
   const badge = big ? 40 : 30;
   const deleteLabel = t('deleteMealOf', { name: person.name });
   return (
@@ -265,7 +265,7 @@ function MealCard({ person, meal, big, canEdit, onPress, onDelete }: MealCardPro
       <Tap
         shadeRadius={big ? 28 : 22}
         accessibilityRole="button"
-        accessibilityLabel={`${person.name}: ${title}, ${typeLabel(meal.type)}`}
+        accessibilityLabel={`${person.name}: ${mealLabel(title, typeLabel(meal.type))}`}
         accessibilityActions={canEdit ? [{ name: 'delete', label: deleteLabel }] : undefined}
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
         onPress={onPress}

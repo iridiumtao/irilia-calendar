@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, Modal, PanResponder, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { can } from '../../calendar/permissions';
@@ -57,6 +57,8 @@ type SettingsScreenProps = {
   onTypeIcon: (type: MealType, icon: MealIcon) => void;
   onTypeName: (type: MealType, name: string) => void; // empty goes back to the built-in name // another type with this icon takes the old one // shared with everyone in the calendar
   onListColor: (color: ListColor, hex: HexColor) => void; // shared too
+  showTypeNames: boolean; // only on this phone
+  onShowTypeNames: (on: boolean) => void;
   onReset: () => void; // the original look, shared and on this phone
   onUndoReset: () => void;
   onOpenLicenses: () => void;
@@ -150,6 +152,19 @@ export function SettingsScreen(props: SettingsScreenProps) {
             />
           ))}
         </Section>
+
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.switchLabel}>{t('showTypeNames')}</Text>
+            <Text style={styles.switchNote}>{t('showTypeNamesNote')}</Text>
+          </View>
+          <Switch
+            accessibilityLabel={t('showTypeNames')}
+            value={props.showTypeNames}
+            onValueChange={props.onShowTypeNames}
+            trackColor={{ true: colors.primary }}
+          />
+        </View>
 
         <Section title={t('listBackgrounds')} columns={4}>
           {LIST_COLORS.map((c) => (
@@ -297,8 +312,13 @@ function Preview({ people, look, background }: { people: People; look: Look; bac
         {[people.me, people.partner].map(
           (p, i) =>
             p && (
-              <View key={p.uid} style={[styles.chip, { backgroundColor: p.dot }]}>
-                <Text style={[styles.chipText, { color: p.dotInk }]}>{i === 0 ? t('youLabel') : p.name}</Text>
+              // A small plate, like the plans in the day pop-up: a ring in the person's colour.
+              <View key={p.uid} style={styles.plate}>
+                <View style={[styles.plateRing, { borderColor: p.dot }]}>
+                  <View style={styles.plateLine}>
+                    <Text style={styles.chipText}>{i === 0 ? t('youLabel') : p.name}</Text>
+                  </View>
+                </View>
               </View>
             ),
         )}
@@ -562,8 +582,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   legend: { flexDirection: 'row', gap: 8 },
-  chip: { paddingHorizontal: 12, height: 28, borderRadius: 14, justifyContent: 'center' },
-  chipText: { fontFamily: fonts.bodySemiBold, fontSize: 13 },
+  plate: {
+    padding: 2,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.card,
+    shadowColor: colors.shadowRaised,
+    shadowOpacity: 0.18,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
+  plateRing: { borderRadius: 15, borderWidth: 2 },
+  plateLine: {
+    margin: 2,
+    height: 22,
+    paddingHorizontal: 10,
+    borderRadius: 11,
+    borderWidth: 1,
+    borderColor: colors.line,
+    justifyContent: 'center',
+  },
+  chipText: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.ink },
   section: { marginTop: 16, marginHorizontal: 8 },
   sectionTitle: { marginBottom: 8, fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
@@ -580,6 +621,10 @@ const styles = StyleSheet.create({
     color: colors.inkSoft,
     textAlign: 'center',
   },
+  switchRow: { marginTop: 12, marginHorizontal: 8, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  switchText: { flex: 1, gap: 2 },
+  switchLabel: { fontFamily: fonts.bodySemiBold, fontSize: 15, lineHeight: 20, color: colors.ink },
+  switchNote: { fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.inkSoft },
   resetRow: { marginTop: 4, alignItems: 'center' },
   textButton: { height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
   textButtonText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.inkSoft },

@@ -16,13 +16,20 @@ type TapProps = Omit<PressableProps, 'style' | 'children'> & {
 // Every button in the app: while a finger is down it shrinks a little and darkens, at once and
 // with no animation, so a press feels immediate.
 export function Tap({ style, shadeRadius, shade = true, scale = press.scale, children, ...props }: TapProps) {
-  const radius = shadeRadius ?? (StyleSheet.flatten(style)?.borderRadius as number | undefined) ?? 0;
+  const flat = StyleSheet.flatten(style) ?? {};
+  const radius = shadeRadius ?? (flat.borderRadius as number | undefined) ?? 0;
+  // A row that rounds only some corners (the ends of a grouped list) gives the shade the same ones.
+  const corners = Object.fromEntries(
+    (['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius'] as const)
+      .filter((key) => flat[key] !== undefined)
+      .map((key) => [key, flat[key]]),
+  );
   return (
     <Pressable {...props} style={({ pressed }) => [style, pressed && { transform: [{ scale }] }]}>
       {({ pressed }) => (
         <>
           {typeof children === 'function' ? children(pressed) : children}
-          {shade && pressed && <View pointerEvents="none" style={[styles.shade, { borderRadius: radius }]} />}
+          {shade && pressed && <View pointerEvents="none" style={[styles.shade, { borderRadius: radius }, corners]} />}
         </>
       )}
     </Pressable>
