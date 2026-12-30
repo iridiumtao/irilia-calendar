@@ -2,14 +2,24 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { CalendarContext } from '../../data/context';
 import { DEFAULT_LOOK, listenLook, type Look } from '../../data/look';
-import { resolveThemeColors, themeColorsFile, type ThemeColors } from '../../data/themeColors';
+import {
+  DEFAULT_PERSONAL_SETTINGS,
+  listenPersonalSettings,
+  replaceThemeColors,
+  setBackground,
+  setMemberColor,
+  setShowTypeNames,
+  type PersonalSettings,
+} from '../../data/personalSettings';
+import { resolveThemeColors, type ThemeColors } from '../../data/themeColors';
 import type { MemberEntry } from '../../calendar/calendarInfo';
 import type { HexColor } from '../../model/mealPlan';
-import { phonePrefsFile, type PhonePrefs } from './phonePrefs';
 
-// The look you see: the calendar's shared meal icons, meal colours and list colours, plus the
-// background and member colours kept on this phone. Changes show at once; the shared ones also
-// reach everyone else in the calendar.
+const NO_COLORS = DEFAULT_PERSONAL_SETTINGS.theme;
+
+// The look you see: the calendar's shared meal icons, meal colours and list colours, plus your own
+// settings (background, member colours, type names), which follow your account. The setters return
+// the write, which settles when the server answers.
 export function useLook(ctx: CalendarContext, members: MemberEntry[]) {
   const [look, setLook] = useState<Look>(DEFAULT_LOOK);
   useEffect(
@@ -22,18 +32,18 @@ export function useLook(ctx: CalendarContext, members: MemberEntry[]) {
     [ctx],
   );
 
-  const file = useMemo(() => themeColorsFile({ appName: ctx.db.app.name, uid: ctx.uid }), [ctx]);
-  const [saved, setSaved] = useState<ThemeColors>(() => file.read());
-  useEffect(() => setSaved(file.read()), [file]);
-  const save = (next: ThemeColors) => {
-    setSaved(next);
-    file.save(next);
+  const [personal, setPersonal] = useState<PersonalSettings>(DEFAULT_PERSONAL_SETTINGS);
+  useEffect(() => listenPersonalSettings(ctx, setPersonal, () => {}), [ctx]);
+  // Shown before the listener reports it, or the switch would jump back for a moment. If the server
+  // refuses the write, the listener reports the old value again.
+  const showTheme = (change: (theme: ThemeColors) => ThemeColors) =>
+    setPersonal((now) => ({ ...now, theme: change(now.theme) }));
+  const replaceTheme = (theme: ThemeColors) => {
+    showTheme(() => theme);
+    return replaceThemeColors(ctx, theme);
   };
 
-  const prefsFile = useMemo(() => phonePrefsFile({ appName: ctx.db.app.name, uid: ctx.uid }), [ctx]);
-  const [prefs, setPrefs] = useState<PhonePrefs>(() => prefsFile.read());
-  useEffect(() => setPrefs(prefsFile.read()), [prefsFile]);
-
+  const saved = personal.theme;
   const theme = useMemo(() => resolveThemeColors(saved, members, ctx.uid), [saved, members, ctx.uid]);
   const memberColor = useCallback((uid: string): HexColor | undefined => theme.members[uid], [theme]);
   return {
@@ -41,15 +51,20 @@ export function useLook(ctx: CalendarContext, members: MemberEntry[]) {
     background: theme.background,
     memberColor,
     saved,
-    setBackground: (background: HexColor | null) => save({ ...saved, background }),
-    setMemberColor: (uid: string, color: HexColor) => save({ ...saved, members: { ...saved.members, [uid]: color } }),
-    clearPhoneColors: () => save({ background: null, members: {} }),
-    restorePhoneColors: (colors: ThemeColors) => save(colors),
-    showTypeNames: prefs.showTypeNames,
+    setBackground: (background: HexColor) => {
+      showTheme((now) => ({ ...now, background }));
+      return setBackground(ctx, background);
+    },
+    setMemberColor: (uid: string, color: HexColor) => {
+      showTheme((now) => ({ ...now, members: { ...now.members, [uid]: color } }));
+      return setMemberColor(ctx, uid, color);
+    },
+    clearThemeColors: () => replaceTheme(NO_COLORS),
+    restoreThemeColors: replaceTheme,
+    showTypeNames: personal.showTypeNames,
     setShowTypeNames: (showTypeNames: boolean) => {
-      const next = { ...prefs, showTypeNames };
-      setPrefs(next);
-      prefsFile.save(next);
+      setPersonal((now) => ({ ...now, showTypeNames }));
+      return setShowTypeNames(ctx, showTypeNames);
     },
   };
 }

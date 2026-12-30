@@ -161,6 +161,13 @@ service cloud.firestore {
       }
     }
 
+    // Personal settings (ADR-0005): only for the user themselves, whatever their role in a calendar.
+    // Values are not checked; the app falls back to its defaults for ones it cannot use.
+    match /users/{uid}/settings/personal {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
     // invites/{calendarId}_{email}: a fixed id, so the join rule can read the invite directly. The
     // inviter needs a verified email, stamped on the invite so the invitee can see who it is from.
     function validInvite(id, d) {
