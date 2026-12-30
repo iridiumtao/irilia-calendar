@@ -61,7 +61,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] 外觀設定（見 [ADR-0005](adr/0005-appearance-settings.md)）
   - [x] Schema 調整：`MealColor` 維持 5 個，`color1` 是白色；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`
   - [x] 主題顏色（背景、自己、其他成員）存在手機上，依 uid 分開（`src/data/themeColors.ts`）
-  - [ ] 主題顏色改存 `users/{uid}/settings/theme`，跟著帳號走（見 [ADR-0005](adr/0005-appearance-settings.md)）：資料層、設定頁改用監聽，Security Rules 只允許本人讀寫，並加上 Emulator 測試
+  - [ ] 所有個人設定（主題顏色、「沒取名字的計畫顯示類型名稱」）改存 `users/{uid}/settings/personal`，登入後自動還原（見 [ADR-0005](adr/0005-appearance-settings.md)）：資料層、設定頁改用監聽，Security Rules 只允許本人讀寫，並加上 Emulator 測試
   - [x] 共用外觀：餐點類型的圖示與顏色、清單底色寫入 `settings/look`；選了已被使用的圖示時兩個類型互換（`src/data/look.ts`）
   - [x] 恢復原本樣子
     - [x] 資料層：`resetLook` 與 `themeColorsFile(...).clear()`
@@ -126,7 +126,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - 實作
     - [ ] 決定由誰執行刪除：Security Rules 不讓客戶端真正刪除文件，所以要用 Cloud Function，或 App 送出申請後由我們執行 script
     - [ ] 決定 Owner 刪除帳號時，還有其他成員的行事曆怎麼處理（現在不能轉讓 Owner）
-    - [ ] 刪除範圍：Auth 帳號、自己的行事曆（含已關閉的）與底下的餐點、購物行程和外觀、別人行事曆裡自己的內容與成員資料、寄出和收到的邀請、個人的主題顏色（`users/{uid}`）。刪除行事曆文件不會一起刪除子集合
+    - [ ] 刪除範圍：Auth 帳號、自己的行事曆（含已關閉的）與底下的餐點、購物行程和外觀、別人行事曆裡自己的內容與成員資料、寄出和收到的邀請、個人設定（`users/{uid}/settings/personal`）。刪除行事曆文件不會一起刪除子集合
     - [ ] Firebase 刪除帳號需要最近登入過，太久沒登入時先請使用者重新登入
     - [ ] 刪除後清掉手機上的快取並登出
 - [ ] 授權頁（Licenses）

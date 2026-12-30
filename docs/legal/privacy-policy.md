@@ -1,7 +1,7 @@
 > 草稿，尚未生效。發布前請填妥所有方括號欄位，處理標示「待確認」的段落，並移除本行。
 > 本文描述的「在 App 內刪除帳號」尚未完成（路線圖 Phase 3），完成前不可發布。
 > In-app account deletion, described below, is not built yet (roadmap Phase 3). Do not publish before it is.
-> 主題顏色存進資料庫也尚未完成（路線圖 Phase 1）。Storing main colors in the database is not built yet either (roadmap Phase 1).
+> 個人設定存進資料庫也尚未完成（路線圖 Phase 1）。Storing personal settings in the database is not built yet either (roadmap Phase 1).
 > Draft, not in effect. Before publishing, fill in every bracketed field, settle the passages marked "To be confirmed", and remove these lines.
 
 [繁體中文](#隱私權政策) | [English](#privacy-policy)
@@ -25,7 +25,7 @@
 | 成員資料 | 行事曆有哪些成員、每位成員的名字、權限與加入時間 | 顯示成員並控管誰能查看或修改 |
 | 修改紀錄 | 每份安排或清單，以及共用外觀，最後由哪個帳號在何時修改；安排或清單由誰在何時刪除 | 同步資料、處理同時修改與刪除 |
 | 邀請資料 | 受邀者的電子郵件、邀請者的電子郵件與使用者識別碼、給予的權限、邀請狀態、建立時間，以及接受邀請的帳號 | 讓受邀者找到並接受邀請，並確認加入的是本人 |
-| 個人設定 | 您選的主要顏色（背景、您自己與其他成員的顏色） | 讓您換手機後仍保有自己的設定；只有您的帳號能透過本 App 讀取 |
+| 個人設定 | 您選的主要顏色（背景、您自己與其他成員的顏色），以及「沒取名字的計畫顯示類型名稱」的設定 | 讓您在任何手機登入後都能還原自己的設定；只有您的帳號能透過本 App 讀取 |
 | 技術資料 | 登入服務記錄的 IP 位址與使用者代理字串（user agent）；Firebase 軟體元件傳送的裝置、作業系統與 App 識別資訊 | 維持服務運作、保護帳號安全、防止濫用 |
 | 來信內容 | 您寫信給我們時的電子郵件地址與信件內容 | 回覆並處理您的請求 |
 
@@ -43,13 +43,12 @@
 
 **只存在手機上，不會同步到我們的資料庫：**
 
-- 「沒取名字的計畫顯示類型名稱」的設定
 - 上次同步的時間
 - 上次開啟的行事曆、您被移出的行事曆，以及當時成員的名字與識別碼
 
-**為了離線使用而存在手機上的副本：** 已下載的行事曆內容與主要顏色、尚未上傳的修改，以及您的登入狀態。
+**為了離線使用而存在手機上的副本：** 已下載的行事曆內容與個人設定、尚未上傳的修改，以及您的登入狀態。
 
-**登出時：** 本 App 會清除手機上的行事曆與主要顏色副本、尚未上傳的修改、上次同步的時間，以及上述行事曆紀錄。尚未上傳的修改會永久消失；您按下登出時，如果偵測到還有修改沒上傳，本 App 會先提醒您。帳號因密碼在別處變更或遭停用等原因而自動登出時，同樣會清除，但不會事先提醒。如果清除失敗，本 App 會在下次於登出狀態啟動時再試一次。上述顯示設定會依使用者識別碼分開保留在手機上，不會因為登出而清除。登出不會刪除我們資料庫裡的資料。
+**登出時：** 本 App 會清除手機上的行事曆與個人設定副本、尚未上傳的修改、上次同步的時間，以及上述行事曆紀錄。尚未上傳的修改會永久消失；您按下登出時，如果偵測到還有修改沒上傳，本 App 會先提醒您。帳號因密碼在別處變更或遭停用等原因而自動登出時，同樣會清除，但不會事先提醒。如果清除失敗，本 App 會在下次於登出狀態啟動時再試一次。登出不會刪除我們資料庫裡的資料。
 
 依您的手機設定，Apple 或 Google 的裝置備份可能包含本 App 存在手機上的檔案。這類備份由您與該公司的約定規範。
 
@@ -198,7 +197,7 @@ The App is operated by [OPERATOR_NAME] ("we", "us"). We decide how the personal 
 | Member data | Who belongs to a calendar, and each member's name, role and joining time | To show members and control who can view or change content |
 | Change records | Which account last changed each plan or list, or the shared look, and when; who deleted a plan or list, and when | To sync data and handle simultaneous changes and deletions |
 | Invite data | The invitee's email address, the inviter's email address and user ID, the role offered, the invite's status, when it was created, and the account that accepted it | To let invitees find and accept an invite, and to confirm that the right person joins |
-| Personal settings | The main colors you choose (the background, your own color and other members' colors) | To keep your settings when you change phones; in the App, only your account can read them |
+| Personal settings | The main colors you choose (the background, your own color and other members' colors), and the "Show the type for plans with no name" setting | To restore your settings when you sign in on any phone; in the App, only your account can read them |
 | Technical data | IP addresses and user agent strings logged by the sign-in service; device, operating system and app identification information sent by Firebase software components | To run the service, protect accounts and prevent abuse |
 | Messages to us | Your email address and the content of your message when you write to us | To reply and handle your request |
 
@@ -216,13 +215,12 @@ Passwords are handled by Google's Firebase Authentication. We do not store passw
 
 **Stored only on the phone and not synced to our database:**
 
-- The "Show the type for plans with no name" setting
 - The time of the last sync
 - The calendar last opened, calendars you were removed from, and the names and IDs of their members at that time
 
-**Copies kept on the phone for offline use:** downloaded calendar content and main colors, changes not yet uploaded, and your sign-in state.
+**Copies kept on the phone for offline use:** downloaded calendar content and personal settings, changes not yet uploaded, and your sign-in state.
 
-**When you sign out:** the App clears the phone's copy of the calendar and main colors, changes not yet uploaded, the time of the last sync, and the calendar records described above. Changes not yet uploaded are permanently lost; when you tap Sign out and the App detects that some changes have not been uploaded, it warns you first. If you are signed out automatically, for example because the password was changed elsewhere or the account was disabled, the same data is cleared without a warning. If clearing fails, the App tries again the next time it starts while signed out. The display setting above stays on the phone, kept separately by user ID, and is not cleared by signing out. Signing out does not delete data in our database.
+**When you sign out:** the App clears the phone's copy of the calendar and personal settings, changes not yet uploaded, the time of the last sync, and the calendar records described above. Changes not yet uploaded are permanently lost; when you tap Sign out and the App detects that some changes have not been uploaded, it warns you first. If you are signed out automatically, for example because the password was changed elsewhere or the account was disabled, the same data is cleared without a warning. If clearing fails, the App tries again the next time it starts while signed out. Signing out does not delete data in our database.
 
 Depending on your phone's settings, Apple or Google device backups may include files the App stores on the phone. Those backups are governed by your agreement with that company.
 

@@ -28,7 +28,7 @@ calendars/{calendarId}/meals/{date}_{ownerUid}
 calendars/{calendarId}/trips/{autoId}
 calendars/{calendarId}/settings/look
 invites/{calendarId}_{email}
-users/{uid}/settings/theme               // 個人的主題顏色，只有本人能讀寫
+users/{uid}/settings/personal            // 個人設定，只有本人能讀寫
 ```
 
 ```ts
@@ -134,10 +134,11 @@ type CalendarLook = {
   updatedAt: Timestamp;
 };
 
-// 個人的主題顏色。沒選過的是 null 或不存在，App 用預設值。
-type ThemeColors = {
+// 個人設定，每個使用者一份。沒選過的是 null 或不存在，App 用預設值。
+type PersonalSettings = {
   background: HexColor | null;
-  members: Record<string, HexColor>;     // key 是成員的 uid，自己也在內
+  members: Record<string, HexColor>;     // 成員的顏色，key 是 uid，自己也在內
+  showTypeNames: boolean;                // 沒取名字的計畫顯示類型名稱，預設 false
   updatedAt: Timestamp;
 };
 
