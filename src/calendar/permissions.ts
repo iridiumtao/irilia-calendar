@@ -3,7 +3,8 @@ import { Role } from '../model/mealPlan';
 // What each role may do, from the permission table in ADR-0004. The UI uses this to show or hide
 // controls, so a viewer is never offered a change that Security Rules would reject (and that would
 // then disappear from their screen). firestore.rules enforces the same table; test/roles.test.ts
-// checks that the two agree.
+// checks editPlans against it. editLook has no rule yet (settings/look comes with the appearance
+// settings item), and manageSharing and leave are checked by test/sharing.test.ts.
 export type Action =
   | 'view' // meals and shopping trips
   | 'editPlans' // create, edit and delete anyone's meals and trips, tick items

@@ -28,8 +28,6 @@ export type ListenCalendar = (
   onError: (error: unknown) => void,
 ) => () => void;
 
-const roles = Object.values(Role) as string[];
-
 const millis = (value: unknown): number | null =>
   typeof (value as { toMillis?: unknown })?.toMillis === 'function'
     ? (value as { toMillis: () => number }).toMillis()
@@ -38,32 +36,36 @@ const millis = (value: unknown): number | null =>
 const isMap = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-// Tolerates malformed member entries, which the owner can write (known gap in ADR-0004): an entry
-// that is not a map is left out, an unknown role can only look (viewer), a missing name shows as
-// the default name. Only uids in memberUids count, since Security Rules go by memberUids.
+// Tolerates malformed member entries, which the owner can write (known gap in ADR-0004), and
+// reads them the way Security Rules do: everyone in memberUids is a member, and only ownerUid is the
+// owner. So an entry that is missing or not a map reads as a viewer with the default name, an
+// unknown role as a viewer, and 'owner' on anyone but ownerUid as an editor (Rules let them edit but
+// not manage sharing, and they may leave).
 export function readCalendar(data: unknown, uid: string): CalendarInfo {
   if (!isMap(data)) return { ownerUid: null, myRole: null, members: [] };
-  const memberUids = Array.isArray(data.memberUids) ? data.memberUids.filter((u) => typeof u === 'string') : [];
+  const ownerUid = typeof data.ownerUid === 'string' ? data.ownerUid : null;
+  const memberUids = Array.isArray(data.memberUids)
+    ? data.memberUids.filter((u): u is string => typeof u === 'string')
+    : [];
   const entries = isMap(data.members) ? data.members : {};
 
+  const roleOf = (memberUid: string, stored: unknown): Role => {
+    if (memberUid === ownerUid) return Role.Owner;
+    if (stored === Role.Editor || stored === Role.Owner) return Role.Editor;
+    return Role.Viewer;
+  };
+
   const members = memberUids
-    .flatMap((memberUid): MemberEntry[] => {
-      const entry = entries[memberUid];
-      if (!isMap(entry)) return [];
-      return [
-        {
-          uid: memberUid,
-          role: roles.includes(entry.role as string) ? (entry.role as Role) : Role.Viewer,
-          name: typeof entry.name === 'string' && entry.name !== '' ? entry.name : DEFAULT_MEMBER_NAME,
-          joinedAt: millis(entry.joinedAt),
-        },
-      ];
+    .map((memberUid): MemberEntry => {
+      const entry = isMap(entries[memberUid]) ? entries[memberUid] : {};
+      return {
+        uid: memberUid,
+        role: roleOf(memberUid, entry.role),
+        name: typeof entry.name === 'string' && entry.name !== '' ? entry.name : DEFAULT_MEMBER_NAME,
+        joinedAt: millis(entry.joinedAt),
+      };
     })
     .sort((a, b) => (a.joinedAt ?? Infinity) - (b.joinedAt ?? Infinity));
 
-  return {
-    ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : null,
-    myRole: members.find((m) => m.uid === uid)?.role ?? null,
-    members,
-  };
+  return { ownerUid, myRole: members.find((m) => m.uid === uid)?.role ?? null, members };
 }

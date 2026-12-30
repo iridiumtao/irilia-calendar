@@ -101,21 +101,31 @@ describe('listenCalendar', () => {
 
   test('hears a role change', async () => {
     const roles: Array<Role | null> = [];
-    const changed = new Promise<void>((resolve) => {
-      const stop = listenCalendar(db(EDITOR), calendarId, EDITOR, (listing) => {
+    let onReady = () => {};
+    let onViewer = () => {};
+    const ready = new Promise<void>((resolve) => (onReady = resolve));
+    const changed = new Promise<void>((resolve) => (onViewer = resolve));
+    const stop = listenCalendar(
+      db(EDITOR),
+      calendarId,
+      EDITOR,
+      (listing) => {
         roles.push(listing.myRole);
-        if (listing.myRole === Role.Viewer) {
-          stop();
-          resolve();
-        }
-      }, () => {});
-    });
-    await firstListing(EDITOR);
-    await env.withSecurityRulesDisabled(async (admin) => {
-      await updateDoc(doc(admin.firestore(), 'calendars', calendarId), { [`members.${EDITOR}.role`]: 'viewer' });
-    });
-    await changed;
-    expect(roles).toContain(Role.Editor);
+        if (listing.fromServer) onReady();
+        if (listing.myRole === Role.Viewer) onViewer();
+      },
+      () => {},
+    );
+    try {
+      await ready; // this listener has the server's view before the role changes
+      await env.withSecurityRulesDisabled(async (admin) => {
+        await updateDoc(doc(admin.firestore(), 'calendars', calendarId), { [`members.${EDITOR}.role`]: 'viewer' });
+      });
+      await changed;
+      expect(roles[0]).toBe(Role.Editor);
+    } finally {
+      stop();
+    }
   });
 
   test('someone who is not a member gets an error, not an empty calendar', async () => {

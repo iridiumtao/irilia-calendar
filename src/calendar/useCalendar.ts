@@ -12,7 +12,9 @@ export type CalendarView =
 const LOADING: CalendarView = { status: 'loading' };
 
 // Members and the signed-in user's role in the open calendar, following role changes as they
-// arrive. Use can(calendar.myRole, action) from permissions.ts to decide what to offer. Restarts
+// arrive. Offline it shows the role last downloaded (calendar.fromServer is false), which can be
+// out of date, e.g. right after being made a viewer; a change made meanwhile is then rejected and
+// handled as in ADR-0003. A listener that ends with an error is not restarted here. Use can(calendar.myRole, action) from permissions.ts to decide what to offer. Restarts
 // when the calendar or user changes; a view of the previous one is never returned. Pass a listen
 // function that keeps the same identity across renders.
 export function useCalendar(listen: ListenCalendar, calendarId: string, uid: string): CalendarView {

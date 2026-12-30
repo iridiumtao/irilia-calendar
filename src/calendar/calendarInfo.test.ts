@@ -31,18 +31,20 @@ describe('readCalendar', () => {
     expect(readCalendar(calendar, 'gone').myRole).toBeNull();
   });
 
-  // ADR-0004: the owner can write odd member entries, so reading has to cope with them.
+  // ADR-0004: the owner can write odd member entries, so reading has to cope with them, and agree
+  // with Security Rules, which go by memberUids and ownerUid.
   test('copes with malformed member entries', () => {
     const info = readCalendar(
       {
         ownerUid: 'o',
-        memberUids: ['o', 'x', 'y', 'z', 'w'],
+        memberUids: ['o', 'x', 'y', 'z', 'w', 'p'],
         members: {
-          o: { role: 'owner', name: 'Olly', joinedAt: at(1) },
+          o: { role: 'viewer', name: 'Olly', joinedAt: at(1) }, // ownerUid is always the owner
           x: { role: 'admin', name: 'Xan', joinedAt: at(2) }, // unknown role: can only look
-          y: 'not a map', // left out
+          p: { role: 'owner', name: 'Pat', joinedAt: at(3) }, // not ownerUid: an editor
+          y: 'not a map', // still a member: a viewer with the default name
           z: { role: 'editor' }, // no name or time
-          // w is in memberUids but has no entry: left out
+          // w is in memberUids but has no entry: a viewer with the default name
           q: { role: 'editor', name: 'Quin', joinedAt: at(4) }, // not in memberUids: left out
         },
       },
@@ -52,7 +54,10 @@ describe('readCalendar', () => {
     expect(info.members).toEqual([
       { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1 },
       { uid: 'x', role: Role.Viewer, name: 'Xan', joinedAt: 2 },
+      { uid: 'p', role: Role.Editor, name: 'Pat', joinedAt: 3 },
+      { uid: 'y', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null },
       { uid: 'z', role: Role.Editor, name: DEFAULT_MEMBER_NAME, joinedAt: null },
+      { uid: 'w', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null },
     ]);
   });
 

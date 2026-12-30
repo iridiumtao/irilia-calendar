@@ -84,6 +84,9 @@ export function listenCalendar(
 ): Unsubscribe {
   return onSnapshot(
     doc(db, 'calendars', calendarId),
+    // Includes metadata changes, so a cached calendar later confirmed by the server with the same
+    // data still reports fromServer.
+    { includeMetadataChanges: true },
     (snapshot) => {
       const fromServer = !snapshot.metadata.fromCache;
       // Not in the cache yet: wait for the server, whose answer is the document or an error.
