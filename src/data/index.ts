@@ -16,5 +16,6 @@ export type { CalendarContext, ListKind } from './context';
 export { addItem, removeItem, setItemDone, type ListRef } from './items';
 export type { Listing } from './lists';
 export { deleteMeal, editMeal, listenMeals, mealId, planMeal, type MealEdit, type PlanMeal } from './meals';
+export { mealsByDay, type MealsByDay } from './mealsByDay';
 export { deleteTrip, editTrip, listenTrips, startTrip, type StartTrip, type TripEdit } from './trips';
 export { createMyCalendar, findMyCalendarsOnServer, firestoreCalendarDeps, listenMyCalendars } from './calendars';
