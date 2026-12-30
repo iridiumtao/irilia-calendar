@@ -64,16 +64,16 @@ describe('MembersScreen', () => {
     const input = screen.getByLabelText('Email');
 
     await fireEvent.changeText(input, 'leo');
-    await fireEvent.press(screen.getByText('Copy invite'));
+    await fireEvent.press(screen.getByText('Invite'));
     expect(screen.getByText('Enter a full email address, like name@example.com.')).toBeTruthy();
 
     await fireEvent.changeText(input, 'MIA@example.test');
-    await fireEvent.press(screen.getByText('Copy invite'));
+    await fireEvent.press(screen.getByText('Invite'));
     expect(screen.getByText('That’s your own email. Enter the other person’s email.')).toBeTruthy();
     expect(onInvite).not.toHaveBeenCalled();
 
     await fireEvent.changeText(input, ' leo@example.test ');
-    await fireEvent.press(screen.getByText('Copy invite'));
+    await fireEvent.press(screen.getByText('Invite'));
     expect(onInvite).toHaveBeenCalledWith('leo@example.test');
   });
 
@@ -92,7 +92,7 @@ describe('MembersScreen', () => {
 
   it('shows a sent invite on the seat and can cancel it', async () => {
     const { onCancelInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: 'leo@example.test' });
-    expect(screen.getAllByText('Invite sent')).toHaveLength(2);
+    expect(screen.getAllByText('Invited')).toHaveLength(2);
     // The app sends no email, so the owner is told to pass the address on.
     expect(screen.getByText(/Waiting for leo@example.test to join. Irilia doesn’t send them an email/)).toBeTruthy();
     expect(screen.queryByLabelText('Email')).toBeNull();
@@ -102,17 +102,17 @@ describe('MembersScreen', () => {
 
   it('can share a sent invite again', async () => {
     const { onShareInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: 'leo@example.test' });
-    await fireEvent.press(screen.getByRole('button', { name: 'Copy invite' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Share invite' }));
     expect(onShareInvite).toHaveBeenCalledWith('leo@example.test');
   });
 
   it('starts a clean form once the invite is cancelled', async () => {
     const props = await setup({ partner: null, partnerRole: null });
     await fireEvent.changeText(screen.getByLabelText('Email'), 'leo@example.test');
-    await fireEvent.press(screen.getByText('Copy invite'));
+    await fireEvent.press(screen.getByText('Invite'));
     await screen.rerender(<MembersScreen {...props} pendingInvite="leo@example.test" />);
     await screen.rerender(<MembersScreen {...props} pendingInvite={null} />);
-    expect(screen.queryByText('Invite sent to leo@example.test.')).toBeNull();
+    expect(screen.queryByText('You invited leo@example.test.')).toBeNull();
   });
 
   it('lets an editor see their role and leave, but not manage sharing', async () => {

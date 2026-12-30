@@ -263,7 +263,7 @@ function InviteForm(props: {
         </Text>
         <Text style={styles.line}>{t('waitingFor', { email: pendingInvite })}</Text>
         {/* The app sends no email, so the owner passes the invite on through any app. */}
-        <Button label={t('sendInvite')} variant="outline" onPress={() => props.onShareInvite(pendingInvite)} />
+        <Button label={t('shareInvite')} variant="outline" onPress={() => props.onShareInvite(pendingInvite)} />
         <Button label={t('cancelInvite')} variant="text" onPress={() => props.onCancelInvite(pendingInvite)} />
       </View>
     );
