@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { MealColor, type Meal, type Trip } from '../../model/mealPlan';
@@ -25,13 +25,16 @@ type MonthGridProps = {
 
 export function MonthGrid({ month, today, selected, people, dayData, onPickDay, onStepMonth }: MonthGridProps) {
   const pager = useSwipePager(onStepMonth);
-  const { width } = useWindowDimensions();
+  // The grid's own width: on a rotated phone the sides of the window sit under the camera cutout
+  // and navigation bar, so the window's width would push Sunday off the screen.
+  const window = useWindowDimensions();
+  const [width, setWidth] = useState<number | null>(null);
   const cells = monthCells(month);
-  const cellWidth = (width - 4) / 7;
+  const cellWidth = ((width ?? window.width) - 4) / 7;
   const rowHeight = cells.length > 35 ? 62 : 74;
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.row} accessible={false} importantForAccessibility="no-hide-descendants">
         {weekdayNames().map((name) => (
           <Text key={name} style={[styles.weekday, { width: cellWidth }]}>

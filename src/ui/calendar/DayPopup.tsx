@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { MealType, type Meal, type Trip } from '../../model/mealPlan';
+import { MealType, type MealColor, type Meal, type Trip } from '../../model/mealPlan';
 import { SwipeOff } from '../components/gestures';
 import { Paws } from '../components/Paws';
+import { ColorPicker } from '../list/MealListScreen';
 import { Tap } from '../components/Tap';
 import { longDate, shortDate } from '../dates';
 import { t } from '../i18n';
@@ -28,11 +29,15 @@ type DayPopupProps = {
   onPlan: (owner: Person, type: MealType) => void;
   onOpenMeal: (meal: Doc<Meal>) => void;
   onDeleteMeal: (meal: Doc<Meal>) => void;
+  onColor: (meal: Doc<Meal>, color: MealColor) => void; // the day's colour, from the date
   onOpenTrip: (trip: Doc<Trip>) => void;
 };
 
 export function DayPopup(props: DayPopupProps) {
   const { day, people, data, onClose, onPlan, onOpenMeal, onDeleteMeal, onOpenTrip } = props;
+  // Tapping the date shows the day's colours; the day takes its colour from your plan, so this needs one.
+  const [picking, setPicking] = useState(false);
+  const canColor = !!data.mine && people.canEdit;
   const { width } = useWindowDimensions();
   const { me, partner, canEdit } = people;
   const { mine, theirs } = data;
@@ -42,7 +47,7 @@ export function DayPopup(props: DayPopupProps) {
   const trips = [...data.myTrips, ...data.theirTrips];
   // Positions follow the design's 390-wide pop-up, so the cards sit over the band as drawn there.
   // As wide as the screen allows; the paws reach in from the screen's right edge.
-  const frame = width;
+  const frame = Math.min(width, 480);
   const cardWidth = frame - 2 * INSET;
   const theirWidth = planTheirs ? 196 : 146;
   const mineTop = planMine ? 68 : 78;
@@ -50,11 +55,12 @@ export function DayPopup(props: DayPopupProps) {
   // Android's back button closes the day, as it would a system dialog.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      onClose();
+      if (picking) setPicking(false);
+      else onClose();
       return true;
     });
     return () => sub.remove();
-  }, [onClose]);
+  }, [onClose, picking]);
 
   const height = partner ? theirTop + (planTheirs ? 94 : 80) + 28 : mineTop + (planMine ? 140 : 104) + 28;
 
@@ -82,14 +88,41 @@ export function DayPopup(props: DayPopupProps) {
             </View>
             <View style={styles.heading}>
               {/* The date sits on the same colour as its circle on the calendar. */}
-              <Text accessibilityRole="header" style={[styles.title, dayColor(data.mine)]}>
-                {shortDate(day)}
-              </Text>
+              {canColor ? (
+                <Tap
+                  accessibilityRole="button"
+                  accessibilityLabel={`${shortDate(day)}, ${t('backgroundColor')}`}
+                  accessibilityState={{ expanded: picking }}
+                  onPress={() => setPicking((v) => !v)}
+                  shadeRadius={17}
+                  style={styles.titleTap}
+                >
+                  <Text accessibilityRole="header" style={[styles.title, styles.titleInTap, dayColor(data.mine)]}>
+                    {shortDate(day)}
+                  </Text>
+                </Tap>
+              ) : (
+                <Text accessibilityRole="header" style={[styles.title, dayColor(data.mine)]}>
+                  {shortDate(day)}
+                </Text>
+              )}
               <Tap accessibilityRole="button" accessibilityLabel={t('close')} onPress={onClose} style={styles.close}>
                 <CloseIcon size={22} color={colors.ink} />
               </Tap>
             </View>
 
+            {picking && data.mine && (
+              <View style={styles.palette}>
+                <ColorPicker
+                  value={data.mine.backgroundColor}
+                  onPick={(color) => {
+                    setPicking(false);
+                    if (data.mine && color !== data.mine.backgroundColor) props.onColor(data.mine, color);
+                  }}
+                  style={styles.paletteRow}
+                />
+              </View>
+            )}
             {!canEdit && nothing ? (
               <Text style={[styles.quiet, styles.nothing]}>{t('nothingThisDay')}</Text>
             ) : (
@@ -149,7 +182,7 @@ export function DayPopup(props: DayPopupProps) {
                     key={trip.id}
                     shadeRadius={22}
                     accessibilityRole="button"
-                    accessibilityLabel={`${owner?.name ?? ''}: ${name}, ${t('shoppingTab')}`}
+                    accessibilityLabel={`${owner?.name ?? ''}: ${name}, ${t('todosTab')}`}
                     onPress={() => onOpenTrip(trip)}
                     style={[styles.trip, trips.length > 2 && styles.tripSmall]}
                   >
@@ -273,6 +306,7 @@ function PlanCard({ person, big, onPlan }: { person: Person; big?: boolean; onPl
             <Tap
               key={type}
               shade={false}
+              scale={press.deepScale}
               accessibilityRole="button"
               accessibilityLabel={`${heading}: ${typeLabel(type)}`}
               onPress={() => onPlan(type)}
@@ -343,6 +377,24 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     color: colors.ink,
   },
+  titleTap: { marginLeft: -12, borderRadius: 17 },
+  titleInTap: { marginLeft: 0 },
+  // The day's colours, floating just under the date and over the cards.
+  palette: {
+    position: 'absolute',
+    zIndex: 5,
+    left: INSET + 16,
+    top: 56,
+    paddingHorizontal: 6,
+    borderRadius: 26,
+    backgroundColor: colors.card,
+    ...shadow,
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 14,
+  },
+  paletteRow: { marginRight: 0 },
   close: {
     width: 44,
     height: 44,
@@ -445,7 +497,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     borderRadius: 30,
-    backgroundColor: press.shade,
+    backgroundColor: press.deepShade,
   },
   typeCircleBig: { width: 46, height: 46, borderRadius: 23 },
   typeCircleSmall: { width: 36, height: 36, borderRadius: 18 },

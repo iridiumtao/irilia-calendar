@@ -8,18 +8,19 @@ export const tripTitle = (trip: Pick<Trip, 'name'>) => trip.name.trim() || t('ne
 
 export const tripWhen = (trip: Pick<Trip, 'date'>) => (trip.date ? shortDate(trip.date) : t('noDateYet'));
 
-// "3 to buy: milk, eggs, bread", read from the items still to buy, in the order they were added.
+// "3 left: milk, eggs, bread", from the to-dos not done yet, in the order they were added; an empty
+// list says nothing.
 export function tripLeft(trip: Pick<Trip, 'items'>): string {
   const items = Object.values(trip.items).sort(
     (a, b) => (a.addedAt?.toMillis?.() ?? 0) - (b.addedAt?.toMillis?.() ?? 0),
   );
-  if (items.length === 0) return t('nothingToBuyYet');
+  if (items.length === 0) return '';
   const toBuy = items.filter((item) => !item.done);
   if (toBuy.length === 0) return t('allBought');
   return t('toBuy', { count: String(toBuy.length), items: toBuy.map((item) => item.text).join(', ') });
 }
 
-// A trip with a date whose items are all bought is over: it leaves the shopping tab, and stays on its day.
+// A list with a date whose to-dos are all done is over: it leaves the To-Dos tab, and stays on its day.
 const finished = (trip: Trip) => {
   const items = Object.values(trip.items);
   return !!trip.date && items.length > 0 && items.every((item) => item.done);

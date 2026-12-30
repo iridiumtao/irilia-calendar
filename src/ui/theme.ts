@@ -100,4 +100,10 @@ export const mealColorFill: Record<MealColor, string> = {
 };
 
 // Press feedback, shared by every button (components/Tap.tsx) and the date circles.
-export const press = { scale: 0.94, shade: 'rgba(10, 28, 22, 0.14)' };
+export const press = {
+  scale: 0.94,
+  shade: 'rgba(10, 28, 22, 0.14)',
+  // The meal type circles in the day pop-up: small and tapped often, so they press deeper and darker.
+  deepScale: 0.8,
+  deepShade: 'rgba(10, 28, 22, 0.24)',
+};

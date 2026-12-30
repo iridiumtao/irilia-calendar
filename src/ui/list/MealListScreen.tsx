@@ -191,9 +191,11 @@ function TypeChooser(props: {
   );
 }
 
-function ColorPicker({ value, onPick }: { value: MealColor; onPick: (color: MealColor) => void }) {
+// The day's colour: on the plan page, and from the date in the day pop-up.
+export function ColorPicker(props: { value: MealColor; onPick: (color: MealColor) => void; style?: object }) {
+  const { value, onPick } = props;
   return (
-    <View style={styles.colors} accessibilityLabel={t('backgroundColor')}>
+    <View style={[styles.colors, props.style]} accessibilityLabel={t('backgroundColor')}>
       {COLORS.map(({ color, label }) => {
         const on = color === value;
         return (

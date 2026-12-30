@@ -58,7 +58,9 @@ export function ListPage(props: ListPageProps) {
   return (
     <EdgeSwipeBack style={[styles.page, { backgroundColor: background }]} onBack={props.onBack}>
       <KeyboardAvoidingView style={styles.fill} behavior="padding" accessibilityLabel={label}>
-        <View style={[styles.top, { paddingTop: insets.top }]}>{header}</View>
+        <View style={[styles.top, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}>
+          {header}
+        </View>
 
         <ScrollView style={styles.list} contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled">
           {rows.map(([id, item]) => (
@@ -70,7 +72,7 @@ export function ListPage(props: ListPageProps) {
               onRemove={() => props.onRemove(id)}
             />
           ))}
-          {rows.length === 0 && <Text style={styles.empty}>{emptyText}</Text>}
+          {rows.length === 0 && !!emptyText && <Text style={styles.empty}>{emptyText}</Text>}
         </ScrollView>
 
         {canEdit && (

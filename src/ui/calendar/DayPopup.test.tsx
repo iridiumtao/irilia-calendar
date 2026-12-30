@@ -56,6 +56,7 @@ const setup = async (data: DayData, canEdit = true) => {
     onPlan: jest.fn(),
     onOpenMeal: jest.fn(),
     onDeleteMeal: jest.fn(),
+    onColor: jest.fn(),
     onOpenTrip: jest.fn(),
   };
   await render(<DayPopup {...props} />);
@@ -68,9 +69,9 @@ describe('DayPopup', () => {
   it('lets an editor plan both meals on an empty day', async () => {
     const { onPlan } = await setup(empty);
     expect(screen.getByRole('header', { name: /Jan 12/ })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Plan your meal: Self cook' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Plan your day: Self cook' }));
     expect(onPlan).toHaveBeenCalledWith(expect.objectContaining({ uid: 'mia' }), MealType.Cook);
-    await fireEvent.press(screen.getByRole('button', { name: 'Plan Leo’s meal: Leftovers' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Plan Leo’s day: Leftovers' }));
     expect(onPlan).toHaveBeenCalledWith(expect.objectContaining({ uid: 'leo' }), MealType.Leftovers);
   });
 
@@ -83,11 +84,11 @@ describe('DayPopup', () => {
       myTrips: [],
       theirTrips: [shop],
     });
-    expect(screen.queryByText('Plan your meal')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Leo: No meal name yet, Self cook' })).toBeTruthy();
+    expect(screen.queryByText('Plan your day')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Leo: No name yet, Self cook' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Mia: Thai place, Eat out' }));
     expect(onOpenMeal).toHaveBeenCalledWith(mine);
-    await fireEvent.press(screen.getByRole('button', { name: 'Leo: Asian market, Shopping' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Leo: Asian market, To-Dos' }));
     expect(onOpenTrip).toHaveBeenCalledWith(shop);
   });
 
@@ -95,9 +96,23 @@ describe('DayPopup', () => {
     const mine = meal('mia', MealType.EatOut, 'Thai place');
     const { onDeleteMeal } = await setup({ ...empty, mine });
     const card = screen.getByRole('button', { name: 'Mia: Thai place, Eat out' });
-    expect(card.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete Mia’s meal' }]);
+    expect(card.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete Mia’s plan' }]);
     await fireEvent(card, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
     expect(onDeleteMeal).toHaveBeenCalledWith(mine);
+  });
+
+  it('changes the day’s colour from the date', async () => {
+    const mine = meal('mia', MealType.EatOut, 'Thai place');
+    const { onColor } = await setup({ ...empty, mine });
+    await fireEvent.press(screen.getByRole('button', { name: /Jan 12, Background color/ }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Mint' }));
+    expect(onColor).toHaveBeenCalledWith(mine, MealColor.Color3);
+    expect(screen.queryByRole('radio', { name: 'Mint' })).toBeNull();
+  });
+
+  it('offers no colours on a day you have not planned', async () => {
+    await setup(empty);
+    expect(screen.queryByRole('button', { name: /Background color/ })).toBeNull();
   });
 
   it('does not let a viewer delete a meal', async () => {
@@ -108,7 +123,7 @@ describe('DayPopup', () => {
   it('offers viewers nothing to plan', async () => {
     await setup(empty, false);
     expect(screen.getByText('Nothing planned for this day.')).toBeTruthy();
-    expect(screen.queryByText('Plan your meal')).toBeNull();
+    expect(screen.queryByText('Plan your day')).toBeNull();
   });
 
   it('tells a viewer when the partner has not planned', async () => {

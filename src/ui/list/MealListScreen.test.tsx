@@ -61,10 +61,10 @@ describe('MealListScreen', () => {
 
   it('adds and removes items', async () => {
     const { onAdd, onRemove } = await setup();
-    await fireEvent.changeText(screen.getByLabelText('Add a step or ingredient'), '  Slice the scallions ');
+    await fireEvent.changeText(screen.getByLabelText('Add a to-do'), '  Slice the scallions ');
     await fireEvent.press(screen.getByRole('button', { name: 'Add' }));
     expect(onAdd).toHaveBeenCalledWith('Slice the scallions');
-    expect(screen.getByLabelText('Add a step or ingredient').props.value).toBe('');
+    expect(screen.getByLabelText('Add a to-do').props.value).toBe('');
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Cut the tofu' }));
     expect(onRemove).toHaveBeenCalledWith('a');
   });
@@ -72,7 +72,7 @@ describe('MealListScreen', () => {
   it('saves the name after a pause in typing', async () => {
     jest.useFakeTimers();
     const { onRename } = await setup();
-    await fireEvent.changeText(screen.getByLabelText('Meal name'), 'Mapo tofu and rice');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Mapo tofu and rice');
     expect(onRename).not.toHaveBeenCalled();
     await act(() => jest.advanceTimersByTime(700));
     expect(onRename).toHaveBeenCalledWith('Mapo tofu and rice');
@@ -96,7 +96,7 @@ describe('MealListScreen', () => {
   it('shows a viewer the list without ways to change it', async () => {
     await setup({ canEdit: false });
     expect(screen.getByRole('header', { name: 'Mapo tofu' })).toBeTruthy();
-    expect(screen.queryByLabelText('Add a step or ingredient')).toBeNull();
+    expect(screen.queryByLabelText('Add a to-do')).toBeNull();
     expect(screen.queryByText('Delete list')).toBeNull();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.getAllByRole('checkbox')[0].props.accessibilityState).toMatchObject({ disabled: true });

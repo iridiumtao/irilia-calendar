@@ -66,10 +66,12 @@ describe('calendar gate screens', () => {
     });
 
     it('names each inviter on its button when there are several', async () => {
-      const { view } = renderInvites({ invites: [invite('mia@example.test'), invite('leo@example.test', Role.Viewer)] });
+      const { view } = renderInvites({
+        invites: [invite('mia@example.test'), invite('leo@example.test', Role.Viewer)],
+      });
       await view;
       expect(screen.getByRole('button', { name: 'Join leo@example.test’s calendar' })).toBeTruthy();
-      expect(screen.getByText('See every meal, but not change anything')).toBeTruthy();
+      expect(screen.getByText('See everything, but not change anything')).toBeTruthy();
     });
 
     it('asks to verify the email and can send the link again', async () => {

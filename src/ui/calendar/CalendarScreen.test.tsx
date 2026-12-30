@@ -50,6 +50,7 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof CalendarScre
     onPickDay: jest.fn(),
     onOpenMeal: jest.fn(),
     onOpenMembers: jest.fn(),
+    onOpenTrip: jest.fn(),
     header: null,
     ...overrides,
   };
@@ -64,7 +65,7 @@ describe('CalendarScreen', () => {
     await setup();
     expect(
       screen.getByLabelText(
-        'Friday, January 1, Mia: Tofu noodle soup, Self cook, done, Leo: Sunday curry, Leftovers, shopping: Weekly shop',
+        'Friday, January 1, Mia: Tofu noodle soup, Self cook, done, Leo: Sunday curry, Leftovers, list: Weekly shop',
       ),
     ).toBeTruthy();
   });
@@ -78,13 +79,13 @@ describe('CalendarScreen', () => {
   it('shows today’s meals and invites planning the empty one', async () => {
     const { onOpenMeal } = await setup();
     expect(screen.getByText('Thai place')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Leo: Plan Leo’s meal' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Leo: Plan Leo’s day' }));
     expect(onOpenMeal).toHaveBeenCalledWith('2027-01-05', expect.objectContaining({ uid: 'leo' }));
   });
 
   it('does not invite viewers to plan', async () => {
     await setup({ people: people(false) });
-    expect(screen.queryByText('Plan Leo’s meal')).toBeNull();
+    expect(screen.queryByText('Plan Leo’s day')).toBeNull();
     expect(screen.getByText('No plan yet')).toBeTruthy();
   });
 
@@ -110,11 +111,19 @@ describe('CalendarScreen', () => {
     await fireEvent(heading(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     expect(heading().props.accessibilityLabel).toBe('Tomorrow, Mon, Feb 1');
     expect(screen.getByRole('header', { name: 'February' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Mia: Plan your meal' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mia: Plan your day' }));
     expect(onOpenMeal).toHaveBeenCalledWith('2027-02-01', expect.objectContaining({ uid: 'mia' }));
     await fireEvent(heading(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     await fireEvent(heading(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     expect(heading().props.accessibilityLabel).toBe('Yesterday, Sat, Jan 30');
+  });
+
+  it('shows the day’s lists in a card under the day card, and opens them', async () => {
+    const { onOpenTrip } = await setup();
+    expect(screen.queryByRole('button', { name: 'Mia: Weekly shop' })).toBeNull();
+    await fireEvent.press(screen.getByLabelText(/^Friday, January 1,/));
+    await fireEvent.press(screen.getByRole('button', { name: 'Mia: Weekly shop' }));
+    expect(onOpenTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
   });
 
   it('shows a tapped day on the day card', async () => {

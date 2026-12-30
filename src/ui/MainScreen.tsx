@@ -31,9 +31,9 @@ import { CalendarScreen } from './calendar/CalendarScreen';
 import { Tap } from './components/Tap';
 import { DayPopup } from './calendar/DayPopup';
 import { MealListScreen } from './list/MealListScreen';
-import { ShoppingScreen } from './shopping/ShoppingScreen';
-import { NewTripButton } from './shopping/NewTripButton';
-import { TripListScreen } from './shopping/TripListScreen';
+import { TodosScreen } from './todos/TodosScreen';
+import { NewTripButton } from './todos/NewTripButton';
+import { TripListScreen } from './todos/TripListScreen';
 import { useDayData } from './calendar/useDayData';
 import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
@@ -46,7 +46,7 @@ import { useListing } from './useListing';
 // One listen function for the app's lifetime, as useCalendar asks.
 const listenCalendar = firestoreListenCalendar(firestore);
 
-type Tab = 'calendar' | 'shopping';
+type Tab = 'calendar' | 'todos';
 
 const NAV_HEIGHT = 64;
 
@@ -105,7 +105,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   // app. Open pages and pop-ups handle back themselves first; returning false passes it on.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (tab !== 'shopping' || openDay || openList || openTripId || membersOpen) return false;
+      if (tab !== 'todos' || openDay || openList || openTripId || membersOpen) return false;
       setTab('calendar');
       return true;
     });
@@ -135,7 +135,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 4 }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + 4, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <View {...behind} style={styles.body}>
         {tab === 'calendar' ? (
           <CalendarScreen
@@ -146,11 +146,12 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             bottomSpace={navSpace}
             onPickDay={setOpenDay}
             onOpenMeal={openMealDay}
+            onOpenTrip={openTripById}
             onOpenMembers={openMembers}
             header={null}
           />
         ) : (
-          <ShoppingScreen
+          <TodosScreen
             people={people}
             trips={trips.docs}
             bottomSpace={navSpace}
@@ -162,9 +163,9 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
       </View>
       <View {...behind} style={[styles.nav, { height: navSpace, paddingBottom: Math.max(insets.bottom, 20) }]}>
         <TabButton label={t('calendarTab')} selected={tab === 'calendar'} onPress={() => setTab('calendar')} />
-        <TabButton label={t('shoppingTab')} selected={tab === 'shopping'} onPress={() => setTab('shopping')} />
+        <TabButton label={t('todosTab')} selected={tab === 'todos'} onPress={() => setTab('todos')} />
       </View>
-      {tab === 'shopping' && people.canEdit && !openTripId && (
+      {tab === 'todos' && people.canEdit && !openTripId && (
         <NewTripButton people={people} bottom={navSpace + 16} onStart={newTrip} />
       )}
       {openDay && !openMeal && !openTrip && (
@@ -176,6 +177,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           onPlan={(owner, type) => plan(openDay, owner, type)}
           onOpenMeal={(meal) => setOpenList(meal.id)}
           onDeleteMeal={(meal) => deleteMeal(ctx, meal.id).catch(notSaved)}
+          onColor={(meal, backgroundColor) => editMeal(ctx, meal.id, { backgroundColor }).catch(notSaved)}
           onOpenTrip={openTripById}
         />
       )}
@@ -203,7 +205,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           owner={openTrip.ownerUid === people.me.uid || !people.partner ? people.me : people.partner}
           mine={openTrip.ownerUid === people.me.uid}
           canEdit={people.canEdit}
-          backLabel={openDay ? shortDate(openDay) : t('shoppingTab')}
+          backLabel={openDay ? shortDate(openDay) : t('todosTab')}
           onBack={closeTrip}
           onRename={(name) => editTrip(ctx, openTrip.id, { name }).catch(notSaved)}
           onDate={(date) => editTrip(ctx, openTrip.id, { date }).catch(notSaved)}
