@@ -10,9 +10,11 @@ import type { Meal, Trip } from '../../model/mealPlan';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fromHsl, toHsl } from './colorMath';
 import { DayCell, type DayData } from '../calendar/MonthGrid';
+import { Button } from '../components/Button';
 import { Face } from '../components/Face';
 import { EdgeSwipeBack } from '../components/gestures';
 import { weekdayNames } from '../dates';
+import { Notice } from '../components/Notice';
 import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
 import { ChevronIcon, MealIconShape, MealTypeIcon } from '../icons';
@@ -75,6 +77,7 @@ type SettingsScreenProps = {
   onOpenLicenses: () => void;
   onOpenSupport: () => void;
   onSignOut: () => void;
+  onCreateAccount?: () => void; // only for a guest
   onBack: () => void;
 };
 
@@ -138,6 +141,13 @@ export function SettingsScreen(props: SettingsScreenProps) {
         <Text accessibilityRole="header" style={styles.title}>
           {t('settingsTitle')}
         </Text>
+        {props.onCreateAccount && (
+          <View style={styles.guest}>
+            <Notice title={t('guestSettingsTitle')} line={t('guestSettingsLine')}>
+              <Button label={t('signUpButton')} onPress={props.onCreateAccount} />
+            </Notice>
+          </View>
+        )}
         <Preview people={people} look={look} background={background} />
 
         <Section title={t('mainColors')} columns={3}>
@@ -645,6 +655,7 @@ function LightSlider({ value, onChange }: { value: HexColor; onChange: (color: H
 const ring = { borderWidth: 1.5, borderColor: 'rgba(18, 36, 30, 0.16)' };
 
 const styles = StyleSheet.create({
+  guest: { marginTop: 8, marginBottom: 16 },
   page: { ...StyleSheet.absoluteFill, zIndex: 21, elevation: 21 }, // over the sharing page it opens from
   back: {
     alignSelf: 'flex-start',

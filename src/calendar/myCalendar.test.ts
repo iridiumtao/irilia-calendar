@@ -345,6 +345,17 @@ describe('watchMyCalendar with invites', () => {
     expect(t.last().status).toBe('invited');
   });
 
+  test('an invite found by its code is accepted without a verified email', async () => {
+    const t = setup({ email: EMAIL, invites: [anInvite()], verified: false });
+    t.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const invited = t.last();
+    if (invited.status !== 'invited') throw new Error('not invited');
+    const byCode = { ...anInvite(), code: 'K7mQ29xRTb' };
+    await invited.accept(byCode);
+    expect(t.deps.accept).toHaveBeenCalledWith(UID, expect.any(String), byCode);
+  });
+
   test('a failed invite check shows an error, and retry checks again', async () => {
     const t = setup({ email: EMAIL, invites: new Error('unavailable') });
     t.snapshot({ calendars: [], fromServer: true });

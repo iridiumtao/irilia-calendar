@@ -17,7 +17,7 @@ type FaceProps = {
   letterInk?: string;
 };
 
-// A member's initial on their colour, or the picture they chose in Settings (ADR-0010). The picture
+// A member's initial on their colour, or the picture they chose in Settings (ADR-0012). The picture
 // has no label of its own: wherever it appears, the person's name is beside it.
 export function Face({ person, style, textStyle, letterBg, letterInk }: FaceProps) {
   const picture = person.picture === MemberPicture.Letter ? null : PICTURE_SOURCES[person.picture];

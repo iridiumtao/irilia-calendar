@@ -98,7 +98,7 @@ describe('DayPopup', () => {
     const mine = meal('mia', MealType.EatOut, 'Thai place');
     const { onDeleteMeal } = await setup({ ...empty, mine });
     const card = screen.getByRole('button', { name: 'Mia: Thai place, Eat out' });
-    expect(card.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete Mia’s plan' }]);
+    expect(card.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete plan: Mia' }]);
     await fireEvent(card, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
     expect(onDeleteMeal).toHaveBeenCalledWith(mine);
   });

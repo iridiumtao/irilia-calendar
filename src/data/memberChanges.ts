@@ -12,6 +12,7 @@ import {
 import { InviteStatus, MemberPicture, Role } from '../model/mealPlan';
 import type { CalendarContext } from './context';
 import { removedCalendarsFor } from './removedCalendars';
+import { dropCutEmoji } from './text';
 
 // Changing a member's role, stopping sharing and leaving (ADR-0004 權限, ADR-0008). Security Rules
 // are in firestore.rules (changingRole, removing) and tested in test/sharing.test.ts. Members'
@@ -40,11 +41,16 @@ export function changeMemberRole(
   return notTheOwner(owner, memberUid) ?? updateDoc(calendarRef(owner), { [`members.${memberUid}.role`]: role });
 }
 
-// Any member, viewers too, chooses the picture everyone sees beside their plans (ADR-0010). Only
+// Any member, viewers too, chooses the picture everyone sees beside their plans (ADR-0012). Only
 // their own entry's picture is written; Security Rules allow nothing else (changingMyPicture).
 export function setMyPicture(ctx: CalendarContext, picture: MemberPicture): Promise<void> {
   if (!Object.values(MemberPicture).includes(picture)) return Promise.reject(new Error(`Not a picture: ${picture}`));
   return updateDoc(calendarRef(ctx), { [`members.${ctx.uid}.picture`]: picture });
+}
+
+// Changes the signed-in user's own name in the calendar, whatever their role. Only the name is written.
+export function renameMe(me: CalendarContext, name: string): Promise<void> {
+  return updateDoc(calendarRef(me), { [`members.${me.uid}.name`]: dropCutEmoji(name) });
 }
 
 // The owner stops sharing with a member: removes them and marks the invite they accepted cancelled,

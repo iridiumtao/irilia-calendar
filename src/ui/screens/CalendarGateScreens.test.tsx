@@ -49,6 +49,7 @@ describe('calendar gate screens', () => {
         invites: [invite('mia@example.test')],
         onAccept: jest.fn(async () => {}),
         onStartOwnCalendar: jest.fn(),
+        findInviteByCode: jest.fn(async (): Promise<InviteEntry | null> => null),
         emailVerified: true,
         verifyLink: {
           resend: jest.fn(async () => ({ status: 'sent' as const, email: 'me@example.test', retryAfterMs: 60_000 })),
@@ -99,6 +100,79 @@ describe('calendar gate screens', () => {
       await view;
       expect(screen.getByText('Verify your email first')).toBeTruthy();
       expect(screen.getByText(/Open the link we sent to me@example.test, then come back and tap Join/)).toBeTruthy();
+    });
+
+    it('joins with a code instead of verifying, after showing who the invite is from', async () => {
+      const found = { ...invite('leo@example.test', Role.Viewer), id: 'leo_x', code: 'K7mQ29xRTb' };
+      const { props, view } = renderInvites({ emailVerified: false, findInviteByCode: jest.fn(async () => found) });
+      await view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Use an invite code instead' }));
+      expect(screen.queryByText('Verify your email first')).toBeNull();
+      await fireEvent.changeText(screen.getByLabelText('Invite code'), 'K7mQ2-9xRTb');
+      await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+
+      expect(await screen.findByText('leo@example.test invited you')).toBeTruthy();
+      expect(screen.queryByText('mia@example.test invited you')).toBeNull();
+      expect(props.onAccept).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByRole('button', { name: 'Join' }));
+      expect(props.onAccept).toHaveBeenCalledWith(found);
+    });
+
+    it('offers the code form and the other invites again when joining with a code fails', async () => {
+      const found = { ...invite('leo@example.test'), id: 'leo_x', code: 'K7mQ29xRTb' };
+      const { view } = renderInvites({
+        emailVerified: false,
+        findInviteByCode: jest.fn(async () => found),
+        onAccept: jest.fn(async () => Promise.reject(new Error('cancelled meanwhile'))),
+      });
+      await view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Use an invite code instead' }));
+      await fireEvent.changeText(screen.getByLabelText('Invite code'), 'K7mQ2-9xRTb');
+      await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+      await screen.findByText('leo@example.test invited you');
+      await fireEvent.press(screen.getByRole('button', { name: 'Join' }));
+
+      expect(await screen.findByText(/didn’t join yet/)).toBeTruthy();
+      expect(screen.getByLabelText('Invite code')).toBeTruthy();
+      expect(screen.getByText('mia@example.test invited you')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Verify my email instead' }));
+      expect(screen.getByText('Verify your email first')).toBeTruthy();
+    });
+
+    it('can go back from an invite found by its code, to the other invites or another code', async () => {
+      const found = { ...invite('leo@example.test'), id: 'leo_x', code: 'K7mQ29xRTb' };
+      const { view } = renderInvites({ emailVerified: false, findInviteByCode: jest.fn(async () => found) });
+      await view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Use an invite code instead' }));
+      await fireEvent.changeText(screen.getByLabelText('Invite code'), 'K7mQ2-9xRTb');
+      await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+      await screen.findByText('leo@example.test invited you');
+      await fireEvent.press(screen.getByRole('button', { name: 'Choose another invite' }));
+
+      expect(screen.queryByText('leo@example.test invited you')).toBeNull();
+      expect(screen.getByText('mia@example.test invited you')).toBeTruthy();
+      expect(screen.getByLabelText('Invite code')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Verify my email instead' }));
+      expect(screen.getByText('Verify your email first')).toBeTruthy();
+    });
+
+    it('asks to verify when an email invite is chosen while the code form is open', async () => {
+      const { view } = renderInvites({
+        emailVerified: false,
+        onAccept: jest.fn(async () => Promise.reject(new EmailNotVerifiedError())),
+      });
+      await view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Use an invite code instead' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Join' }));
+      expect(await screen.findByText('Verify your email first')).toBeTruthy();
+    });
+
+    it('can go back from the code to verifying the email', async () => {
+      const { view } = renderInvites({ emailVerified: false });
+      await view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Use an invite code instead' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Verify my email instead' }));
+      expect(screen.getByText('Verify your email first')).toBeTruthy();
     });
 
     it('says to try again when joining fails for another reason', async () => {

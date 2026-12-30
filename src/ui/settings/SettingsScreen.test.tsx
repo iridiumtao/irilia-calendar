@@ -11,7 +11,7 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#4B635F', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#4B635F' };
 const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#EACAEE', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#EACAEE' };
 
-const setup = async (people: Partial<People> = {}) => {
+const setup = async (people: Partial<People> = {}, onCreateAccount?: () => void) => {
   const props = {
     people: { me: mia, partner: leo, myRole: Role.Owner, partnerRole: Role.Editor, canEdit: true, ...people },
     look: DEFAULT_LOOK,
@@ -31,6 +31,7 @@ const setup = async (people: Partial<People> = {}) => {
     onPicture: jest.fn(),
     onSignOut: jest.fn(),
     onBack: jest.fn(),
+    onCreateAccount,
   };
   await render(<SettingsScreen {...props} />);
   return props;
@@ -43,6 +44,16 @@ describe('SettingsScreen', () => {
     const { onShowTypeNames } = await setup();
     await fireEvent(screen.getByRole('switch', { name: 'Show the type for plans with no name' }), 'valueChange', true);
     expect(onShowTypeNames).toHaveBeenCalledWith(true);
+  });
+
+  it('offers an account to a guest only', async () => {
+    const onCreateAccount = jest.fn();
+    await setup({}, onCreateAccount);
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(onCreateAccount).toHaveBeenCalled();
+    await screen.unmount();
+    await setup();
+    expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull();
   });
 
   it('changes your colour from a suggested one', async () => {

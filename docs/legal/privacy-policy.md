@@ -20,11 +20,11 @@
 
 | 資料 | 內容 | 目的 |
 |---|---|---|
-| 帳號資料 | 您註冊時輸入的名字、電子郵件與密碼；系統產生的使用者識別碼；電子郵件是否已驗證；帳號建立與上次登入的時間 | 建立帳號、登入、寄送驗證信、讓其他成員認得您 |
+| 帳號資料 | 您註冊時輸入的名字、電子郵件與密碼；系統產生的使用者識別碼；電子郵件是否已驗證；帳號建立與上次登入的時間。不註冊直接使用時，只有系統產生的識別碼與時間，沒有名字、電子郵件與密碼 | 建立帳號、登入、寄送驗證信、讓其他成員認得您 |
 | 行事曆內容 | 安排的日期、類型、名稱、底色與待辦項目；清單的名稱、日期與項目；項目是否完成、何時新增；行事曆共用的圖示、顏色與類型名稱 | 提供行事曆與清單，並在您的裝置和其他成員之間同步 |
 | 成員資料 | 行事曆有哪些成員、每位成員的名字、權限與加入時間 | 顯示成員並控管誰能查看或修改 |
 | 修改紀錄 | 每份安排或清單，以及共用外觀，最後由哪個帳號在何時修改；安排或清單由誰在何時刪除 | 同步資料、處理同時修改與刪除 |
-| 邀請資料 | 受邀者的電子郵件、邀請者的電子郵件與使用者識別碼、給予的權限、邀請狀態、建立時間，以及接受邀請的帳號 | 讓受邀者找到並接受邀請，並確認加入的是本人 |
+| 邀請資料 | 受邀者的電子郵件、邀請者的電子郵件與使用者識別碼、給予的權限、邀請狀態、邀請碼、建立時間，以及接受邀請的帳號 | 讓受邀者找到並接受邀請，並確認加入的人確實受到邀請 |
 | 個人設定 | 您選的主要顏色（背景、您自己與其他成員的顏色），以及「沒取名字的計畫顯示類型名稱」的設定 | 讓您在任何手機登入後都能還原自己的設定；只有您的帳號能透過本 App 讀取 |
 | 技術資料 | 登入服務記錄的 IP 位址與使用者代理字串（user agent）；Firebase 軟體元件傳送的裝置、作業系統與 App 識別資訊 | 維持服務運作、保護帳號安全、防止濫用 |
 | 來信內容 | 您寫信給我們時的電子郵件地址與信件內容 | 回覆並處理您的請求 |
@@ -35,7 +35,7 @@
 
 **行事曆裡的他人資料。** 有編輯權限的成員可以替其他成員安排，也可以自由輸入文字。請不要輸入病歷、健康檢查、財務帳號、密碼等敏感資料，也不要未經同意輸入他人的個人資料。
 
-**不提供資料的影響。** 您可以自由決定是否提供資料。沒有名字、電子郵件與密碼就無法建立帳號；沒有驗證電子郵件，就不能邀請別人或接受邀請；行事曆內容則由您決定要寫什麼。
+**不提供資料的影響。** 您可以自由決定是否提供資料。沒有名字、電子郵件與密碼就無法建立帳號，但可以不註冊直接使用自己的行事曆；沒有驗證電子郵件，就不能邀請別人，接受邀請時則需要邀請碼；行事曆內容則由您決定要寫什麼。
 
 **我們沒有做的事。** 本 App 沒有廣告，也沒有使用分析、當機回報或推播通知的服務。本 App 不會要求取得您的位置、聯絡人、相片、相機或麥克風。我們不販售您的個人資料，也不為了跨網站或跨 App 的廣告而分享。
 
@@ -62,9 +62,9 @@
 | 可以編輯 | 查看與修改所有內容，包括其他成員的安排，以及共用的圖示與顏色 |
 | 只能看 | 只能查看 |
 
-**邀請雙方。** 受邀者看得到邀請者的電子郵件；建立行事曆的人看得到自己邀請過的電子郵件。以受邀電子郵件登入的帳號，在完成驗證前就看得到這份邀請，但必須驗證後才能加入。
+**邀請雙方。** 受邀者看得到邀請者的電子郵件；建立行事曆的人看得到自己邀請過的電子郵件。以受邀電子郵件登入的帳號，在完成驗證前就看得到這份邀請，但必須驗證後，或輸入邀請碼，才能加入。知道有效邀請碼的登入者，可以取得這份邀請裡雙方的電子郵件，並能加入行事曆，所以請只把邀請碼交給您要邀請的人。
 
-**您選擇的分享對象。** 您按下「邀請」或「分享邀請」時，手機會開啟分享選單，訊息裡包含受邀者的電子郵件。訊息由您選擇的 App 傳送，並適用該 App 的隱私權政策。本 App 不會替您寄信給受邀者。
+**您選擇的分享對象。** 您按下「邀請」或「分享邀請」時，手機會開啟分享選單，訊息裡包含受邀者的電子郵件與邀請碼。訊息由您選擇的 App 傳送，並適用該 App 的隱私權政策。本 App 不會替您寄信給受邀者。
 
 **被移出或離開的成員。** 停止共用或離開之後，該成員無法再取得行事曆的新內容，但是：
 
@@ -103,7 +103,7 @@
 | 停止共用或離開行事曆 | 該成員的安排與清單仍留在行事曆裡 |
 | 接受邀請並換到別人的行事曆 | 您自己那本會關閉、不再顯示，但資料仍保存。之後您離開對方的行事曆，又沒有改加入別人的行事曆時，它會重新開啟 |
 | 取消邀請 | 邀請標示為已取消，但其中的電子郵件仍留在資料庫 |
-| 登出或移除本 App | 帳號與資料庫裡的資料不會刪除 |
+| 登出或移除本 App | 帳號與資料庫裡的資料不會刪除。如果您沒有註冊，登出後無法再開啟原本的行事曆，但資料仍留在資料庫。因為沒有名字與電子郵件，我們可能無法辨認哪些資料是您的；想刪除時，請在登出前先建立帳號 |
 
 依 Google 說明，Firebase Authentication 記錄的 IP 位址會保存數週；其他登入資料在我們刪除帳號後，會於 180 天內從 Google 的運作系統與備份系統移除。
 
@@ -158,7 +158,7 @@
 
 - 資料在手機與 Firebase 之間傳輸時會加密；依 Google 說明，Firebase Authentication 與 Cloud Firestore 儲存的資料也會加密。
 - 伺服器端的存取規則只允許行事曆成員讀取該行事曆，並依權限限制修改。
-- 接受邀請必須使用相符且已驗證的電子郵件。
+- 接受邀請必須使用相符且已驗證的電子郵件，或只能使用一次的邀請碼。
 
 行事曆內容沒有端對端加密，我們與代表我們處理資料的 Google 在技術上可能存取。沒有任何系統能保證絕對安全。請使用不與其他服務共用的密碼，並保護好您的手機。如果發生個人資料外洩，我們會依適用法律通知您。
 
@@ -192,11 +192,11 @@ The App is operated by [OPERATOR_NAME] ("we", "us"). We decide how the personal 
 
 | Data | What it includes | Purpose |
 |---|---|---|
-| Account data | The name, email address and password you enter at sign-up; a user ID the system generates; whether your email is verified; when the account was created and last signed in | To create your account, sign you in, send the verification email, and let other members recognize you |
+| Account data | The name, email address and password you enter at sign-up; a user ID the system generates; whether your email is verified; when the account was created and last signed in. If you use the App without signing up, only a system-generated ID and those times, with no name, email address or password | To create your account, sign you in, send the verification email, and let other members recognize you |
 | Calendar content | The date, type, name, background color and to-do items of plans; the name, date and items of lists; whether an item is done and when it was added; the calendar's shared icons, colors and type names | To provide the calendar and lists, and sync them between your devices and other members |
 | Member data | Who belongs to a calendar, and each member's name, role and joining time | To show members and control who can view or change content |
 | Change records | Which account last changed each plan or list, or the shared look, and when; who deleted a plan or list, and when | To sync data and handle simultaneous changes and deletions |
-| Invite data | The invitee's email address, the inviter's email address and user ID, the role offered, the invite's status, when it was created, and the account that accepted it | To let invitees find and accept an invite, and to confirm that the right person joins |
+| Invite data | The invitee's email address, the inviter's email address and user ID, the role offered, the invite's status, its invite code, when it was created, and the account that accepted it | To let invitees find and accept an invite, and to confirm that whoever joins was invited |
 | Personal settings | The main colors you choose (the background, your own color and other members' colors), and the "Show the type for plans with no name" setting | To restore your settings when you sign in on any phone; in the App, only your account can read them |
 | Technical data | IP addresses and user agent strings logged by the sign-in service; device, operating system and app identification information sent by Firebase software components | To run the service, protect accounts and prevent abuse |
 | Messages to us | Your email address and the content of your message when you write to us | To reply and handle your request |
@@ -207,7 +207,7 @@ Passwords are handled by Google's Firebase Authentication. We do not store passw
 
 **Other people's data in a calendar.** Members who can edit may plan for other members and may enter any text. Please do not enter sensitive data such as medical records, health check results, financial account numbers or passwords, and do not enter other people's personal data without their consent.
 
-**If you do not provide data.** You are free to decide whether to provide data. Without a name, email address and password, you cannot create an account. Without a verified email address, you cannot invite others or accept invites. What you write in the calendar is up to you.
+**If you do not provide data.** You are free to decide whether to provide data. Without a name, email address and password, you cannot create an account, but you can use your own calendar without signing up. Without a verified email address, you cannot invite others, and you need an invite code to accept an invite. What you write in the calendar is up to you.
 
 **What we do not do.** The App has no ads and uses no analytics, crash reporting or push notification service. The App does not ask for access to your location, contacts, photos, camera or microphone. We do not sell your personal data or share it for advertising across websites or apps.
 
@@ -234,9 +234,9 @@ Depending on your phone's settings, Apple or Google device backups may include f
 | Can edit | View and change all content, including other members' plans and the shared icons and colors |
 | Can only look | View only |
 
-**Both sides of an invite.** The invitee can see the inviter's email address. The person who started the calendar can see the email addresses they have invited. An account signed in with the invited email address can see the invite before verifying that address, but must verify it to join.
+**Both sides of an invite.** The invitee can see the inviter's email address. The person who started the calendar can see the email addresses they have invited. An account signed in with the invited email address can see the invite before verifying that address, but must verify it, or enter the invite code, to join. Anyone signed in who knows a working invite code can obtain both email addresses in that invite and can join the calendar, so give the code only to the person you are inviting.
 
-**People you choose to share with.** When you tap "Invite" or "Share invite", your phone opens its share menu with a message that contains the invitee's email address. The message is sent by the app you choose, under that app's privacy policy. The App does not email the invitee for you.
+**People you choose to share with.** When you tap "Invite" or "Share invite", your phone opens its share menu with a message that contains the invitee's email address and the invite code. The message is sent by the app you choose, under that app's privacy policy. The App does not email the invitee for you.
 
 **Members who are removed or leave.** After sharing stops or a member leaves, that person can no longer get new content from the calendar. However:
 
@@ -275,7 +275,7 @@ The App currently has no time limit after which data is deleted automatically. U
 | Stop sharing or leave a calendar | That member's plans and lists stay in the calendar |
 | Accept an invite and switch to someone else's calendar | Your own calendar is closed and no longer shown, but its data is kept. It opens again if you later leave the other person's calendar and do not join someone else's instead |
 | Cancel an invite | The invite is marked as cancelled, but the email addresses in it stay in the database |
-| Sign out or remove the App | Your account and the data in the database are not deleted |
+| Sign out or remove the App | Your account and the data in the database are not deleted. If you never signed up, you cannot open that calendar again after signing out, but its data stays in the database. Without a name or email address we may be unable to tell which data is yours, so if you want it deleted, create an account before you sign out |
 
 According to Google, IP addresses logged by Firebase Authentication are kept for a few weeks. Other sign-in data is removed from Google's live and backup systems within 180 days after we delete the account.
 
@@ -330,7 +330,7 @@ These practices do not limit your rights under the law.
 
 - Data is encrypted in transit between your phone and Firebase. According to Google, data stored in Firebase Authentication and Cloud Firestore is also encrypted.
 - Access rules on the server allow only a calendar's members to read it, and limit changes by role.
-- Accepting an invite requires a matching, verified email address.
+- Accepting an invite requires a matching, verified email address, or an invite code that works only once.
 
 Calendar content is not end-to-end encrypted. We, and Google processing data on our behalf, may be technically able to access it. No system can be guaranteed to be completely secure. Please use a password you do not use for other services, and keep your phone secure. If a personal data breach occurs, we will notify you as applicable law requires.
 

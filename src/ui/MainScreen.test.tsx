@@ -22,7 +22,7 @@ jest.mock('./invites/useSwitchInvites', () => ({ useSwitchInvites: () => ({ invi
 jest.mock('./settings/useLook');
 jest.mock('./useListing', () => ({ useListing: () => ({ docs: [] }) }));
 
-const user = { uid: 'mia', email: 'mia@example.test', displayName: 'Mia', emailVerified: true };
+const user = { uid: 'mia', email: 'mia@example.test', displayName: 'Mia', emailVerified: true, isGuest: false };
 const before = {
   ...DEFAULT_LOOK,
   types: {
@@ -66,7 +66,7 @@ const setup = async (role: Role) => {
     setShowTypeNames: jest.fn(),
   });
 
-  const mainScreen = { user, calendarId: 'family', onSignOut: jest.fn() };
+  const mainScreen = { user, calendarId: 'family', onSignOut: jest.fn(), onCreateAccount: jest.fn() };
   const { rerender } = await render(<MainScreen {...mainScreen} />);
   await fireEvent.press(screen.getByRole('button', { name: 'Sharing: Mia, Leo' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));

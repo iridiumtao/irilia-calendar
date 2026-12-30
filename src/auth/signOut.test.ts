@@ -16,7 +16,7 @@ describe('hasUnsyncedChanges', () => {
 });
 
 describe('clearCacheOnSignOut', () => {
-  const user: AuthUser = { uid: 'u1', email: 'a@b.co', displayName: 'A', emailVerified: true };
+  const user: AuthUser = { uid: 'u1', email: 'a@b.co', displayName: 'A', emailVerified: true, isGuest: false };
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   const setup = (

@@ -21,7 +21,7 @@
 
 ## 2. 帳號
 
-- 您需要以名字、電子郵件與密碼建立帳號，並提供正確的電子郵件。邀請別人或接受邀請前，必須先驗證電子郵件。
+- 您需要以名字、電子郵件與密碼建立帳號，並提供正確的電子郵件。邀請別人前，必須先驗證電子郵件；接受邀請前，必須先驗證電子郵件或輸入邀請碼。
 - 請妥善保管密碼與裝置。如果懷疑帳號遭他人使用，請儘快聯絡我們。
 - 依當地法律需要同意的未成年人，應先取得父母或法定代理人同意。未滿 13 歲的兒童不得自行建立帳號。
 
@@ -39,7 +39,7 @@
 - **可以編輯**的成員可以新增、修改與刪除所有內容，包括其他成員的安排，以及共用的圖示與顏色。
 - **只能看**的成員只能查看。
 
-請只邀請您信任的人。成員加入後看得到整本行事曆，包括過去的內容。本 App 不會替您寄信通知受邀者，您需要自己告訴對方用哪個電子郵件註冊。
+請只邀請您信任的人。成員加入後看得到整本行事曆，包括過去的內容。本 App 不會替您寄信通知受邀者，您需要自己告訴對方用哪個電子郵件註冊，或把邀請碼交給對方。拿到邀請碼的人都能用它加入一次，請不要公開。
 
 成員離開或被移出後，其安排與清單會留在行事曆裡，而先前下載到對方手機上的內容可能仍看得到。
 
@@ -131,7 +131,7 @@ Plans, lists and the categories in the App are for personal planning only. They 
 
 ## 2. Accounts
 
-- You need a name, an email address and a password to create an account, and the email address must be correct. You must verify your email address before inviting others or accepting an invite.
+- You need a name, an email address and a password to create an account, and the email address must be correct. You must verify your email address before inviting others. To accept an invite, you must verify your email address or enter the invite code.
 - Please keep your password and devices secure. If you suspect that someone else is using your account, contact us as soon as possible.
 - Minors who need consent under local law should first get it from a parent or legal guardian. Children under 13 may not create an account on their own.
 
@@ -149,7 +149,7 @@ You are responsible for making sure that you have the right to enter and share t
 - Members who **can edit** can add, change and delete all content, including other members' plans and the shared icons and colors.
 - Members who **can only look** can only view.
 
-Please invite only people you trust. Once they join, members can see the whole calendar, including past content. The App does not email invitees for you; you need to tell them which email address to sign up with.
+Please invite only people you trust. Once they join, members can see the whole calendar, including past content. The App does not email invitees for you; you need to tell them which email address to sign up with, or give them the invite code. Anyone who has the code can use it to join once, so do not make it public.
 
 After a member leaves or is removed, their plans and lists stay in the calendar, and content already downloaded to their phone may still be visible to them.
 

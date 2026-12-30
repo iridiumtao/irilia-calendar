@@ -17,6 +17,7 @@ import {
   listenCalendarInvites,
   listenMyInvites,
 } from '../src/data/invites';
+import { newCode } from './newCode';
 import { InviteStatus, Role, type InviteEntry } from '../src/model/mealPlan';
 
 const OWNER = 'owner';
@@ -84,7 +85,7 @@ function firstMatch<T>(
 
 describe('invite data functions', () => {
   test('the owner invites by email, stored lowercase under its fixed id', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, '  Ann@Example.com ', Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, '  Ann@Example.com ', Role.Editor, newCode());
     expect(await adminRead(`invites/${CAL}_${ANN_EMAIL}`)).toMatchObject({
       calendarId: CAL,
       email: ANN_EMAIL,
@@ -96,7 +97,7 @@ describe('invite data functions', () => {
   });
 
   test("the owner sees their calendar's invites, and the invitee sees pending invites to their email", async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer, newCode());
     const ownerList = await firstMatch<InviteEntry[]>(
       (onChange, onError) => listenCalendarInvites(phone(OWNER, OWNER_EMAIL), CAL, onChange, onError),
       (list) => list.length > 0,
@@ -112,7 +113,7 @@ describe('invite data functions', () => {
   });
 
   test('accepting adds the invitee with the invited role and uses up the invite', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor, newCode());
     const annDb = phone(ANN, ANN_EMAIL);
     const [invite] = await findMyInvitesOnServer(annDb, ANN_EMAIL);
     await acceptInvite(annDb, { uid: ANN, name: 'Ann' }, invite);
@@ -125,7 +126,7 @@ describe('invite data functions', () => {
   });
 
   test('a cancelled invite is no longer pending and cannot be accepted', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor, newCode());
     const annDb = phone(ANN, ANN_EMAIL);
     const [invite] = await findMyInvitesOnServer(annDb, ANN_EMAIL);
     await cancelInvite(phone(OWNER, OWNER_EMAIL), CAL, 'Ann@example.com');
@@ -136,7 +137,7 @@ describe('invite data functions', () => {
   });
 
   test('the invitee list reports the server even when it matches what the cache already had', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer, newCode());
     const annDb = phone(ANN, ANN_EMAIL);
     // A first listener keeps the invite in the cache. Offline, a second listener gets it from the
     // cache; back online the server's list is the same, so only metadata changes.
@@ -163,9 +164,9 @@ describe('invite data functions', () => {
   });
 
   test('inviting again after a cancel makes a fresh pending invite with the new role', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor, newCode());
     await cancelInvite(phone(OWNER, OWNER_EMAIL), CAL, ANN_EMAIL);
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer, newCode());
     expect(await adminRead(`invites/${CAL}_${ANN_EMAIL}`)).toMatchObject({ status: 'pending', role: 'viewer' });
   });
 });
@@ -188,7 +189,7 @@ describe('first sign-in with an invite waiting', () => {
   }
 
   test('waits for the invitee; accepting opens the shared calendar and creates no calendar of their own', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor, newCode());
     const w = watch(firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true));
     const invited = await w.until((s) => s.status === 'invited');
     if (invited.status !== 'invited') throw new Error('not invited');
@@ -201,7 +202,7 @@ describe('first sign-in with an invite waiting', () => {
   });
 
   test('starting their own calendar instead creates it and leaves the invite pending', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor, newCode());
     const w = watch(firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true));
     const invited = await w.until((s) => s.status === 'invited');
     if (invited.status !== 'invited') throw new Error('not invited');
@@ -213,13 +214,13 @@ describe('first sign-in with an invite waiting', () => {
   });
 
   test('after the owner resends with another role, a rejected accept shows the current invite, which works', async () => {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor, newCode());
     const w = watch(firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true));
     const invited = await w.until((s) => s.status === 'invited');
     if (invited.status !== 'invited') throw new Error('not invited');
 
     await cancelInvite(phone(OWNER, OWNER_EMAIL), CAL, ANN_EMAIL);
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer, newCode());
     await expect(invited.accept(invited.invites[0])).rejects.toBeDefined();
 
     const refreshed = await w.until((s) => s.status === 'invited' && s !== invited);

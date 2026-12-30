@@ -9,6 +9,7 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof SignInScreen
   const props = {
     signIn: jest.fn(() => Promise.resolve()),
     signUp: jest.fn(() => Promise.resolve()),
+    signInAsGuest: jest.fn(() => Promise.resolve()),
     ...overrides,
   };
   await render(<SignInScreen {...props} />);
@@ -45,7 +46,7 @@ describe('SignInScreen', () => {
 
   it('creates an account with a name, straight from the welcome screen', async () => {
     const signUp = jest.fn(() => Promise.resolve());
-    await render(<SignInScreen signIn={jest.fn()} signUp={signUp} />);
+    await render(<SignInScreen signIn={jest.fn()} signUp={signUp} signInAsGuest={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
     expect(screen.getByText('If someone invited you, use the email they invited.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Name'), ' Mia ');
@@ -55,9 +56,26 @@ describe('SignInScreen', () => {
     expect(signUp).toHaveBeenCalledWith('Mia', 'mia@b.co', 'secret1');
   });
 
+  it('starts without an account from the welcome screen, once', async () => {
+    const signInAsGuest = jest.fn(() => Promise.resolve());
+    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={signInAsGuest} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
+    expect(signInAsGuest).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when starting without an account fails offline, and lets them try again', async () => {
+    const signInAsGuest = jest.fn(() => Promise.reject({ code: 'auth/network-request-failed' }));
+    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={signInAsGuest} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('You’re offline. Connect to the internet and try again.');
+    await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
+    expect(signInAsGuest).toHaveBeenCalledTimes(2);
+  });
+
   it('uses Traditional Chinese when the phone does', async () => {
     setLanguageForTests('zh-Hant');
-    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} />);
+    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={jest.fn()} />);
     await fireEvent.press(screen.getByRole('button', { name: '我已經有帳號' }));
     await fireEvent.press(screen.getByRole('button', { name: '登入' }));
     expect(screen.getByText('請輸入 Email。')).toBeTruthy();

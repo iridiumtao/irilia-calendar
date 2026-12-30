@@ -57,4 +57,12 @@ describe('useInvitesForMe', () => {
     await expect(result.current.accept(invite('mia'))).rejects.toBeInstanceOf(EmailNotVerifiedError);
     expect(deps.switchTo).not.toHaveBeenCalled();
   });
+
+  test('switches without a verified email when the invite was found by its code', async () => {
+    const { deps } = fakeDeps(false);
+    const { result } = await renderHook(() => useInvitesForMe(deps, null, 'mine'));
+    const byCode = { ...invite('mia'), code: 'K7mQ29xRTb' };
+    await result.current.accept(byCode);
+    expect(deps.switchTo).toHaveBeenCalledWith(byCode);
+  });
 });

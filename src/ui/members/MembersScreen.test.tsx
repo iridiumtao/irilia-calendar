@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { Role, MemberPicture } from '../../model/mealPlan';
+import { MemberPicture, Role, type InviteEntry } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
 import { MembersScreen } from './MembersScreen';
@@ -9,6 +9,8 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 
 const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' };
 const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' };
+
+const sent = { email: 'leo@example.test', code: 'K7mQ29xRTb' };
 
 const setup = async (people: Partial<People>, overrides: Partial<React.ComponentProps<typeof MembersScreen>> = {}) => {
   const props = {
@@ -21,6 +23,8 @@ const setup = async (people: Partial<People>, overrides: Partial<React.Component
     onInvite: jest.fn(),
     onCancelInvite: jest.fn(),
     onShareInvite: jest.fn(),
+    findInviteByCode: jest.fn(async () => null),
+    onJoin: jest.fn(),
     onRole: jest.fn(),
     onStopSharing: jest.fn(),
     onLeave: jest.fn(),
@@ -77,6 +81,27 @@ describe('MembersScreen', () => {
     expect(onInvite).toHaveBeenCalledWith('leo@example.test');
   });
 
+  it('offers a guest an account instead of the invite form, which needs an email', async () => {
+    const onCreateAccount = jest.fn();
+    await setup({ partner: null, partnerRole: null }, { myEmail: null, emailVerified: false, onCreateAccount });
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(onCreateAccount).toHaveBeenCalled();
+  });
+
+  it('lets a guest join with a code, though they cannot invite', async () => {
+    const found = { id: 'leo_x', code: 'K7mQ29xRTb' } as InviteEntry;
+    const { onJoin } = await setup(
+      { partner: null, partnerRole: null },
+      { myEmail: null, emailVerified: false, onCreateAccount: jest.fn(), findInviteByCode: jest.fn(async () => found) },
+    );
+    expect(screen.queryByRole('button', { name: 'Invite' })).toBeNull();
+    expect(screen.getByText('Enter the code they sent you.')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('Invite code'), 'K7mQ2-9xRTb');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(onJoin).toHaveBeenCalledWith(found);
+  });
+
   it('asks an owner with an unverified email to verify before inviting', async () => {
     await setup({ partner: null, partnerRole: null }, { emailVerified: false });
     expect(screen.getByText('Open the link we sent to mia@example.test. Then you can invite someone.')).toBeTruthy();
@@ -86,12 +111,12 @@ describe('MembersScreen', () => {
   it('tells someone alone which email to be invited at', async () => {
     await setup({ partner: null, partnerRole: null });
     expect(
-      screen.getByText('Ask them to invite mia@example.test. Their invite will show on your calendar.'),
+      screen.getByText('Enter the code they sent you, or ask them to invite mia@example.test.'),
     ).toBeTruthy();
   });
 
   it('shows a sent invite on the seat and can cancel it', async () => {
-    const { onCancelInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: 'leo@example.test' });
+    const { onCancelInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: sent });
     expect(screen.getAllByText('Invited')).toHaveLength(2);
     // The app sends no email, so the owner is told to pass the address on.
     expect(screen.getByText(/Waiting for leo@example.test to join. Irilia doesn’t send them an email/)).toBeTruthy();
@@ -100,17 +125,37 @@ describe('MembersScreen', () => {
     expect(onCancelInvite).toHaveBeenCalledWith('leo@example.test');
   });
 
+  it('shows the code of a sent invite, and none for an invite made before codes', async () => {
+    const props = await setup({ partner: null, partnerRole: null }, { pendingInvite: sent });
+    expect(screen.getByText('K7mQ2-9xRTb')).toBeTruthy();
+    expect(screen.getByText(/It works once, for whoever uses it first/)).toBeTruthy();
+    await screen.rerender(<MembersScreen {...props} pendingInvite={{ ...sent, code: null }} />);
+    expect(screen.queryByText('Invite code')).toBeNull();
+    expect(screen.getByText(/tell them to sign up with this address/)).toBeTruthy();
+  });
+
+  it('joins someone else’s calendar with their code', async () => {
+    const found = { id: 'leo_x', code: 'K7mQ29xRTb' } as InviteEntry;
+    const { onJoin } = await setup(
+      { partner: null, partnerRole: null },
+      { findInviteByCode: jest.fn(async () => found) },
+    );
+    await fireEvent.changeText(screen.getByLabelText('Invite code'), 'K7mQ2-9xRTb');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+    expect(onJoin).toHaveBeenCalledWith(found);
+  });
+
   it('can share a sent invite again', async () => {
-    const { onShareInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: 'leo@example.test' });
+    const { onShareInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: sent });
     await fireEvent.press(screen.getByRole('button', { name: 'Share invite' }));
-    expect(onShareInvite).toHaveBeenCalledWith('leo@example.test');
+    expect(onShareInvite).toHaveBeenCalledWith(sent);
   });
 
   it('starts a clean form once the invite is cancelled', async () => {
     const props = await setup({ partner: null, partnerRole: null });
     await fireEvent.changeText(screen.getByLabelText('Email'), 'leo@example.test');
     await fireEvent.press(screen.getByText('Invite'));
-    await screen.rerender(<MembersScreen {...props} pendingInvite="leo@example.test" />);
+    await screen.rerender(<MembersScreen {...props} pendingInvite={sent} />);
     await screen.rerender(<MembersScreen {...props} pendingInvite={null} />);
     expect(screen.queryByText('You invited leo@example.test.')).toBeNull();
   });
