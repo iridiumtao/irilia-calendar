@@ -7,6 +7,7 @@ import { Text, View } from 'react-native';
 import { getApp, getApps, initializeApp } from '@react-native-firebase/app';
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword, signOut } from '@react-native-firebase/auth';
 import * as F from '@react-native-firebase/firestore';
+import { emulatorFirebaseOptions } from '../../../../src/emulatorFirebaseOptions';
 
 // Must match e2e/phase0/config.mjs.
 const SERVER = 'http://127.0.0.1:8290';
@@ -31,17 +32,7 @@ const errInfo = (e: any) => ({ code: e?.code ?? null, message: String(e?.message
 
 async function init(name: string, port: number) {
   if (!getApps().some((a) => a.name === name)) {
-    await initializeApp(
-      {
-        apiKey: 'AIzaSyFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF',
-        appId: '1:123456789012:ios:abcdef0123456789',
-        projectId: PROJECT,
-        messagingSenderId: '123456789012',
-        storageBucket: `${PROJECT}.appspot.com`,
-        databaseURL: `https://${PROJECT}.firebaseio.com`,
-      },
-      name,
-    );
+    await initializeApp(emulatorFirebaseOptions(PROJECT), name);
   }
   const app = getApp(name);
   if (app.options.projectId !== PROJECT) throw new Error('refusing non-demo project');
