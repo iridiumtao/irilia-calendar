@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { Firestore } from '@react-native-firebase/firestore';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { disableNetwork, doc, enableNetwork, getDoc, setDoc } from 'firebase/firestore';
 import { watchMyCalendar, type CalendarState, type MyCalendarDeps } from '../src/calendar/myCalendar';
 import { firestoreCalendarDeps } from '../src/data/calendars';
 import {
@@ -138,27 +138,28 @@ describe('invite data functions', () => {
   test('the invitee list reports the server even when it matches what the cache already had', async () => {
     await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
     const annDb = phone(ANN, ANN_EMAIL);
-    // A first listener puts the invite in the cache; the second gets it from the cache first.
+    // A first listener keeps the invite in the cache. Offline, a second listener gets it from the
+    // cache; back online the server's list is the same, so only metadata changes.
     const stopFirst = listenMyInvites(annDb, ANN_EMAIL, () => {}, () => {});
-    await firstMatch<{ invites: InviteEntry[]; fromServer: boolean }>(
-      (onChange, onError) => listenMyInvites(annDb, ANN_EMAIL, onChange, onError),
-      (s) => s.fromServer,
-    );
-    const second: boolean[] = [];
-    const confirmed = await new Promise<boolean>((resolve) => {
+    await findMyInvitesOnServer(annDb, ANN_EMAIL);
+    await disableNetwork(annDb as never);
+    const seen: boolean[] = [];
+    const confirmed = new Promise<boolean>((resolve) => {
       const timer = setTimeout(() => resolve(false), 3000);
       const stop = listenMyInvites(annDb, ANN_EMAIL, (s) => {
-        second.push(s.fromServer);
-        if (s.fromServer) {
-          clearTimeout(timer);
-          stop();
-          resolve(true);
-        }
+        seen.push(s.fromServer);
+        if (!s.fromServer) return;
+        clearTimeout(timer);
+        stop();
+        resolve(true);
       }, () => {});
     });
+    await new Promise((r) => setTimeout(r, 200));
+    await enableNetwork(annDb as never);
+    const result = await confirmed;
     stopFirst();
-    expect(second[0]).toBe(false);
-    expect(confirmed).toBe(true);
+    expect(seen[0]).toBe(false);
+    expect(result).toBe(true);
   });
 
   test('inviting again after a cancel makes a fresh pending invite with the new role', async () => {
