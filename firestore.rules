@@ -3,7 +3,8 @@ rules_version = '2';
 // Product rules (ADR-0004). Until Phase 4 hardening they check only what keeps data safe:
 // membership, role, the authorship stamp, ownerUid being a member, no hard delete, enum values
 // (meal types, colors, the shared look's icons), and a meal's id being '{date}_{ownerUid}'. Other
-// fields are not checked, so the schema can change without a rules change. Add a new enum value here before shipping an app that writes it.
+// fields are not checked, so the schema can change without a rules change. Add a new enum value
+// here before shipping an app that writes it.
 // Not checked yet (Phase 4): an update that clears deletedAt, deletedBy naming someone else, and
 // what a role change writes into the one member entry it may change (see changingRole).
 service cloud.firestore {
