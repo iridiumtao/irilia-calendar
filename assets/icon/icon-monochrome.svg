@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" color="#FFFFFF">
+  <title>Irilia (themed icon layer)</title>
+  <defs><clipPath id="inside1"><rect x="-803.8" y="-423.8" width="1407.6" height="847.6" rx="37.4"/></clipPath><clipPath id="inside2"><rect x="420.2" y="600.2" width="1407.6" height="847.6" rx="37.4"/></clipPath></defs>
+  <defs>
+    <mask id="underPaws" maskUnits="userSpaceOnUse" x="-2000" y="-2000" width="5000" height="5000">
+      <rect x="-2000" y="-2000" width="5000" height="5000" fill="white"/>
+      <path transform="translate(232 428) scale(3.0) rotate(150) translate(-2 -20)" d="M1200 6H44C38 1 26 0 17 3C6 6 2 13 2 20S6 34 17 37C26 40 38 39 44 34H1200" fill="black" stroke="black" stroke-width="8.0"/><path transform="translate(850 628) scale(3.0) rotate(-62) translate(-2 -20)" d="M1200 6H44C38 1 26 0 17 3C6 6 2 13 2 20S6 34 17 37C26 40 38 39 44 34H1200" fill="black" stroke="black" stroke-width="8.0"/>
+    </mask>
+  </defs>
+  <g transform="translate(170.66666666666669 170.66666666666669) scale(0.6666666666666666)">
+    <g mask="url(#underPaws)">
+      <rect x="-831.0" y="-451.0" width="1462.0" height="902.0" rx="78.2" fill="none" stroke="currentColor" stroke-width="24"/>
+      <rect x="393.0" y="573.0" width="1462.0" height="902.0" rx="78.2" fill="none" stroke="currentColor" stroke-width="24"/>
+    </g>
+    <g mask="url(#underPaws)">
+      <g clip-path="url(#inside1)"><circle cx="517.0" cy="337.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><circle cx="405.0" cy="337.0" r="49.0" fill="currentColor"/><circle cx="293.0" cy="337.0" r="49.0" fill="currentColor"/><circle cx="181.0" cy="337.0" r="49.0" fill="currentColor"/><circle cx="69.0" cy="337.0" r="49.0" fill="currentColor"/><circle cx="-43.0" cy="337.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><circle cx="517.0" cy="211.0" r="49.0" fill="currentColor"/><circle cx="405.0" cy="211.0" r="49.0" fill="currentColor"/><circle cx="293.0" cy="211.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><circle cx="181.0" cy="211.0" r="49.0" fill="currentColor"/><circle cx="69.0" cy="211.0" r="49.0" fill="currentColor"/><circle cx="-43.0" cy="211.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><circle cx="517.0" cy="85.0" r="49.0" fill="currentColor"/><circle cx="405.0" cy="85.0" r="49.0" fill="currentColor"/><circle cx="293.0" cy="85.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><circle cx="181.0" cy="85.0" r="49.0" fill="currentColor"/><circle cx="69.0" cy="85.0" r="49.0" fill="currentColor"/><circle cx="-43.0" cy="85.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><circle cx="517.0" cy="-41.0" r="49.0" fill="currentColor"/><circle cx="405.0" cy="-41.0" r="49.0" fill="currentColor"/><circle cx="293.0" cy="-41.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><circle cx="181.0" cy="-41.0" r="49.0" fill="currentColor"/><circle cx="69.0" cy="-41.0" r="49.0" fill="currentColor"/><circle cx="-43.0" cy="-41.0" r="39.4" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/></g>
+      <g clip-path="url(#inside2)"><rect x="452" y="652.0" width="76" height="76" rx="16.72" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><path d="M470.24 691.52 L484.68 705.2 L510.52 676.32" fill="none" stroke="currentColor" stroke-width="19.200000000000003" stroke-linecap="round" stroke-linejoin="round"/><rect x="560" y="676" width="300" height="28" rx="14" fill="currentColor"/><rect x="452" y="762.0" width="76" height="76" rx="16.72" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><rect x="560" y="786" width="250" height="28" rx="14" fill="currentColor"/><rect x="452" y="872.0" width="76" height="76" rx="16.72" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><rect x="560" y="896" width="330" height="28" rx="14" fill="currentColor"/><rect x="452" y="982.0" width="76" height="76" rx="16.72" fill="none" stroke="currentColor" stroke-width="19.200000000000003"/><rect x="560" y="1006" width="280" height="28" rx="14" fill="currentColor"/></g>
+    </g>
+    <g transform="translate(232 428) scale(3.0) rotate(150) translate(-2 -20)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1200 6H44C38 1 26 0 17 3C6 6 2 13 2 20S6 34 17 37C26 40 38 39 44 34H1200" stroke-width="8.0"/>
+    <path d="M5 14.5H14M5 25.5H14" stroke-width="6.4"/>
+    <path d="M64 10V16M78 10V18M92 10V16" stroke-width="6.4"/>
+  </g><g transform="translate(850 628) scale(3.0) rotate(-62) translate(-2 -20)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M1200 6H44C38 1 26 0 17 3C6 6 2 13 2 20S6 34 17 37C26 40 38 39 44 34H1200" stroke-width="8.0"/>
+    <path d="M5 14.5H14M5 25.5H14" stroke-width="6.4"/>
+    <path d="M64 10V16M78 10V18M92 10V16" stroke-width="6.4"/>
+  </g>
+  </g>
+</svg>

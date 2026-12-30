@@ -4,14 +4,25 @@
     "slug": "irilia-calendar",
     "version": "0.1.0",
     "platforms": ["ios", "android"],
+    "icon": "./assets/icon/icon.png",
     "ios": {
       "bundleIdentifier": "com.irilia.calendar",
+      "icon": {
+        "light": "./assets/icon/icon.png",
+        "dark": "./assets/icon/icon-dark.png",
+        "tinted": "./assets/icon/icon-tinted.png"
+      },
       "useCocoaPods": false,
       "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "package": "com.irilia.calendar",
       "predictiveBackGestureEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon/adaptive-foreground.png",
+        "monochromeImage": "./assets/icon/adaptive-monochrome.png",
+        "backgroundColor": "#E8F3F1"
+      },
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [
