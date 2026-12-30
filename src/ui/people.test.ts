@@ -1,6 +1,6 @@
-import { MealType } from '../model/mealPlan';
+import { MealType, Role } from '../model/mealPlan';
 import { setLanguageForTests } from './i18n';
-import { mealLabel, mealTitle, typeName } from './people';
+import { buildPeople, mealLabel, mealTitle, typeName } from './people';
 
 describe('mealTitle', () => {
   beforeEach(() => setLanguageForTests('en'));
@@ -25,5 +25,19 @@ describe('mealTitle', () => {
     expect(mealLabel('', 'Self cook')).toBe('Self cook');
     expect(mealLabel('Self cook', 'Self cook')).toBe('Self cook');
     expect(mealLabel('Curry', 'Self cook')).toBe('Curry, Self cook');
+  });
+});
+
+describe('buildPeople', () => {
+  it('calls a guest “You”, not the placeholder name stored in their calendar', () => {
+    setLanguageForTests('en');
+    const guest = { uid: 'g', email: null, displayName: null, emailVerified: false, isGuest: true };
+    const calendar = {
+      ownerUid: 'g',
+      myRole: Role.Owner,
+      members: [{ uid: 'g', role: Role.Owner, name: '成員', joinedAt: 1 }],
+    };
+    expect(buildPeople(calendar, guest).me.name).toBe('You');
+    expect(buildPeople(calendar, { ...guest, isGuest: false }).me.name).toBe('成員');
   });
 });

@@ -28,7 +28,15 @@ describe('useAuthUser', () => {
   it('reports the signed-in user', async () => {
     const { subscribe, emit } = makeSubscribe();
     const { result } = await renderHook(() => useAuthUser(subscribe));
-    const user = { uid: 'u1', email: 'a@b.co', displayName: 'Iri', emailVerified: true };
+    const user = { uid: 'u1', email: 'a@b.co', displayName: 'Iri', emailVerified: true, isGuest: false };
+    await act(() => emit(user));
+    expect(result.current).toEqual({ status: 'signedIn', user });
+  });
+
+  it('says when the user is a guest', async () => {
+    const { subscribe, emit } = makeSubscribe();
+    const { result } = await renderHook(() => useAuthUser(subscribe));
+    const user = { uid: 'g', email: null, displayName: null, emailVerified: false, isGuest: true };
     await act(() => emit(user));
     expect(result.current).toEqual({ status: 'signedIn', user });
   });

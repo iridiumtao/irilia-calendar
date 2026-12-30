@@ -19,6 +19,7 @@ import {
   mealId,
   planMeal,
   removeItem,
+  renameMe,
   setItemDone,
   startTrip,
   stopSharing,
@@ -32,6 +33,7 @@ import { LicensesScreen } from './settings/LicensesScreen';
 import { Role, type InviteEntry, type MealType } from '../model/mealPlan';
 import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
+import { useMyNameInCalendar } from '../calendar/useMyNameInCalendar';
 import { firestore } from '../firebase';
 import { CalendarScreen } from './calendar/CalendarScreen';
 import { Tap } from './components/Tap';
@@ -76,13 +78,16 @@ type MainScreenProps = {
   user: AuthUser;
   calendarId: string;
   onSignOut: () => void;
+  onCreateAccount: () => void; // offered to a guest only
 };
 
-export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
+export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: MainScreenProps) {
   const insets = useSafeAreaInsets();
   const ctx = useMemo<CalendarContext>(() => ({ db: firestore, calendarId, uid: user.uid }), [calendarId, user.uid]);
   const calendar = useCalendar(listenCalendar, calendarId, user.uid);
   const info = calendar.status === 'ready' ? calendar.calendar : null;
+  const rename = useCallback((name: string) => renameMe(ctx, name), [ctx]);
+  useMyNameInCalendar(info?.members.find((m) => m.uid === user.uid)?.name, user.displayName, rename);
   const look = useLook(ctx, info?.members ?? NO_MEMBERS);
   const { memberColor } = look;
   applyLook(look.look);
@@ -139,6 +144,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const [membersOpen, setMembersOpen] = useState(false);
   const openMembers = useCallback(() => setMembersOpen(true), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Stable, so settings keeps its place below a dialog opened over it when Android's back is pressed.
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const [licensesOpen, setLicensesOpen] = useState(false);
   // What “Back to the original look” replaced, for Undo.
   const beforeReset = useRef<{ ctx: CalendarContext; shared: Look | null; saved: ThemeColors } | null>(null);
@@ -355,6 +362,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             pendingInvite={pendingInvite}
             onBack={closeMembers}
             onOpenSettings={() => setSettingsOpen(true)}
+            onCreateAccount={user.isGuest ? onCreateAccount : undefined}
             onInvite={(email) => {
               const ownerEmail = user.email;
               if (!ownerEmail) return;
@@ -410,7 +418,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             }}
             onOpenLicenses={() => setLicensesOpen(true)}
             onSignOut={onSignOut}
-            onBack={() => setSettingsOpen(false)}
+            onCreateAccount={user.isGuest ? onCreateAccount : undefined}
+            onBack={closeSettings}
           />
         )}
         {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}

@@ -6,6 +6,9 @@ export type AuthUser = {
   displayName: string | null;
   // As Firebase last read it. A link opened in the mail app counts only after refreshEmailVerified.
   emailVerified: boolean;
+  // Signed in without an account (Firebase anonymous sign-in, ADR-0011): no email, and signing out
+  // loses the calendar.
+  isGuest: boolean;
 };
 
 export type AuthState = { status: 'loading' } | { status: 'signedOut' } | { status: 'signedIn'; user: AuthUser };
@@ -27,6 +30,7 @@ export function useAuthUser(subscribe: SubscribeToAuth): AuthState {
                   email: user.email,
                   displayName: user.displayName,
                   emailVerified: user.emailVerified,
+                  isGuest: user.isGuest,
                 },
               }
             : { status: 'signedOut' },

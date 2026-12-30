@@ -45,7 +45,8 @@ export function buildPeople(
   const myDot = colorOf(user.uid) ?? colors.me;
   const mine = calendar?.members.find((m) => m.uid === user.uid);
   const other = calendar?.members.find((m) => m.uid !== user.uid);
-  const myName = mine?.name || user.displayName || user.email || '';
+  // A guest has not given a name yet; their calendar holds a placeholder (DEFAULT_MEMBER_NAME).
+  const myName = user.isGuest ? t('you') : mine?.name || user.displayName || user.email || '';
   const myRole = calendar?.myRole ?? null;
   return {
     me: { uid: user.uid, name: myName, initial: initialOf(myName), dot: myDot, dotInk: inkOn(myDot) },

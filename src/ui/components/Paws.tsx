@@ -5,9 +5,9 @@ import { colors } from '../theme';
 
 // The two paws holding your partner's card in the design, reaching in from the screen's right
 // edge. Placed with `top`; `width` runs from the card to the screen edge.
-export function Paws({ top, width }: { top: number; width: number }) {
-  // The design draws them 72 high from a 153-high box; longer arms just extend past the screen edge.
-  const box = (width * 153) / 72;
+export function Paws({ top, width, height = 72 }: { top: number; width: number; height?: number }) {
+  // The design draws them from a 153-high box; longer arms just extend past the screen edge.
+  const box = (width * 153) / height;
   const paw = (
     <>
       <Path
@@ -28,7 +28,7 @@ export function Paws({ top, width }: { top: number; width: number }) {
       accessible={false}
       importantForAccessibility="no-hide-descendants"
     >
-      <Svg width={width} height={72} viewBox={`0 0 ${box} 153`} fill="none">
+      <Svg width={width} height={height} viewBox={`0 0 ${box} 153`} fill="none">
         <G transform="translate(0 7) rotate(12 20 20)">{paw}</G>
         <G transform="translate(0 105) rotate(-12 20 20)">{paw}</G>
       </Svg>

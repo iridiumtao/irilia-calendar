@@ -62,6 +62,6 @@ Security Rules 要求邀請者與受邀者的 email 都已驗證（`email_verifi
 
 ### Risks
 - **Apple 隱藏 email**：用 Apple 登入並隱藏 email 的人，登入的 email 是轉寄地址，和邀請的 email 不同，會無法接受邀請。Apple 登入排在 Phase 3（見[路線圖](../roadmap.md#phase-3--product-features)），實作前要先決定怎麼處理，例如改用邀請碼。
-- **訪客沒有 email**：訪客登入（Phase 3）的人沒有 email，不能邀請別人，也查不到或接受邀請，要先綁定正式帳號。
+- **訪客沒有 email**：訪客不能邀請別人，也查不到或接受邀請，要先建立帳號（見 [ADR-0011](0011-guest-accounts.md)）。
 - **未驗證的 email**：email／密碼登入時，必須先完成 email 驗證才能邀請別人或接受邀請。驗證信可能被當成垃圾郵件，畫面提醒去找（見「email 驗證」）。
 - **用錯 email 註冊**：受邀者用另一個 email 註冊，就查不到邀請，會自動建立自己的行事曆。之後對方改邀請新的 email，可以換過去（見 [ADR-0007](0007-switching-calendars-without-merging.md)）；畫面提醒用被邀請的 email 註冊，盡量避免發生。
