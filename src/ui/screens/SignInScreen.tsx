@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   BackHandler,
   KeyboardAvoidingView,
@@ -16,6 +16,8 @@ import { authErrorMessage } from '../../auth/authErrors';
 import { validateSignIn, validateSignUp } from '../../auth/validateCredentials';
 import { MealType } from '../../model/mealPlan';
 import { Button } from '../components/Button';
+import { Notice } from '../components/Notice';
+import { Paws } from '../components/Paws';
 import { authText, t } from '../i18n';
 import { MealTypeIcon } from '../icons';
 import { colors, fonts, mealTypeLook } from '../theme';
@@ -23,6 +25,7 @@ import { colors, fonts, mealTypeLook } from '../theme';
 export type SignInScreenProps = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
+  signInAsGuest: () => Promise<void>;
 };
 
 type Step = 'welcome' | 'signIn' | 'signUp';
@@ -33,30 +36,58 @@ type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
 export function SignInScreen(props: SignInScreenProps) {
   const [step, setStep] = useState<Step>('welcome');
   return step === 'welcome' ? (
-    <Welcome onSignUp={() => setStep('signUp')} onSignIn={() => setStep('signIn')} />
+    <Welcome
+      onSignUp={() => setStep('signUp')}
+      onSignIn={() => setStep('signIn')}
+      signInAsGuest={props.signInAsGuest}
+    />
   ) : (
-    <EmailForm {...props} mode={step} onMode={setStep} onBack={() => setStep('welcome')} />
+    <EmailForm signIn={props.signIn} signUp={props.signUp} mode={step} onMode={setStep} onBack={() => setStep('welcome')} />
   );
 }
 
 // New people go straight to creating an account, the usual first step; returning ones sign in (#17).
-function Welcome({ onSignUp, onSignIn }: { onSignUp: () => void; onSignIn: () => void }) {
+function Welcome({
+  onSignUp,
+  onSignIn,
+  signInAsGuest,
+}: {
+  onSignUp: () => void;
+  onSignIn: () => void;
+  signInAsGuest: () => Promise<void>;
+}) {
   const insets = useSafeAreaInsets();
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const startAsGuest = async () => {
+    setError(null);
+    setStarting(true);
+    try {
+      await signInAsGuest();
+      // On success the auth gate replaces this screen.
+    } catch (failure) {
+      setError(signInError(failure));
+      setStarting(false);
+    }
+  };
+
   return (
     <View style={[styles.welcome, { paddingBottom: insets.bottom + 44 }]}>
       <View style={styles.art} accessible={false} importantForAccessibility="no-hide-descendants">
         <View style={styles.band} />
-        <View style={[styles.plate, styles.plateMine]}>
+        <Plate style={styles.plateMine} radius={42} ring={colors.me}>
           <MealTypeIcon type={MealType.Cook} size={78} color={mealTypeLook[MealType.Cook].line} strokeWidth={1.7} />
-        </View>
-        <View style={[styles.plate, styles.plateTheirs]}>
+        </Plate>
+        <Plate style={styles.plateTheirs} radius={36} ring={colors.partner}>
           <MealTypeIcon
             type={MealType.Leftovers}
             size={60}
             color={mealTypeLook[MealType.Leftovers].line}
             strokeWidth={1.7}
           />
-        </View>
+        </Plate>
+        <Paws top={290} width={74} height={126} />
       </View>
       <View style={styles.headline}>
         <Text accessibilityRole="header" style={styles.title}>
@@ -65,26 +96,52 @@ function Welcome({ onSignUp, onSignIn }: { onSignUp: () => void; onSignIn: () =>
         <Text style={styles.subtitle}>{t('welcomeLine')}</Text>
       </View>
       <View style={styles.entries}>
-        <Button label={t('signUpButton')} onPress={onSignUp} />
-        <Button label={t('haveAccount')} variant="text" onPress={onSignIn} />
+        {error && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            {error}
+          </Text>
+        )}
+        <Button label={t('signUpButton')} onPress={onSignUp} disabled={starting} />
+        <Button label={t('startAsGuest')} variant="outline" onPress={startAsGuest} busy={starting} />
+        <Button label={t('haveAccount')} variant="text" onPress={onSignIn} disabled={starting} />
       </View>
     </View>
   );
 }
 
-type EmailFormProps = SignInScreenProps & {
-  mode: 'signIn' | 'signUp';
-  onMode: (mode: 'signIn' | 'signUp') => void;
-  onBack: () => void;
-};
+// The design's plate: a coloured ring inside the edge, and a thin line around the middle.
+function Plate(props: { style: object; radius: number; ring: string; children: ReactNode }) {
+  return (
+    <View style={[styles.plate, props.style, { borderRadius: props.radius }]}>
+      <View style={[styles.plateRing, { borderColor: props.ring, borderRadius: props.radius - 6 }]}>
+        <View style={[styles.plateLine, { borderRadius: props.radius - 20 }]}>{props.children}</View>
+      </View>
+    </View>
+  );
+}
 
-function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
+type ErrorNotice = { title: string; line: string };
+
+const signInError = (error: unknown) => authText(authErrorMessage(error));
+
+type EmailFormProps = {
+  signUp: SignInScreenProps['signUp'];
+  onBack: () => void;
+  line?: string; // under the title
+  noticeFor?: (error: unknown) => ErrorNotice | null; // an error that needs more than a line
+} & (
+  | { mode: 'signIn' | 'signUp'; signIn: SignInScreenProps['signIn']; onMode: (mode: 'signIn' | 'signUp') => void }
+  // Only creating an account, with no way over to signing in (CreateAccountScreen).
+  | { mode: 'signUp'; signIn?: undefined; onMode?: undefined }
+);
+
+export function EmailForm({ signIn, signUp, mode, onMode, onBack, line, noticeFor }: EmailFormProps) {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | ErrorNotice | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const isSignUp = mode === 'signUp';
 
@@ -102,7 +159,7 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
     if (submitting) return;
     setFormError(null);
     let send: () => Promise<void>;
-    if (isSignUp) {
+    if (isSignUp || !signIn) {
       const result = validateSignUp({ name, email, password });
       if (!result.ok) return setFieldErrors(result.errors);
       const { value } = result;
@@ -119,13 +176,13 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
       await send();
       // On success the auth gate replaces this screen.
     } catch (error) {
-      setFormError(authText(authErrorMessage(error)));
+      setFormError(noticeFor?.(error) ?? signInError(error));
       setSubmitting(false);
     }
   };
 
   const switchMode = () => {
-    onMode(isSignUp ? 'signIn' : 'signUp');
+    onMode?.(isSignUp ? 'signIn' : 'signUp');
     setFieldErrors({});
     setFormError(null);
   };
@@ -140,6 +197,7 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
         <Text accessibilityRole="header" style={styles.formTitle}>
           {isSignUp ? t('signUpTitle') : t('signInTitle')}
         </Text>
+        {line && <Text style={styles.hint}>{line}</Text>}
         {isSignUp && (
           <Field
             label={t('name')}
@@ -173,18 +231,21 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
           autoComplete={isSignUp ? 'new-password' : 'current-password'}
           onSubmitEditing={submit}
         />
-        {formError && (
+        {formError && typeof formError === 'object' && <Notice alert title={formError.title} line={formError.line} />}
+        {typeof formError === 'string' && (
           <Text accessibilityRole="alert" style={styles.error}>
             {formError}
           </Text>
         )}
         <Button label={isSignUp ? t('signUpButton') : t('signInButton')} onPress={submit} busy={submitting} />
-        <Button
-          label={isSignUp ? t('toSignIn') : t('toSignUp')}
-          variant="text"
-          onPress={switchMode}
-          disabled={submitting}
-        />
+        {onMode && (
+          <Button
+            label={isSignUp ? t('toSignIn') : t('toSignUp')}
+            variant="text"
+            onPress={switchMode}
+            disabled={submitting}
+          />
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -239,24 +300,18 @@ const styles = StyleSheet.create({
   },
   plate: {
     position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
+    padding: 5,
+    borderWidth: 1,
     backgroundColor: colors.card,
     borderColor: colors.line,
     ...plateShadow,
   },
-  plateMine: { left: 28, top: 92, width: 246, height: 156, borderRadius: 42, borderWidth: 9, borderColor: colors.me },
-  plateTheirs: {
-    right: 58,
-    top: 290,
-    width: 206,
-    height: 128,
-    borderRadius: 36,
-    borderWidth: 9,
-    borderColor: colors.partner,
-  },
+  plateRing: { flex: 1, padding: 11, borderWidth: 3 },
+  plateLine: { flex: 1, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.line },
+  plateMine: { left: 28, top: 92, width: 246, height: 156 },
+  plateTheirs: { right: 58, top: 290, width: 206, height: 128 },
   headline: { gap: 10 },
-  entries: { gap: 4 },
+  entries: { gap: 12 },
   hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   title: { fontFamily: fonts.displayBold, fontSize: 42, lineHeight: 46, color: colors.ink },
   subtitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: colors.inkSoft },
@@ -269,9 +324,9 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 52,
     borderWidth: 1.5,
-    borderColor: colors.line,
-    borderRadius: 16,
-    paddingHorizontal: 16,
+    borderColor: colors.outline,
+    borderRadius: 26,
+    paddingHorizontal: 18,
     fontFamily: fonts.body,
     fontSize: 17,
     color: colors.ink,

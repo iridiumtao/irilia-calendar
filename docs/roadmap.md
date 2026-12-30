@@ -61,11 +61,11 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒（`npm run test:rules`，餐點與購物行程）
 - [ ] 外觀設定（見 [ADR-0005](adr/0005-appearance-settings.md)）
   - [x] Schema 調整：`MealColor` 維持 5 個，`color1` 是白色；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`
-  - [x] 主題顏色（背景、自己、其他成員）存在手機上，依 uid 分開（`src/data/themeColors.ts`）
-  - [ ] 所有個人設定（主題顏色、「沒取名字的計畫顯示類型名稱」）改存 `users/{uid}/settings/personal`，登入後自動還原（見 [ADR-0005](adr/0005-appearance-settings.md)）：資料層、設定頁改用監聽，Security Rules 只允許本人讀寫，並加上 Emulator 測試
+  - [x] 主題顏色（背景、自己、其他成員）；沒選過的用預設值（`src/data/themeColors.ts`）
+  - [x] 所有個人設定（主題顏色、「沒取名字的計畫顯示類型名稱」）改存 `users/{uid}/settings/personal`，登入後自動還原（見 [ADR-0005](adr/0005-appearance-settings.md)）：資料層、設定頁改用監聽，Security Rules 只允許本人讀寫，並加上 Emulator 測試（`src/data/personalSettings.ts`、`test/personalSettings.test.ts`；2026-12-30 在 iOS 模擬器接 Emulator 實跑「改設定 → 登出 → 登入還原」通過）
   - [x] 共用外觀：餐點類型的圖示與顏色、清單底色寫入 `settings/look`；選了已被使用的圖示時兩個類型互換（`src/data/look.ts`）
   - [x] 恢復原本樣子
-    - [x] 資料層：`resetLook` 與 `themeColorsFile(...).clear()`
+    - [x] 資料層：`resetLook` 與 `replaceThemeColors`
     - [x] 按鈕與 Undo（UI）
   - [ ] 設定頁（UI）
   - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）
@@ -90,6 +90,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
     - [x] Security Rules 與資料層：`inviteCodes`、`findInviteByCode`，用過、取消或重新邀請後失效（`test/inviteCodes.test.ts`）
     - [x] 畫面：成員頁顯示與輸入邀請碼、受邀畫面「改用邀請碼」、分享訊息附上邀請碼
     - [x] 已在 iOS 模擬器（Firebase Emulator）實際加入一次：沒驗證、email 也不相符的帳號貼上全形邀請碼，換到對方的行事曆
+    - [x] 訪客用邀請碼加入，之後建立帳號：仍在同一本行事曆，邀請者看到註冊的名字（iOS 模擬器）
     - [ ] 發布前先部署 `firestore.rules`
 - [x] Owner / Editor / Viewer 權限
   - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 [ADR-0004](adr/0004-meal-plan-data-model-and-sharing.md) 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
@@ -111,11 +112,12 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 ## Phase 3 — Product Features
 - [ ] Apple 與 Google 登入（隱藏 email 的人用邀請碼接受邀請，見 [ADR-0010](adr/0010-invite-codes.md)）
-- [ ] 訪客登入（Firebase 匿名登入，不必先註冊就能用自己的行事曆）
-  - [ ] 之後可以綁定 email、Apple 或 Google 變成正式帳號，原本的行事曆照舊（`linkWithCredential`）
-  - [ ] 要綁定的帳號已經存在時的處理（Firebase 回傳 `credential-already-in-use`）
-  - [ ] 訪客沒有 email，不能邀請別人，想邀請時引導先綁定帳號；可以用邀請碼加入別人的行事曆（[ADR-0010](adr/0010-invite-codes.md)）
-  - [ ] 訪客沒綁定就登出或換手機，會回不去原本的行事曆；登出前要提醒
+- [x] 訪客登入（Firebase 匿名登入，不必先註冊就能用自己的行事曆，見 [ADR-0011](adr/0011-guest-accounts.md)）
+  - [x] 之後可以綁定 email 變成正式帳號，原本的行事曆照舊（`linkWithCredential`）
+  - [ ] 綁定 Apple 或 Google（等 Apple 與 Google 登入完成）
+  - [x] 要綁定的 email 已經有帳號時，請使用者換 email，或登出後改用那個帳號
+  - [x] 訪客沒有 email，不能邀請別人，想邀請時引導先綁定帳號；可以用邀請碼加入別人的行事曆（[ADR-0010](adr/0010-invite-codes.md)）
+  - [x] 訪客沒綁定就登出或換手機，會回不去原本的行事曆；登出前要提醒
 - [ ] [服務條款](legal/terms-of-service.md)與[隱私權政策](legal/privacy-policy.md)定稿，並在註冊與設定頁放連結。匯出資料、刪除行事曆但保留帳號不做在 App 裡，政策寫明請來信處理
 - [ ] 在 App 內刪除帳號（上架必要條件）
   - 兩個平台都要求
@@ -147,7 +149,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] 上架前的共同準備
   - [ ] Phase 3 的「在 App 內刪除帳號」與條款、政策都已完成
   - [ ] 隱私權政策、服務條款、刪除帳號說明與客服聯絡方式都有公開網址，不用登入就能看
-  - [ ] 正式的 Firebase 專案部署 `firestore.rules`，並確認驗證信能正常寄達
+  - [ ] 正式的 Firebase 專案啟用 Anonymous 登入、部署 `firestore.rules`，並確認驗證信能正常寄達
   - [ ] 決定版本號規則；正式簽署的 Release 版在實機上走過主要流程，確認沒有開發用的權限與設定
   - [ ] 商店名稱、說明、關鍵字、分類與螢幕截圖（繁體中文、英文）
   - [ ] 給審查人員的測試帳號：email 已驗證，行事曆裡有內容，並附上共用功能的操作說明

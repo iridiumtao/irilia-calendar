@@ -4,7 +4,7 @@ import type { CalendarsSnapshot, MyCalendarDeps } from './myCalendar';
 import { DEFAULT_MEMBER_NAME } from './myCalendar';
 import { useMyCalendar } from './useMyCalendar';
 
-type User = { uid: string; displayName: string | null };
+type User = { uid: string; displayName: string | null; email?: string | null };
 
 function fakeDeps() {
   const listeners: Record<string, (s: CalendarsSnapshot) => void> = {};
@@ -54,6 +54,18 @@ describe('useMyCalendar', () => {
 
     await act(async () => listeners.a(ready('a')));
     expect(result.current).toEqual({ status: 'loading' });
+  });
+
+  test('a guest who creates an account gets invites to their new email, without restarting', async () => {
+    const { deps, listeners } = fakeDeps();
+    const { rerender } = await renderHook((user: User) => useMyCalendar(deps, user), {
+      initialProps: { uid: 'a', displayName: null, email: null } as User,
+    });
+    await rerender({ uid: 'a', displayName: 'Mia', email: 'mia@b.co' });
+    expect(deps.listen).toHaveBeenCalledTimes(1);
+
+    await act(async () => listeners.a(none));
+    expect(deps.findInvites).toHaveBeenCalledWith('mia@b.co');
   });
 
   test('a name change for the same account does not restart, and creating uses the latest name', async () => {

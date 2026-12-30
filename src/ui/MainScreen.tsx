@@ -21,6 +21,7 @@ import {
   mealId,
   planMeal,
   removeItem,
+  renameMe,
   setItemDone,
   startTrip,
   stopSharing,
@@ -36,6 +37,7 @@ import { formatInviteCode, inviteCodeFrom } from '../model/inviteCode';
 import { Role, type InviteEntry, type MealType } from '../model/mealPlan';
 import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
+import { useMyNameInCalendar } from '../calendar/useMyNameInCalendar';
 import { firestore } from '../firebase';
 import { CalendarScreen } from './calendar/CalendarScreen';
 import { Tap } from './components/Tap';
@@ -47,7 +49,7 @@ import { TripListScreen } from './todos/TripListScreen';
 import { useDayData } from './calendar/useDayData';
 import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
-import { buildPeople, ShowTypeNames, typeName, type Person } from './people';
+import { buildPeople, nameForOthers, ShowTypeNames, typeName, type Person } from './people';
 import { applyBackground, applyLook, colors, fonts } from './theme';
 import { DEFAULT_BACKGROUND } from '../model/appearanceDefaults';
 import { typeIcon } from './icons';
@@ -82,13 +84,16 @@ type MainScreenProps = {
   user: AuthUser;
   calendarId: string;
   onSignOut: () => void;
+  onCreateAccount: () => void; // offered to a guest only
 };
 
-export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
+export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: MainScreenProps) {
   const insets = useSafeAreaInsets();
   const ctx = useMemo<CalendarContext>(() => ({ db: firestore, calendarId, uid: user.uid }), [calendarId, user.uid]);
   const calendar = useCalendar(listenCalendar, calendarId, user.uid);
   const info = calendar.status === 'ready' ? calendar.calendar : null;
+  const rename = useCallback((name: string) => renameMe(ctx, name), [ctx]);
+  useMyNameInCalendar(info?.members.find((m) => m.uid === user.uid)?.name, user.displayName, rename);
   const look = useLook(ctx, info?.members ?? NO_MEMBERS);
   const { memberColor } = look;
   applyLook(look.look);
@@ -96,7 +101,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     typeIcon[type] = look.look.types[type].icon;
     typeName[type] = look.look.types[type].name;
   }
-  // Before drawing, so every screen uses this phone's background and the colours drawn from it.
+  // Before drawing, so every screen uses your background and the colours drawn from it.
   applyBackground(look.background);
   // Signed out, the welcome and sign-in screens use the design's own colours again.
   useEffect(() => () => applyBackground(DEFAULT_BACKGROUND), []);
@@ -145,6 +150,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const [membersOpen, setMembersOpen] = useState(false);
   const openMembers = useCallback(() => setMembersOpen(true), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Stable, so settings keeps its place below a dialog opened over it when Android's back is pressed.
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
   const [licensesOpen, setLicensesOpen] = useState(false);
   // What “Back to the original look” replaced, for Undo.
   const beforeReset = useRef<{ ctx: CalendarContext; shared: Look | null; saved: ThemeColors } | null>(null);
@@ -158,7 +165,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     calendarId,
     myRole: people.myRole,
     memberCount: info?.members.length ?? 0,
-    myName: people.me.name,
+    myName: nameForOthers(user, people),
   });
   const [laterIds, setLaterIds] = useState<string[]>([]);
   // The invite the dialog is about, kept while switching: the write shows locally first, so the invite
@@ -247,7 +254,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   };
 
   return (
-    // Every plan title below reads whether unnamed plans show their type (Settings, this phone only).
+    // Every plan title below reads whether unnamed plans show their type (Settings, only for you).
     <ShowTypeNames.Provider value={look.showTypeNames}>
       <View
         style={[
@@ -364,6 +371,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             pendingInvite={pendingInvite}
             onBack={closeMembers}
             onOpenSettings={() => setSettingsOpen(true)}
+            onCreateAccount={user.isGuest ? onCreateAccount : undefined}
             onInvite={(email) => {
               const ownerEmail = user.email;
               if (!ownerEmail) return;
@@ -400,29 +408,30 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             people={people}
             look={look.look}
             background={look.background}
-            onBackground={look.setBackground}
-            onMemberColor={look.setMemberColor}
+            onBackground={(color) => look.setBackground(color).catch(notSaved)}
+            onMemberColor={(uid, color) => look.setMemberColor(uid, color).catch(notSaved)}
             onTypeColor={(type, color) => setTypeColor(ctx, type, color).catch(notSaved)}
             onTypeIcon={(type, icon) => setTypeIcon(ctx, look.look, type, icon).catch(notSaved)}
             onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
             onListColor={(c, hex) => setListColor(ctx, c, hex).catch(notSaved)}
             showTypeNames={look.showTypeNames}
-            onShowTypeNames={look.setShowTypeNames}
+            onShowTypeNames={(on) => look.setShowTypeNames(on).catch(notSaved)}
             onReset={() => {
               beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved };
               if (canEditLook) resetLook(ctx).catch(notSaved);
-              look.clearPhoneColors();
+              look.clearThemeColors().catch(notSaved);
             }}
             onUndoReset={() => {
               const before = beforeReset.current;
               if (!before || before.ctx !== ctx) return;
               beforeReset.current = null;
-              look.restorePhoneColors(before.saved);
+              look.restoreThemeColors(before.saved).catch(notSaved);
               if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
             }}
             onOpenLicenses={() => setLicensesOpen(true)}
             onSignOut={onSignOut}
-            onBack={() => setSettingsOpen(false)}
+            onCreateAccount={user.isGuest ? onCreateAccount : undefined}
+            onBack={closeSettings}
           />
         )}
         {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}

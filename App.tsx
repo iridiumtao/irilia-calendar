@@ -1,13 +1,15 @@
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
   checkUnsyncedChanges,
+  createAccountForGuest,
   refreshEmailVerified,
   resendVerification,
+  signInAsGuest,
   signInWithEmail,
   signOutOfAccount,
   signUpWithEmail,
@@ -21,6 +23,8 @@ import { findInviteByCode } from './src/data/invites';
 import { firebaseReady, firestore } from './src/firebase';
 import { MainScreen } from './src/ui/MainScreen';
 import { CalendarErrorScreen, CalendarLoadingScreen, InviteScreen } from './src/ui/screens/CalendarGateScreens';
+import { CreateAccountScreen } from './src/ui/screens/CreateAccountScreen';
+import { GuestSignOutDialog } from './src/ui/screens/GuestSignOutDialog';
 import { SignInScreen } from './src/ui/screens/SignInScreen';
 import { colors, fontFiles } from './src/ui/theme';
 import { useSignOut } from './src/ui/useSignOut';
@@ -58,7 +62,7 @@ function Gates() {
       ) : auth.status === 'loading' ? (
         <View style={styles.blank} />
       ) : auth.status === 'signedOut' ? (
-        <SignInScreen signIn={signInWithEmail} signUp={signUpWithEmail} />
+        <SignInScreen signIn={signInWithEmail} signUp={signUpWithEmail} signInAsGuest={signInAsGuest} />
       ) : (
         // Keyed by uid so nothing from one account's screens survives into the next.
         <SignedIn key={auth.user.uid} user={auth.user} />
@@ -67,9 +71,43 @@ function Gates() {
   );
 }
 
+// A guest can open "create an account" from any of these screens, as every one offers signing out.
 function SignedIn({ user }: { user: AuthUser }) {
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const openCreateAccount = useCallback(() => setCreatingAccount(true), []);
+  const closeCreateAccount = useCallback(() => setCreatingAccount(false), []);
+  const { signOut, busy, askingGuest, stay, signOutAnyway } = useSignOut(signOutDeps, user.isGuest);
+  const covered = creatingAccount || askingGuest;
+  return (
+    <View style={styles.fill}>
+      <View
+        style={styles.fill}
+        importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
+        accessibilityElementsHidden={covered}
+      >
+        <CalendarGate user={user} signOut={signOut} busy={busy} onCreateAccount={openCreateAccount} />
+      </View>
+      {askingGuest && (
+        <GuestSignOutDialog
+          onCreateAccount={() => {
+            stay();
+            openCreateAccount();
+          }}
+          onStay={stay}
+          onSignOut={signOutAnyway}
+        />
+      )}
+      {creatingAccount && (
+        <CreateAccountScreen createAccount={createAccountForGuest} onClose={closeCreateAccount} />
+      )}
+    </View>
+  );
+}
+
+type CalendarGateProps = { user: AuthUser; signOut: () => void; busy: boolean; onCreateAccount: () => void };
+
+function CalendarGate({ user, signOut, busy, onCreateAccount }: CalendarGateProps) {
   const calendar = useMyCalendar(calendarDeps, user);
-  const { signOut, busy } = useSignOut(signOutDeps);
 
   if (calendar.status === 'loading') return <CalendarLoadingScreen onSignOut={signOut} signingOut={busy} />;
   if (calendar.status === 'error') {
@@ -98,9 +136,18 @@ function SignedIn({ user }: { user: AuthUser }) {
   }
 
   // Keyed by calendar, so nothing open in one calendar stays open after switching to another.
-  return <MainScreen key={calendar.calendarId} user={user} calendarId={calendar.calendarId} onSignOut={signOut} />;
+  return (
+    <MainScreen
+      key={calendar.calendarId}
+      user={user}
+      calendarId={calendar.calendarId}
+      onSignOut={signOut}
+      onCreateAccount={onCreateAccount}
+    />
+  );
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   blank: { flex: 1, backgroundColor: colors.page },
 });

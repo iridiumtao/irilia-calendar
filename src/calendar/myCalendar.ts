@@ -126,14 +126,15 @@ const sameState = (a: CalendarState | null, b: CalendarState) =>
 // - When the server stops listing the calendar last open (kept on the phone across restarts),
 //   deps.gone is told once. Left on this phone: this starts over as on a first sign-in. Removed: it
 //   stays on that calendar in the 'removed' state, online or offline, until the user moves on.
-// - The name is read when creating, so a name update does not restart anything.
+// - The name and email are read when used, so an update does not restart anything: a guest who creates
+//   an account keeps their uid but gains an email that may have invites (ADR-0011).
 export function watchMyCalendar(
   deps: MyCalendarDeps,
   user: { uid: string; email: string | null },
   nameOf: () => string,
   onState: (state: CalendarState) => void,
 ): () => void {
-  const { uid, email } = user;
+  const { uid } = user;
   let active = true;
   let unsubscribe: (() => void) | null = null;
   let created = false; // tried in this session; only retry() tries again
@@ -248,7 +249,7 @@ export function watchMyCalendar(
   async function refreshInvites() {
     const current = invited;
     try {
-      const invites = await deps.findInvites(email ?? '');
+      const invites = await deps.findInvites(user.email ?? '');
       // Skip if the user chose meanwhile, or the calendar opened.
       if (!active || choosing || invited !== current || invited === null) return;
       showInvites(invites);
@@ -265,6 +266,7 @@ export function watchMyCalendar(
 
   async function checkInvitesThenCreate() {
     checkedInvites = true;
+    const { email } = user;
     if (!email) {
       create();
       return;

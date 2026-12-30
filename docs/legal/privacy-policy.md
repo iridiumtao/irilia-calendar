@@ -20,7 +20,7 @@
 
 | 資料 | 內容 | 目的 |
 |---|---|---|
-| 帳號資料 | 您註冊時輸入的名字、電子郵件與密碼；系統產生的使用者識別碼；電子郵件是否已驗證；帳號建立與上次登入的時間 | 建立帳號、登入、寄送驗證信、讓其他成員認得您 |
+| 帳號資料 | 您註冊時輸入的名字、電子郵件與密碼；系統產生的使用者識別碼；電子郵件是否已驗證；帳號建立與上次登入的時間。不註冊直接使用時，只有系統產生的識別碼與時間，沒有名字、電子郵件與密碼 | 建立帳號、登入、寄送驗證信、讓其他成員認得您 |
 | 行事曆內容 | 安排的日期、類型、名稱、底色與待辦項目；清單的名稱、日期與項目；項目是否完成、何時新增；行事曆共用的圖示、顏色與類型名稱 | 提供行事曆與清單，並在您的裝置和其他成員之間同步 |
 | 成員資料 | 行事曆有哪些成員、每位成員的名字、權限與加入時間 | 顯示成員並控管誰能查看或修改 |
 | 修改紀錄 | 每份安排或清單，以及共用外觀，最後由哪個帳號在何時修改；安排或清單由誰在何時刪除 | 同步資料、處理同時修改與刪除 |
@@ -35,7 +35,7 @@
 
 **行事曆裡的他人資料。** 有編輯權限的成員可以替其他成員安排，也可以自由輸入文字。請不要輸入病歷、健康檢查、財務帳號、密碼等敏感資料，也不要未經同意輸入他人的個人資料。
 
-**不提供資料的影響。** 您可以自由決定是否提供資料。沒有名字、電子郵件與密碼就無法建立帳號；沒有驗證電子郵件，就不能邀請別人，接受邀請時則需要邀請碼；行事曆內容則由您決定要寫什麼。
+**不提供資料的影響。** 您可以自由決定是否提供資料。沒有名字、電子郵件與密碼就無法建立帳號，但可以不註冊直接使用自己的行事曆；沒有驗證電子郵件，就不能邀請別人，接受邀請時則需要邀請碼；行事曆內容則由您決定要寫什麼。
 
 **我們沒有做的事。** 本 App 沒有廣告，也沒有使用分析、當機回報或推播通知的服務。本 App 不會要求取得您的位置、聯絡人、相片、相機或麥克風。我們不販售您的個人資料，也不為了跨網站或跨 App 的廣告而分享。
 
@@ -103,7 +103,7 @@
 | 停止共用或離開行事曆 | 該成員的安排與清單仍留在行事曆裡 |
 | 接受邀請並換到別人的行事曆 | 您自己那本會關閉、不再顯示，但資料仍保存。之後您離開對方的行事曆，又沒有改加入別人的行事曆時，它會重新開啟 |
 | 取消邀請 | 邀請標示為已取消，但其中的電子郵件仍留在資料庫 |
-| 登出或移除本 App | 帳號與資料庫裡的資料不會刪除 |
+| 登出或移除本 App | 帳號與資料庫裡的資料不會刪除。如果您沒有註冊，登出後無法再開啟原本的行事曆，但資料仍留在資料庫。因為沒有名字與電子郵件，我們可能無法辨認哪些資料是您的；想刪除時，請在登出前先建立帳號 |
 
 依 Google 說明，Firebase Authentication 記錄的 IP 位址會保存數週；其他登入資料在我們刪除帳號後，會於 180 天內從 Google 的運作系統與備份系統移除。
 
@@ -192,7 +192,7 @@ The App is operated by [OPERATOR_NAME] ("we", "us"). We decide how the personal 
 
 | Data | What it includes | Purpose |
 |---|---|---|
-| Account data | The name, email address and password you enter at sign-up; a user ID the system generates; whether your email is verified; when the account was created and last signed in | To create your account, sign you in, send the verification email, and let other members recognize you |
+| Account data | The name, email address and password you enter at sign-up; a user ID the system generates; whether your email is verified; when the account was created and last signed in. If you use the App without signing up, only a system-generated ID and those times, with no name, email address or password | To create your account, sign you in, send the verification email, and let other members recognize you |
 | Calendar content | The date, type, name, background color and to-do items of plans; the name, date and items of lists; whether an item is done and when it was added; the calendar's shared icons, colors and type names | To provide the calendar and lists, and sync them between your devices and other members |
 | Member data | Who belongs to a calendar, and each member's name, role and joining time | To show members and control who can view or change content |
 | Change records | Which account last changed each plan or list, or the shared look, and when; who deleted a plan or list, and when | To sync data and handle simultaneous changes and deletions |
@@ -207,7 +207,7 @@ Passwords are handled by Google's Firebase Authentication. We do not store passw
 
 **Other people's data in a calendar.** Members who can edit may plan for other members and may enter any text. Please do not enter sensitive data such as medical records, health check results, financial account numbers or passwords, and do not enter other people's personal data without their consent.
 
-**If you do not provide data.** You are free to decide whether to provide data. Without a name, email address and password, you cannot create an account. Without a verified email address, you cannot invite others, and you need an invite code to accept an invite. What you write in the calendar is up to you.
+**If you do not provide data.** You are free to decide whether to provide data. Without a name, email address and password, you cannot create an account, but you can use your own calendar without signing up. Without a verified email address, you cannot invite others, and you need an invite code to accept an invite. What you write in the calendar is up to you.
 
 **What we do not do.** The App has no ads and uses no analytics, crash reporting or push notification service. The App does not ask for access to your location, contacts, photos, camera or microphone. We do not sell your personal data or share it for advertising across websites or apps.
 
@@ -275,7 +275,7 @@ The App currently has no time limit after which data is deleted automatically. U
 | Stop sharing or leave a calendar | That member's plans and lists stay in the calendar |
 | Accept an invite and switch to someone else's calendar | Your own calendar is closed and no longer shown, but its data is kept. It opens again if you later leave the other person's calendar and do not join someone else's instead |
 | Cancel an invite | The invite is marked as cancelled, but the email addresses in it stay in the database |
-| Sign out or remove the App | Your account and the data in the database are not deleted |
+| Sign out or remove the App | Your account and the data in the database are not deleted. If you never signed up, you cannot open that calendar again after signing out, but its data stays in the database. Without a name or email address we may be unable to tell which data is yours, so if you want it deleted, create an account before you sign out |
 
 According to Google, IP addresses logged by Firebase Authentication are kept for a few weeks. Other sign-in data is removed from Google's live and backup systems within 180 days after we delete the account.
 

@@ -124,7 +124,7 @@ describe('calendar Security Rules', () => {
     await createMyCalendar(phone(ME), ME, 'Alex');
     const db = raw(phone(ME));
     await assertFails(createMyCalendar(phone(ME), ME, 'Someone else'));
-    await assertFails(updateDoc(doc(db, 'calendars', ME), { 'members.me.name': 'New' }));
+    await assertFails(updateDoc(doc(db, 'calendars', ME), { 'members.me.role': 'editor' }));
     await assertFails(deleteDoc(doc(db, 'calendars', ME)));
     expect((await adminRead(`calendars/${ME}`))?.members).toMatchObject({ [ME]: { name: 'Alex' } });
   });

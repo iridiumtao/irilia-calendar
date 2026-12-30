@@ -66,7 +66,7 @@ type Note = 'verify' | 'joinFailed' | null;
 export function InviteScreen(props: InviteScreenProps) {
   const { emailVerified, onSignOut, signingOut } = props;
   const [usingCode, setUsingCode] = useState(false);
-  // Found by its code: the only invite shown while it can be joined.
+  // Found by its code: the only invite shown, until the user joins or goes back.
   const [byCode, setByCode] = useState<InviteEntry | null>(null);
   const invites = byCode ? [byCode] : props.invites;
   const [joining, setJoining] = useState<string | null>(null);
@@ -85,7 +85,9 @@ export function InviteScreen(props: InviteScreenProps) {
       if (error instanceof ChoiceInProgressError) return;
       setJoining(null);
       setByCode(null); // its code may be used or cancelled by now, so offer the other ways again
-      setNote(error instanceof EmailNotVerifiedError ? 'verify' : 'joinFailed');
+      const unverified = error instanceof EmailNotVerifiedError;
+      if (unverified) setUsingCode(false); // the verify notice takes the code form's place
+      setNote(unverified ? 'verify' : 'joinFailed');
     });
   };
 
@@ -107,7 +109,7 @@ export function InviteScreen(props: InviteScreenProps) {
           <Button label={t('useCodeInstead')} variant="text" onPress={() => setUsingCode(true)} disabled={choosing} />
         </VerifyNotice>
       )}
-      {(note === 'verify' || note === 'joinFailed') && usingCode && (
+      {usingCode && !byCode && !choosing && (
         <View style={[styles.codeBox, { backgroundColor: colors.selected }]}>
           <Text style={styles.codeTitle}>{t('useCode')}</Text>
           <Text style={styles.codeLine}>{t('useCodeLine')}</Text>
@@ -118,14 +120,16 @@ export function InviteScreen(props: InviteScreenProps) {
               setNote(null);
             }}
           />
-          <Button
-            label={t('verifyInstead')}
-            variant="text"
-            onPress={() => {
-              setUsingCode(false);
-              setNote(emailVerified ? null : 'verify');
-            }}
-          />
+          {!emailVerified && (
+            <Button
+              label={t('verifyInstead')}
+              variant="text"
+              onPress={() => {
+                setUsingCode(false);
+                setNote('verify');
+              }}
+            />
+          )}
         </View>
       )}
 
@@ -149,6 +153,10 @@ export function InviteScreen(props: InviteScreenProps) {
         </Text>
       )}
 
+      {/* Back to the code form, with the invites to this email below it. */}
+      {byCode && (
+        <Button label={t('otherInvites')} variant="text" onPress={() => setByCode(null)} disabled={choosing} />
+      )}
       <Button label={t('startOwnCalendar')} variant="text" onPress={props.onStartOwnCalendar} disabled={choosing} />
     </Frame>
   );

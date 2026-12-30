@@ -34,7 +34,8 @@ import {
   listenPendingInvite,
   type PendingInvite,
 } from '../src/data/invites';
-import { leaveCalendar } from '../src/data/memberChanges';
+import { DEFAULT_MEMBER_NAME } from '../src/calendar/myCalendar';
+import { leaveCalendar, renameMe } from '../src/data/memberChanges';
 import { switchToInvitedCalendar } from '../src/data/switchCalendar';
 import { Role } from '../src/model/mealPlan';
 
@@ -104,6 +105,17 @@ const find = async (db: Firestore, code = CODE) => {
 };
 
 describe('joining with a code', () => {
+  test('a guest joins with the placeholder name, and the owner sees their name once they sign up', async () => {
+    await invite();
+    const guest = signIn('guest', null);
+    await acceptInvite(guest, { uid: 'guest', name: DEFAULT_MEMBER_NAME }, await find(guest));
+    // Linking an email keeps the uid (ADR-0011).
+    const signedUp = signIn('guest', 'gia@example.com', false);
+    await renameMe({ db: signedUp, calendarId: CAL, uid: 'guest' }, 'Gia');
+    const seen = (await getDoc(doc(ownerDb(), 'calendars', CAL))).data();
+    expect(seen).toMatchObject({ memberUids: [OWNER, 'guest'], members: { guest: { name: 'Gia', role: 'editor' } } });
+  });
+
   test('works for someone signed in with another, unverified email, and uses up the invite', async () => {
     await invite();
     const db = ann();

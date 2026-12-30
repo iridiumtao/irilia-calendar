@@ -1,9 +1,12 @@
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   getIdToken,
+  linkWithCredential,
   onAuthStateChanged,
   reload,
   sendEmailVerification,
+  signInAnonymously,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
@@ -14,8 +17,9 @@ import { clearPersistence, terminate, waitForPendingWrites } from '@react-native
 import { clearRemovedCalendars } from '../data/removedCalendars';
 import { clearSyncTimes } from '../data/syncTime';
 import { connectFirestoreToEmulator, firebaseAuth, firestore } from '../firebase';
+import { linkGuestWith } from './linkGuest';
 import { clearCacheOnSignOut, hasUnsyncedChanges } from './signOut';
-import { signUpWith } from './signUp';
+import { signUpWith, type SignUpDeps } from './signUp';
 import { createSignUpName } from './signUpName';
 import type { AuthUser, SubscribeToAuth } from './useAuthUser';
 import { createVerificationEmail, type ResendResult } from './verificationEmail';
@@ -46,7 +50,14 @@ let latestAuthUid: string | null = null;
 
 function toAuthUser(user: User | null): AuthUser | null {
   const displayName = signUpName.displayNameOf(user);
-  return user ? { uid: user.uid, email: user.email, displayName, emailVerified: user.emailVerified } : null;
+  if (!user) return null;
+  return {
+    uid: user.uid,
+    email: user.email,
+    displayName,
+    emailVerified: user.emailVerified,
+    isGuest: user.isAnonymous,
+  };
 }
 
 const subscribeToFirebaseAuth: SubscribeToAuth = (listener) => {
@@ -79,22 +90,49 @@ export async function signInWithEmail(email: string, password: string): Promise<
   await signInWithEmailAndPassword(firebaseAuth, email, password);
 }
 
+// Uses the app without an account (ADR-0011). Needs a connection the first time. The Anonymous
+// provider must be turned on in the Firebase console, or this fails with auth/operation-not-allowed.
+export async function signInAsGuest(): Promise<void> {
+  await signInAnonymously(firebaseAuth);
+}
+
+function reemitUser() {
+  const updated = toAuthUser(firebaseAuth.currentUser);
+  profileListeners.forEach((listener) => listener(updated));
+}
+
+// Sign-up and a guest's new account differ only in how the user gets their email and password.
+const signUpDeps = (createUser: SignUpDeps<User>['createUser']): SignUpDeps<User> => ({
+  names: signUpName,
+  createUser,
+  setDisplayName: (user, displayName) => updateProfile(user, { displayName }),
+  sendVerification: async (user) => {
+    await sendEmailVerification(user);
+    verificationEmail.markSent(user.uid);
+  },
+  isLatestUser: (uid) => latestAuthUid === uid,
+  reemitUser,
+});
+
 export function signUpWithEmail(name: string, email: string, password: string): Promise<void> {
+  const createUser = async (e: string, p: string) =>
+    (await createUserWithEmailAndPassword(firebaseAuth, e, p)).user;
+  return signUpWith(signUpDeps(createUser), name, email, password);
+}
+
+// The guest signed in now gets an email and password, and keeps their uid and calendar. Rejects with
+// auth/email-already-in-use when the email has an account; the guest then stays as they were.
+export function createAccountForGuest(name: string, email: string, password: string): Promise<void> {
+  const link = async (e: string, p: string) => {
+    const guest = firebaseAuth.currentUser;
+    if (!guest) throw new Error('Not signed in');
+    return (await linkWithCredential(guest, EmailAuthProvider.credential(e, p))).user;
+  };
+  const refreshToken = async (user: User) => {
+    await getIdToken(user, true);
+  };
   return signUpWith(
-    {
-      names: signUpName,
-      createUser: async (e, p) => (await createUserWithEmailAndPassword(firebaseAuth, e, p)).user,
-      setDisplayName: (user, displayName) => updateProfile(user, { displayName }),
-      sendVerification: async (user) => {
-        await sendEmailVerification(user);
-        verificationEmail.markSent(user.uid);
-      },
-      isLatestUser: (uid) => latestAuthUid === uid,
-      reemitUser: () => {
-        const updated = toAuthUser(firebaseAuth.currentUser);
-        profileListeners.forEach((listener) => listener(updated));
-      },
-    },
+    signUpDeps((e, p) => linkGuestWith({ link, refreshToken, reemitUser }, e, p)),
     name,
     email,
     password,

@@ -30,7 +30,7 @@ export const DEFAULT_LOOK: Look = {
   },
 };
 
-// Theme colors, kept on each phone (src/data/themeColors.ts).
+// Theme colors, each user's own (src/data/personalSettings.ts).
 export const DEFAULT_BACKGROUND: HexColor = '#E8F3F1';
 export const DEFAULT_MY_COLOR: HexColor = '#4B635F';
 // Other members, in the order they joined; the first is the design's partner color.

@@ -6,13 +6,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { Firestore } from '@react-native-firebase/firestore';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { watchMyCalendar, type CalendarState } from '../src/calendar/myCalendar';
-import { firestoreCalendarDeps } from '../src/data/calendars';
+import { createMyCalendar, firestoreCalendarDeps } from '../src/data/calendars';
 import { acceptInvite, findMyInvitesOnServer, inviteByEmail } from '../src/data/invites';
 import { newCode } from './newCode';
 import { planMeal } from '../src/data/meals';
-import { changeMemberRole, leaveCalendar, stopSharing } from '../src/data/memberChanges';
+import { changeMemberRole, leaveCalendar, renameMe, stopSharing } from '../src/data/memberChanges';
 import { MealType, Role } from '../src/model/mealPlan';
 
 const OWNER = 'owner';
@@ -99,6 +99,56 @@ describe('changing a role', () => {
   test('changing the role of someone who is not a member adds nobody', async () => {
     await expect(changeMemberRole(owner(), BEN, Role.Viewer)).rejects.toBeDefined();
     expect((await adminRead(`calendars/${CAL}`))?.members).not.toHaveProperty(BEN);
+  });
+});
+
+describe('changing your own name', () => {
+  const update = (db: Firestore, data: Record<string, unknown>) =>
+    updateDoc(doc(db as unknown as Parameters<typeof doc>[0], 'calendars', CAL), data);
+
+  test('a guest, whose sign-in has no email, creates a calendar, plans in it and names themselves', async () => {
+    const db = env
+      .authenticatedContext('guest', { firebase: { sign_in_provider: 'anonymous' } })
+      .firestore() as unknown as Firestore;
+    const guest = { db, calendarId: 'guest', uid: 'guest' };
+    await createMyCalendar(db, 'guest', '成員');
+    await planMeal(guest, { date: DATE, type: MealType.Cook });
+    await renameMe(guest, 'Mia');
+    expect(await adminRead('calendars/guest')).toMatchObject({
+      memberUids: ['guest'],
+      members: { guest: { role: 'owner', name: 'Mia' } },
+    });
+  });
+
+  test('every role can, and only the name changes', async () => {
+    await annJoins(Role.Viewer);
+    await renameMe(owner(), 'Olive');
+    await renameMe(ann(), 'Anna');
+    expect(await adminRead(`calendars/${CAL}`)).toMatchObject({
+      memberUids: [OWNER, ANN],
+      members: { [OWNER]: { role: 'owner', name: 'Olive' }, [ANN]: { role: 'viewer', name: 'Anna' } },
+    });
+  });
+
+  test('it cannot carry anything else: a role, a join time, another member, or a name that is not text', async () => {
+    await annJoins(Role.Viewer);
+    const mine = `members.${ANN}`;
+    const db = ann().db;
+    await expect(update(db, { [`${mine}.name`]: 'A', [`${mine}.role`]: 'editor' })).rejects.toBeDefined();
+    await expect(update(db, { [`${mine}.name`]: 'A', [`${mine}.joinedAt`]: new Date() })).rejects.toBeDefined();
+    await expect(update(db, { [`${mine}.name`]: 'A', [`${mine}.extra`]: 1 })).rejects.toBeDefined();
+    await expect(update(db, { [`${mine}.name`]: 'A', [`members.${OWNER}.name`]: 'B' })).rejects.toBeDefined();
+    await expect(update(db, { [`members.${OWNER}.name`]: 'B' })).rejects.toBeDefined();
+    await expect(update(db, { [`${mine}.name`]: 'A', ownerUid: ANN })).rejects.toBeDefined();
+    await expect(update(db, { [`${mine}.name`]: 7 })).rejects.toBeDefined();
+  });
+
+  test('someone who is not a member, or no longer is, cannot', async () => {
+    await expect(renameMe({ ...owner(), db: phone(BEN, 'ben@example.com'), uid: BEN }, 'Ben')).rejects.toBeDefined();
+    await annJoins();
+    await stopSharing(owner(), ANN);
+    await expect(renameMe(ann(), 'Ann')).rejects.toBeDefined();
+    expect((await adminRead(`calendars/${CAL}`))?.memberUids).toEqual([OWNER]);
   });
 });
 

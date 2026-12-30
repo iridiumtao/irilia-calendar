@@ -139,6 +139,34 @@ describe('calendar gate screens', () => {
       expect(screen.getByText('Verify your email first')).toBeTruthy();
     });
 
+    it('can go back from an invite found by its code, to the other invites or another code', async () => {
+      const found = { ...invite('leo@example.test'), id: 'leo_x', code: 'K7mQ29xRTb' };
+      const { view } = renderInvites({ emailVerified: false, findInviteByCode: jest.fn(async () => found) });
+      await view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Use an invite code instead' }));
+      await fireEvent.changeText(screen.getByLabelText('Invite code'), 'K7mQ2-9xRTb');
+      await fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
+      await screen.findByText('leo@example.test invited you');
+      await fireEvent.press(screen.getByRole('button', { name: 'Choose another invite' }));
+
+      expect(screen.queryByText('leo@example.test invited you')).toBeNull();
+      expect(screen.getByText('mia@example.test invited you')).toBeTruthy();
+      expect(screen.getByLabelText('Invite code')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Verify my email instead' }));
+      expect(screen.getByText('Verify your email first')).toBeTruthy();
+    });
+
+    it('asks to verify when an email invite is chosen while the code form is open', async () => {
+      const { view } = renderInvites({
+        emailVerified: false,
+        onAccept: jest.fn(async () => Promise.reject(new EmailNotVerifiedError())),
+      });
+      await view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Use an invite code instead' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Join' }));
+      expect(await screen.findByText('Verify your email first')).toBeTruthy();
+    });
+
     it('can go back from the code to verifying the email', async () => {
       const { view } = renderInvites({ emailVerified: false });
       await view;

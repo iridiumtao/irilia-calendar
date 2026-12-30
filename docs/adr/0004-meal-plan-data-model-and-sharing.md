@@ -91,7 +91,7 @@ type Calendar = {
   memberUids: string[];                  // 查詢「我參加的行事曆」與 Security Rules
   members: Record<string, {
     role: Role;
-    name: string;                        // 加入時取自 Auth 的顯示名稱
+    name: string;                        // 加入時取自 Auth 的顯示名稱；成員可以改自己的
     joinedAt: Timestamp;
   }>;
   closedAt?: Timestamp | null;           // Owner 為了加入別人的行事曆而關閉這本；沒有這個欄位等同 null
@@ -192,7 +192,7 @@ Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `upda
 - 每次寫入都必須帶 `updatedBy == request.auth.uid` 與 `updatedAt == request.time`。
 - 客戶端不能真正刪除文件。
 - Owner 不能被移除、不能退出，也不能把 Owner 轉給別人；需要時在 MVP 之後再設計。
-- 成員名稱與 `joinedAt` 只在加入時寫入。成員自己不能改；Owner 理論上也不該改，但規則還擋不住（見下一點）。`joinedAt` 決定成員打開哪本行事曆。
+- 成員名稱與 `joinedAt` 在加入時寫入。成員可以改自己的名稱（訪客註冊後補上名字，見 [ADR-0011](0011-guest-accounts.md)），不能改 `joinedAt`；Owner 理論上也不該改，但規則還擋不住（見下一點）。`joinedAt` 決定成員打開哪本行事曆。
 - 已知缺口（Phase 4 前接受）：Security Rules 無法取出「被改的是哪個成員」，所以 Owner 改角色時，只檢查只改了一位既有成員、不是 Owner 自己，不檢查寫進去的內容。Owner 因此也能寫入無效的角色、改那位成員的名字或 `joinedAt`（影響他有兩本行事曆時打開哪本），甚至把那一項換成不是 map 的值。只有行事曆的 Owner 做得到，所以先接受；要補上可以設成員人數上限，逐一檢查每位成員。客戶端讀成員資料時要能容忍格式不對的項目。
 
 ### 替其他成員安排餐點

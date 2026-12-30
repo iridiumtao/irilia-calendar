@@ -139,6 +139,18 @@ service cloud.firestore {
         diff.changedKeys().size() == 1 && !(old.ownerUid in diff.changedKeys());
     }
 
+    // A member changes their own name and nothing else, whatever their role: a guest's calendar is
+    // created before they have a name (ADR-0011). Not in the instant they joined: when two phones create
+    // the same calendar in the same millisecond, the second write differs only in the name, and must
+    // be refused like any other second create.
+    function renamingSelf(old, d) {
+      let uid = request.auth.uid;
+      return uid in old.memberUids && d.diff(old).affectedKeys().hasOnly(['members']) &&
+        d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        d.members[uid].diff(old.members[uid]).affectedKeys().hasOnly(['name']) &&
+        d.members[uid].name is string && d.members[uid].joinedAt != request.time;
+    }
+
     // The owner closes their calendar to join someone else's, or opens it again, while they are its
     // only member (ADR-0007). Only closedAt changes: from open to now, or from closed
     // back to null. Closing an already closed calendar is refused, so a second phone of the same
@@ -157,6 +169,7 @@ service cloud.firestore {
       allow update: if signedIn() && (joining(cid, resource.data, request.resource.data) ||
         removing(resource.data, request.resource.data) ||
         changingRole(resource.data, request.resource.data) ||
+        renamingSelf(resource.data, request.resource.data) ||
         closingOrReopening(resource.data, request.resource.data));
       allow delete: if false;
 
@@ -180,6 +193,13 @@ service cloud.firestore {
           stamped(request.resource.data) && validLook(request.resource.data);
         allow delete: if false;
       }
+    }
+
+    // Personal settings (ADR-0005): only for the user themselves, whatever their role in a calendar.
+    // Values are not checked; the app falls back to its defaults for ones it cannot use.
+    match /users/{uid}/settings/personal {
+      allow read, create, update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
     }
 
     // invites/{calendarId}_{email}: a fixed id, so the join rule can read the invite directly. The

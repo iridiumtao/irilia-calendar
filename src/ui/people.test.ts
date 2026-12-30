@@ -1,6 +1,7 @@
-import { MealType } from '../model/mealPlan';
+import { MealType, Role } from '../model/mealPlan';
 import { setLanguageForTests } from './i18n';
-import { mealLabel, mealTitle, typeName } from './people';
+import { DEFAULT_MEMBER_NAME } from '../calendar/myCalendar';
+import { buildPeople, mealLabel, mealTitle, nameForOthers, typeName } from './people';
 
 describe('mealTitle', () => {
   beforeEach(() => setLanguageForTests('en'));
@@ -25,5 +26,27 @@ describe('mealTitle', () => {
     expect(mealLabel('', 'Self cook')).toBe('Self cook');
     expect(mealLabel('Self cook', 'Self cook')).toBe('Self cook');
     expect(mealLabel('Curry', 'Self cook')).toBe('Curry, Self cook');
+  });
+});
+
+describe('buildPeople', () => {
+  it('calls a guest “You”, not the placeholder name stored in their calendar', () => {
+    setLanguageForTests('en');
+    const guest = { uid: 'g', email: null, displayName: null, emailVerified: false, isGuest: true };
+    const calendar = {
+      ownerUid: 'g',
+      myRole: Role.Owner,
+      members: [{ uid: 'g', role: Role.Owner, name: '成員', joinedAt: 1 }],
+    };
+    expect(buildPeople(calendar, guest).me.name).toBe('You');
+    expect(buildPeople(calendar, { ...guest, isGuest: false }).me.name).toBe('成員');
+  });
+
+  // useMyNameInCalendar later replaces only the placeholder, so "You" would stay for good.
+  it('gives a guest the placeholder name when joining, and anyone else their own', () => {
+    const user = { uid: 'g', email: null, displayName: null, emailVerified: false, isGuest: true };
+    expect(nameForOthers(user, buildPeople(null, user))).toBe(DEFAULT_MEMBER_NAME);
+    const member = { ...user, displayName: 'Mia', isGuest: false };
+    expect(nameForOthers(member, buildPeople(null, member))).toBe('Mia');
   });
 });
