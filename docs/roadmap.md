@@ -54,6 +54,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] 月曆、今日卡片、單日彈窗（UI）
 - [x] 餐點 CRUD（類型、背景色、名稱、清單項目）
 - [x] 購物行程 CRUD（名稱、選填日期、清單項目）
+- [ ] 刪除後可以復原：刪除餐點、購物行程、清單項目後顯示「復原」約 6 秒（UI，見 [ADR-0003](adr/0003-conflict-and-rejected-write-policy.md) 第 4 點）
 - [ ] 同步狀態列與未同步標示（UI）
   - [x] 資料層：監聽回傳 `upToDate`、`lastSyncedAt`（PR #4，用法見 [ADR-0009](adr/0009-sync-status-and-downloaded-state.md)）
   - [ ] 狀態列本身（UI）
@@ -168,5 +169,4 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - Email 連結登入
 - 一個使用者參加多個行事曆
 - 超過兩人的成員介面（後端已支援，見 [ADR-0004](adr/0004-meal-plan-data-model-and-sharing.md)）
-- 刪除後的復原介面
 - 重複餐點、時段與時區

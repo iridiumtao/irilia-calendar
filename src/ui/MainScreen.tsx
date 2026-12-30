@@ -44,7 +44,8 @@ import { useDayData } from './calendar/useDayData';
 import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
 import { buildPeople, ShowTypeNames, typeName, type Person } from './people';
-import { applyLook, colors, fonts } from './theme';
+import { applyBackground, applyLook, colors, fonts } from './theme';
+import { DEFAULT_BACKGROUND } from '../model/appearanceDefaults';
 import { typeIcon } from './icons';
 import { MembersScreen } from './members/MembersScreen';
 import { sendInvite } from './members/sendInvite';
@@ -55,6 +56,8 @@ import { inviteShareText } from './appLinks';
 import { InviteCard, SwitchDialog, type SwitchFrom } from './invites/SwitchInvite';
 import { useSwitchInvites } from './invites/useSwitchInvites';
 import type { VerifyLink } from './components/VerifyNotice';
+import { UndoToast } from './components/UndoToast';
+import { useUndoableDelete } from './useUndoableDelete';
 
 const NO_MEMBERS: never[] = [];
 const verifyLink: VerifyLink = {
@@ -87,10 +90,18 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     typeIcon[type] = look.look.types[type].icon;
     typeName[type] = look.look.types[type].name;
   }
-  colors.page = look.background; // read while drawing by the rings and badges cut out of the page // before drawing, so every screen uses the calendar's colours
+  // Before drawing, so every screen uses this phone's background and the colours drawn from it.
+  applyBackground(look.background);
+  // Signed out, the welcome and sign-in screens use the design's own colours again.
+  useEffect(() => () => applyBackground(DEFAULT_BACKGROUND), []);
   const people = useMemo(() => buildPeople(info, user, memberColor), [info, user, memberColor]);
-  const meals = useListing(ctx, listenMeals);
-  const trips = useListing(ctx, listenTrips);
+  const undoable = useUndoableDelete();
+  const hidden = undoable.hidden;
+  // What is waiting to be deleted is already gone from every screen.
+  const listedMeals = useListing(ctx, listenMeals);
+  const listedTrips = useListing(ctx, listenTrips);
+  const meals = useMemo(() => withoutHidden(listedMeals, 'meal', hidden), [listedMeals, hidden]);
+  const trips = useMemo(() => withoutHidden(listedTrips, 'trip', hidden), [listedTrips, hidden]);
   const [tab, setTab] = useState<Tab>('calendar');
   const navSpace = NAV_HEIGHT + Math.max(insets.bottom, 20);
 
@@ -98,7 +109,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const [openDay, setOpenDay] = useState<string | null>(null);
   // The meal whose list is open, by document id. It stays open while the meal exists.
   const [openList, setOpenList] = useState<string | null>(null);
-  const openMeal = openList ? meals.docs.find((m) => m.id === openList) : undefined;
+  const openMeal = withoutHiddenItem(openList ? meals.docs.find((m) => m.id === openList) : undefined, hidden);
 
   // From the Today card: a planned meal opens its list, an empty one opens the day to plan it.
   const mealIds = useRef(new Set<string>());
@@ -117,7 +128,10 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
 
   // The trip whose list is open, by document id: from the shopping tab, or from a day.
   const [openTripId, setOpenTripId] = useState<string | null>(null);
-  const openTrip = openTripId ? trips.docs.find((trip) => trip.id === openTripId) : undefined;
+  const openTrip = withoutHiddenItem(
+    openTripId ? trips.docs.find((trip) => trip.id === openTripId) : undefined,
+    hidden,
+  );
   const closeTrip = useCallback(() => setOpenTripId(null), []);
   const openTripById = useCallback((trip: { id: string }) => setOpenTripId(trip.id), []);
 
@@ -196,15 +210,29 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
       ? ({ importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const)
       : {};
 
+  // Deletes wait a few seconds for Undo before they are written.
+  const removeMeal = (id: string) =>
+    undoable.remove(`meal:${id}`, 'mealDeleted', () => deleteMeal(ctx, id).catch(notSaved));
+  const removeTrip = (id: string) =>
+    undoable.remove(`trip:${id}`, 'tripDeleted', () => deleteTrip(ctx, id).catch(notSaved));
+  const removeListItem = (kind: 'meals' | 'trips', id: string, itemId: string) =>
+    undoable.remove(`item:${id}:${itemId}`, 'itemRemoved', () =>
+      removeItem(ctx, { kind, id }, itemId).catch(notSaved),
+    );
+  const toast = undoable.text && <UndoToast text={t(undoable.text)} onUndo={undoable.undo} style={{ bottom: 8 }} />;
+
   // The meal shows at once from the local copy, and its list opens to fill in, as in the design.
+  // A plan deleted moments ago on that day is saved as deleted first, so it can't delete this one.
   const plan = (day: string, owner: Person, type: MealType) => {
+    undoable.flush();
     planMeal(ctx, { date: day, type, ownerUid: owner.uid }).catch(notSaved);
     setOpenList(mealId(day, owner.uid));
   };
 
-  // A new trip opens at once to fill in; it has no date until one is added.
-  const newTrip = (owner: Person) => {
-    const trip = startTrip(ctx, { ownerUid: owner.uid });
+  // A new trip opens at once to fill in. From the Shopping tab it has no date until one is added;
+  // from a day it is on that day, so it shows there when you come back.
+  const newTrip = (owner: Person, date?: string) => {
+    const trip = startTrip(ctx, { ownerUid: owner.uid, date });
     trip.saved.catch(notSaved);
     setOpenTripId(trip.id);
   };
@@ -246,7 +274,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
               trips={trips.docs}
               bottomSpace={navSpace}
               onOpenTrip={openTripById}
-              onDeleteTrip={(trip) => deleteTrip(ctx, trip.id).catch(notSaved)}
+              onDeleteTrip={(trip) => removeTrip(trip.id)}
               onOpenMembers={openMembers}
             />
           )}
@@ -266,10 +294,16 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             onClose={closeDay}
             onPlan={(owner, type) => plan(openDay, owner, type)}
             onOpenMeal={(meal) => setOpenList(meal.id)}
-            onDeleteMeal={(meal) => deleteMeal(ctx, meal.id).catch(notSaved)}
+            onDeleteMeal={(meal) => removeMeal(meal.id)}
             onColor={(meal, backgroundColor) => editMeal(ctx, meal.id, { backgroundColor }).catch(notSaved)}
             onOpenTrip={openTripById}
           />
+        )}
+        {openDay && !openMeal && !openTrip && people.canEdit && (
+          // The Shopping tab's +, in the same place, over the day.
+          <View style={styles.overDay} pointerEvents="box-none">
+            <NewTripButton people={people} bottom={navSpace + 16} onStart={(owner) => newTrip(owner, openDay)} />
+          </View>
         )}
         {openMeal && (
           <MealListScreen
@@ -286,7 +320,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             onToggle={(itemId, done) =>
               setItemDone(ctx, { kind: 'meals', id: openMeal.id }, itemId, done).catch(notSaved)
             }
-            onRemove={(itemId) => removeItem(ctx, { kind: 'meals', id: openMeal.id }, itemId).catch(notSaved)}
+            onRemove={(itemId) => removeListItem('meals', openMeal.id, itemId)}
+            toast={toast}
           />
         )}
         {openTrip && (
@@ -303,9 +338,10 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             onToggle={(itemId, done) =>
               setItemDone(ctx, { kind: 'trips', id: openTrip.id }, itemId, done).catch(notSaved)
             }
-            onRemove={(itemId) => removeItem(ctx, { kind: 'trips', id: openTrip.id }, itemId).catch(notSaved)}
+            onRemove={(itemId) => removeListItem('trips', openTrip.id, itemId)}
+            toast={toast}
             onDelete={() => {
-              deleteTrip(ctx, openTrip.id).catch(notSaved);
+              removeTrip(openTrip.id);
               setOpenTripId(null);
             }}
           />
@@ -378,6 +414,14 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           />
         )}
         {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}
+        {toast && !openMeal && !openTrip && (
+          <UndoToast
+            text={t(undoable.text!)}
+            onUndo={undoable.undo}
+            // Above the tab bar, and above the + on the Shopping tab and on a day.
+            style={{ bottom: navSpace + ((tab === 'todos' || openDay) && people.canEdit ? 84 : 12) }}
+          />
+        )}
         {switchInvite && (
           <SwitchDialog
             invite={switchInvite}
@@ -394,13 +438,29 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   );
 }
 
+function withoutHidden<T extends { docs: { id: string }[] }>(listing: T, kind: string, hidden: string | null): T {
+  if (!hidden?.startsWith(`${kind}:`)) return listing;
+  return { ...listing, docs: listing.docs.filter((d) => `${kind}:${d.id}` !== hidden) };
+}
+
+// Hides the item waiting to be removed from the open list.
+function withoutHiddenItem<T extends { id: string; items: Record<string, unknown> }>(
+  list: T | undefined,
+  hidden: string | null,
+) {
+  const prefix = list && `item:${list.id}:`;
+  if (!list || !hidden?.startsWith(prefix!)) return list;
+  const { [hidden.slice(prefix!.length)]: _, ...items } = list.items;
+  return { ...list, items };
+}
+
 function TabButton({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (
     <Tap
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.tab, selected && styles.tabSelected]}
+      style={[styles.tab, selected && { backgroundColor: colors.selected }]}
     >
       <Text style={styles.tabText}>{label}</Text>
     </Tap>
@@ -410,6 +470,7 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.page },
   body: { flex: 1 },
+  overDay: { ...StyleSheet.absoluteFill, zIndex: 11, elevation: 11 }, // the day pop-up is at 10
   nav: {
     position: 'absolute',
     left: 0,
@@ -431,6 +492,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabSelected: { backgroundColor: colors.selected },
   tabText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
 });

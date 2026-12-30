@@ -32,6 +32,7 @@ type ListPageProps = {
   // Android's back button: closes whatever is open on the page first, else goes back.
   onHardwareBack: () => void;
   children?: React.ReactNode; // layers over the page, such as a chooser
+  toast?: React.ReactNode; // sits just above the add bar, so the keyboard lifts it too
 };
 
 export function ListPage(props: ListPageProps) {
@@ -75,6 +76,7 @@ export function ListPage(props: ListPageProps) {
           {rows.length === 0 && !!emptyText && <Text style={styles.empty}>{emptyText}</Text>}
         </ScrollView>
 
+        {props.toast && <View style={styles.toastSpot}>{props.toast}</View>}
         {canEdit && (
           <View style={[styles.entryBar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
             <TextInput
@@ -88,7 +90,11 @@ export function ListPage(props: ListPageProps) {
               returnKeyType="done"
               style={styles.entry}
             />
-            <Tap accessibilityRole="button" onPress={add} style={styles.addButton}>
+            <Tap
+              accessibilityRole="button"
+              onPress={add}
+              style={[styles.addButton, { backgroundColor: colors.primary }]}
+            >
               <Text style={styles.addText}>{t('add')}</Text>
             </Tap>
           </View>
@@ -213,7 +219,9 @@ function ItemRow(props: { item: Item; canEdit: boolean; onToggle: () => void; on
       >
         {(pressed) => (
           <>
-            <View style={[styles.box, item.done && styles.boxDone]}>
+            <View
+              style={[styles.box, { borderColor: colors.primary }, item.done && { backgroundColor: colors.primary }]}
+            >
               {pressed && <View style={styles.shade} />}
               {item.done && <CheckIcon size={18} color={colors.onDark} />}
             </View>
@@ -238,6 +246,7 @@ function ItemRow(props: { item: Item; canEdit: boolean; onToggle: () => void; on
 const styles = StyleSheet.create({
   page: { ...StyleSheet.absoluteFill, zIndex: 20, elevation: 20 },
   fill: { flex: 1 },
+  toastSpot: { height: 0, zIndex: 30, elevation: 30 }, // the toast hangs above it, over the list
   top: { paddingBottom: 22 },
   back: {
     height: 44,
@@ -316,7 +325,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  boxDone: { backgroundColor: colors.primary },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: press.shade },
   itemText: { flexShrink: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 23, color: colors.ink },
   itemDone: { textDecorationLine: 'line-through', color: colors.inkSoft },

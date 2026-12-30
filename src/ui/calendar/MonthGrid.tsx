@@ -108,7 +108,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
             styles.circle,
             { backgroundColor: cellFill },
             isToday && styles.today,
-            glows && styles.glow,
+            glows && { boxShadow: `0 0 12px 4px ${colors.glow}` },
             pressed && styles.pressed,
           ]}
         >
@@ -193,7 +193,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   today: { borderWidth: 2, borderColor: colors.ink },
-  glow: { boxShadow: `0 0 12px 4px ${colors.glow}` },
   // Press feedback: the circle shrinks a little and darkens, whatever its colour.
   pressed: { transform: [{ scale: press.scale }] },
   pressShade: {

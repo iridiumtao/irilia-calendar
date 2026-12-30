@@ -16,6 +16,7 @@ import { DatePicker } from './DatePicker';
 import { tripTitle } from './trips';
 
 type TripListScreenProps = {
+  toast?: React.ReactNode; // Undo after removing an item
   trip: Trip;
   owner: Person;
   mine: boolean;
@@ -92,7 +93,12 @@ export function TripListScreen(props: TripListScreenProps) {
             style={styles.dateButton}
           >
             {(pressed) => (
-              <View style={[[styles.datePill, { backgroundColor: colors.page }], pressed && styles.datePillPressed]}>
+              <View
+                style={[
+                  [styles.datePill, { backgroundColor: colors.page }],
+                  pressed && { backgroundColor: colors.selected },
+                ]}
+              >
                 <CalendarIcon size={16} color={colors.ink} strokeWidth={2} />
                 <Text style={styles.dateText}>{dateText}</Text>
               </View>
@@ -116,6 +122,7 @@ export function TripListScreen(props: TripListScreenProps) {
       onAdd={props.onAdd}
       onToggle={props.onToggle}
       onRemove={props.onRemove}
+      toast={props.toast}
       onBack={props.onBack}
       onHardwareBack={hardwareBack}
     >
@@ -178,6 +185,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  datePillPressed: { backgroundColor: colors.selected },
   dateText: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
 });

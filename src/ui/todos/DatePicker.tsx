@@ -79,9 +79,9 @@ export function DatePicker({ value, onPick, onClose }: DatePickerProps) {
                   <View
                     style={[
                       styles.day,
-                      on && styles.dayOn,
+                      on && { backgroundColor: colors.primary },
                       cell.key === today && styles.today,
-                      pressed && !on && styles.dayPressed,
+                      pressed && !on && { backgroundColor: colors.selected },
                     ]}
                   >
                     <Text style={[styles.num, !cell.inMonth && styles.numOut, on && styles.numOn]}>{cell.day}</Text>
@@ -138,8 +138,6 @@ const styles = StyleSheet.create({
   grid: { width: 308, flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
   day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  dayOn: { backgroundColor: colors.primary },
-  dayPressed: { backgroundColor: colors.selected },
   today: { borderWidth: 2, borderColor: colors.ink },
   num: { paddingTop: 4, fontFamily: fonts.display, fontSize: 18, color: colors.ink },
   numOut: { color: colors.inkMuted },

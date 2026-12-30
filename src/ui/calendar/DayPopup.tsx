@@ -80,9 +80,9 @@ export function DayPopup(props: DayPopupProps) {
           <View style={{ width: frame, height: !canEdit && nothing ? 130 : height }} accessibilityLabel={longDate(day)}>
             <View style={styles.card}>
               {!(!canEdit && nothing) && (
-                <View style={styles.cloth}>
-                  <View style={[styles.clothLine, { top: 7 }]} />
-                  <View style={[styles.clothLine, { top: 83 }]} />
+                <View style={[styles.cloth, { backgroundColor: colors.selected }]}>
+                  <View style={[styles.clothLine, { backgroundColor: colors.clothLine, top: 7 }]} />
+                  <View style={[styles.clothLine, { backgroundColor: colors.clothLine, top: 83 }]} />
                 </View>
               )}
             </View>
@@ -186,12 +186,15 @@ export function DayPopup(props: DayPopupProps) {
                     onPress={() => onOpenTrip(trip)}
                     style={[styles.trip, trips.length > 2 && styles.tripSmall]}
                   >
-                    <View style={[styles.bag, mineTrip ? styles.myBag : styles.theirBag]}>
-                      <BagIcon
-                        size={mineTrip ? 24 : 18}
-                        color={mineTrip ? colors.onDark : colors.ink}
-                        strokeWidth={2}
-                      />
+                    {/* Each person's own colour, as chosen in Settings and shown on the calendar. */}
+                    <View
+                      style={[
+                        styles.bag,
+                        mineTrip ? styles.myBag : styles.theirBag,
+                        { backgroundColor: owner?.dot ?? colors.partner },
+                      ]}
+                    >
+                      <BagIcon size={mineTrip ? 24 : 18} color={owner?.dotInk ?? colors.ink} strokeWidth={2} />
                     </View>
                     <Text
                       numberOfLines={2}
