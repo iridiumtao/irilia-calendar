@@ -223,7 +223,12 @@ function MealCard({ person, meal, big, canEdit, onPress, onDelete }: MealCardPro
   const badge = big ? 40 : 30;
   const deleteLabel = t('deleteMealOf', { name: person.name });
   return (
-    <SwipeOff enabled={canEdit} onSwiped={onDelete} style={big ? styles.stretch : styles.alignStart}>
+    <SwipeOff
+      enabled={canEdit}
+      label={t('delete')}
+      onSwiped={onDelete}
+      style={big ? styles.stretch : styles.alignStart}
+    >
       <Tap
         shadeRadius={big ? 28 : 22}
         accessibilityRole="button"

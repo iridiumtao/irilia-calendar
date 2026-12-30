@@ -175,11 +175,17 @@ describe('TripListScreen', () => {
     expect(onAdd).toHaveBeenCalledWith('Milk');
   });
 
+  it('deletes the trip from the button at the top right', async () => {
+    const { onDelete } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete trip' }));
+    expect(onDelete).toHaveBeenCalled();
+  });
+
   it('lets a viewer read the trip but not change it', async () => {
     await setup({ canEdit: false, owner: leo, mine: false });
     expect(screen.getByRole('header', { name: 'Market' })).toBeTruthy();
     expect(screen.queryByLabelText('Trip name')).toBeNull();
-    expect(screen.queryByText('Delete trip')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete trip' })).toBeNull();
     expect(screen.getByLabelText(/^Trip date: /).props.accessibilityState).toMatchObject({ disabled: true });
   });
 });

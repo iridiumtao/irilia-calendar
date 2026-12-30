@@ -24,12 +24,9 @@ type ListPageProps = {
   canEdit: boolean;
   emptyText: string;
   addText: string;
-  // A delete button at the end of the list; left out where deleting is a swipe instead.
-  deleteText?: string;
   onAdd: (text: string) => void;
   onToggle: (itemId: string, done: boolean) => void;
   onRemove: (itemId: string) => void;
-  onDelete?: () => void;
   // The back button, and on iOS a swipe from the left edge.
   onBack: () => void;
   // Android's back button: closes whatever is open on the page first, else goes back.
@@ -38,7 +35,7 @@ type ListPageProps = {
 };
 
 export function ListPage(props: ListPageProps) {
-  const { background, label, header, items, canEdit, emptyText, addText, deleteText, onHardwareBack } = props;
+  const { background, label, header, items, canEdit, emptyText, addText, onHardwareBack } = props;
   const insets = useSafeAreaInsets();
   const [entry, setEntry] = useState('');
   const rows = sortedItems(items);
@@ -74,11 +71,6 @@ export function ListPage(props: ListPageProps) {
             />
           ))}
           {rows.length === 0 && <Text style={styles.empty}>{emptyText}</Text>}
-          {canEdit && deleteText && props.onDelete && (
-            <Tap accessibilityRole="button" onPress={props.onDelete} style={styles.delete}>
-              <Text style={styles.deleteText}>{deleteText}</Text>
-            </Tap>
-          )}
         </ScrollView>
 
         {canEdit && (
@@ -328,8 +320,6 @@ const styles = StyleSheet.create({
   itemDone: { textDecorationLine: 'line-through', color: colors.inkSoft },
   remove: { width: 44, height: 44, marginRight: -10, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   empty: { marginVertical: 16, fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.inkSoft },
-  delete: { height: 48, marginTop: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  deleteText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.dangerText },
   entryBar: {
     paddingTop: 12,
     paddingHorizontal: 16,

@@ -32,7 +32,7 @@ type CalendarScreenProps = {
 export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreenProps) {
   const { today, people, meals, trips, bottomSpace, onPickDay, onOpenMeal, onOpenMembers, header } = props;
   const [month, setMonth] = useState(() => monthOf(today));
-  // The day the day card shows; it glows on the calendar when it isn't today.
+  // The day the day card shows; it glows on the calendar, today included.
   const [selected, setSelected] = useState(today);
   const pickDay = useCallback(
     (key: string) => {

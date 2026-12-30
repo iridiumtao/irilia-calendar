@@ -8,7 +8,7 @@ import { Paws } from '../components/Paws';
 import { Tap } from '../components/Tap';
 import { shortDate } from '../dates';
 import { t } from '../i18n';
-import { CalendarIcon } from '../icons';
+import { CalendarIcon, TrashIcon } from '../icons';
 import { BackButton, ListPage, NameInput, Title } from '../list/parts';
 import type { Person } from '../people';
 import { colors, fonts } from '../theme';
@@ -44,6 +44,17 @@ export function TripListScreen(props: TripListScreenProps) {
     <>
       <View style={styles.topRow}>
         <BackButton label={backLabel} onPress={onBack} />
+        {canEdit && (
+          <Tap
+            accessibilityRole="button"
+            accessibilityLabel={t('deleteTrip')}
+            onPress={props.onDelete}
+            style={styles.delete}
+          >
+            <TrashIcon size={18} color={colors.dangerText} />
+            <Text style={styles.deleteText}>{t('delete')}</Text>
+          </Tap>
+        )}
       </View>
       <View style={[styles.bagWrap, { marginRight: mine ? 24 : 44 }]}>
         {/* The bag's handle, in the owner's colour. */}
@@ -102,11 +113,9 @@ export function TripListScreen(props: TripListScreenProps) {
       canEdit={canEdit}
       emptyText={t('emptyTrip')}
       addText={t('addToBuy')}
-      deleteText={t('deleteTrip')}
       onAdd={props.onAdd}
       onToggle={props.onToggle}
       onRemove={props.onRemove}
-      onDelete={props.onDelete}
       onBack={props.onBack}
       onHardwareBack={hardwareBack}
     >
@@ -125,7 +134,16 @@ export function TripListScreen(props: TripListScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  topRow: { height: 44, flexDirection: 'row', alignItems: 'center' },
+  topRow: { height: 44, paddingRight: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  delete: {
+    height: 44,
+    paddingHorizontal: 10,
+    borderRadius: 22,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  deleteText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.dangerText },
   bagWrap: { marginLeft: 24, paddingTop: 28 },
   handle: { position: 'absolute', top: 0, left: '50%', marginLeft: -48 },
   bag: {

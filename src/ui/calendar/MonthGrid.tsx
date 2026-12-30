@@ -45,7 +45,7 @@ export function MonthGrid({ month, today, selected, people, dayData, onPickDay, 
             key={cell.key}
             cell={cell}
             isToday={cell.key === today}
-            glows={cell.key === selected && selected !== today}
+            glows={cell.key === selected}
             data={dayData(cell.key)}
             people={people}
             width={cellWidth}

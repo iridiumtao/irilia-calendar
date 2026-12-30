@@ -23,6 +23,7 @@ export const colors = {
   partnerSoft: '#F3E2F6',
   danger: '#C4372A', // error text and the swipe-to-delete background
   dangerText: '#A3261B', // red text buttons that end something: delete, stop sharing, leave
+  dangerSoft: '#FCE3E0', // the soft red tag a meal card shows as you push it off to delete it
   focus: '#2F6FDE',
   onDark: '#FFFFFF',
   // Shadows: raised layers that float over the page (pop-ups, menus, the + button), and cards
