@@ -50,7 +50,8 @@
       "/ios/",
       "/android/",
       "/e2e/",
-      "<rootDir>/test/"
+      "<rootDir>/test/",
+      "<rootDir>/.claude/"
     ]
   }
 }

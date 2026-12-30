@@ -14,7 +14,9 @@ export const mealId = (date: string, ownerUid: string) => `${date}_${ownerUid}`;
 export type PlanMeal = {
   date: string; // 'YYYY-MM-DD'
   type: MealType;
-  ownerUid?: string; // defaults to the signed-in user
+  // Whose meal it is: the signed-in user by default, or another current member when an owner or
+  // editor plans it for them (Security Rules reject anyone else). It stays theirs, whoever plans it.
+  ownerUid?: string;
   backgroundColor?: MealColor; // defaults to Color1
   name?: string;
   items?: string[];
@@ -22,6 +24,8 @@ export type PlanMeal = {
 
 // Writes the whole document, so planning a deleted day starts over and old items do not come back.
 // If two phones plan the same person's day offline, the one that arrives last wins (ADR-0003).
+// That includes planning a day someone else already planned: their meal is replaced, so offer
+// planning only on an empty seat and edit an existing meal instead.
 export function planMeal(ctx: CalendarContext, input: PlanMeal): Promise<void> {
   const ownerUid = input.ownerUid ?? ctx.uid;
   return setDoc(doc(listCollection(ctx, 'meals'), mealId(input.date, ownerUid)), {

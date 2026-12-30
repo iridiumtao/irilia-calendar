@@ -11,8 +11,10 @@ import {
   type DocumentSnapshot,
   type Unsubscribe,
 } from '@react-native-firebase/firestore';
+import { readCalendar, type ListenCalendar } from '../calendar/calendarInfo';
 import type { CalendarEntry, CalendarsSnapshot, MyCalendarDeps } from '../calendar/myCalendar';
 import { Role, type Calendar } from '../model/mealPlan';
+import { acceptInvite, findMyInvitesOnServer } from './invites';
 import { dropCutEmoji } from './text';
 
 // Firestore side of finding and creating the user's calendar (ADR-0004); the logic around it is
@@ -65,8 +67,46 @@ export function createMyCalendar(db: Firestore, uid: string, name: string): Prom
   });
 }
 
-export const firestoreCalendarDeps = (db: Firestore): MyCalendarDeps => ({
+// ensureVerifiedEmail comes from the auth side (refreshEmailVerified in src/auth/firebaseAuthService.ts).
+export const firestoreCalendarDeps = (
+  db: Firestore,
+  ensureVerifiedEmail: () => Promise<boolean>,
+): MyCalendarDeps => ({
   listen: (uid, onChange, onError) => listenMyCalendars(db, uid, onChange, onError),
   create: (uid, name) => createMyCalendar(db, uid, name),
   findOnServer: (uid) => findMyCalendarsOnServer(db, uid),
+  findInvites: (email) => findMyInvitesOnServer(db, email),
+  accept: (uid, name, invite) => acceptInvite(db, { uid, name }, invite),
+  ensureVerifiedEmail,
 });
+
+// Members and the signed-in user's role in one calendar (ADR-0004), following role changes. Someone
+// who is not a member cannot read the calendar, so the listener ends with an error rather than
+// reporting an empty calendar; that is also what a removed member gets once the server knows.
+export function listenCalendar(
+  db: Firestore,
+  calendarId: string,
+  uid: string,
+  onChange: Parameters<ListenCalendar>[2],
+  onError: (error: unknown) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'calendars', calendarId),
+    // Includes metadata changes, so a cached calendar later confirmed by the server with the same
+    // data still reports fromServer.
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      const fromServer = !snapshot.metadata.fromCache;
+      // Not in the cache yet: wait for the server, whose answer is the document or an error.
+      if (!snapshot.exists()) return;
+      onChange({ ...readCalendar(snapshot.data({ serverTimestamps: 'estimate' }), uid), fromServer });
+    },
+    onError,
+  );
+}
+
+// For useCalendar; create once, outside render.
+export const firestoreListenCalendar =
+  (db: Firestore): ListenCalendar =>
+  (calendarId, uid, onChange, onError) =>
+    listenCalendar(db, calendarId, uid, onChange, onError);

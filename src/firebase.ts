@@ -2,6 +2,7 @@ import { getApp, getApps, initializeApp } from '@react-native-firebase/app';
 import { connectAuthEmulator, getAuth } from '@react-native-firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from '@react-native-firebase/firestore';
 import { Platform } from 'react-native';
+import { emulatorFirebaseOptions } from './emulatorFirebaseOptions';
 
 // Local testing only: `npm run emulators`, then start Metro with EXPO_PUBLIC_FIREBASE_EMULATOR=1
 // (`npm run start:emulator`). __DEV__ keeps release builds off the emulators even if the variable
@@ -19,14 +20,7 @@ const EMULATOR_PROJECT = 'demo-irilia-dev';
 // Android emulator can reach, so Android uses ip6-localhost (::1), which `adb reverse` serves on
 // phones and emulators alike. ([::1] itself is refused by the Auth emulator URL check.)
 const EMULATOR_HOST = Platform.OS === 'android' ? 'ip6-localhost' : '127.0.0.1';
-const DEMO_OPTIONS = {
-  apiKey: 'AIzaSyFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF',
-  appId: '1:123456789012:ios:abcdef0123456789',
-  projectId: EMULATOR_PROJECT,
-  messagingSenderId: '123456789012',
-  storageBucket: `${EMULATOR_PROJECT}.appspot.com`,
-  databaseURL: `https://${EMULATOR_PROJECT}.firebaseio.com`,
-};
+const DEMO_OPTIONS = emulatorFirebaseOptions(EMULATOR_PROJECT);
 
 // A fast refresh evaluates this module again; the app and its emulator settings then already exist.
 const alreadyCreated = getApps().some((a) => a.name === EMULATOR_APP);

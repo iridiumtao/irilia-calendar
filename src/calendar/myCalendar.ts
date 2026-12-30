@@ -1,6 +1,8 @@
 // Finds the signed-in user's calendar, creating it on first sign-in (ADR-0004). No Firebase here:
 // src/data/calendars.ts provides the Firestore side, so this logic is tested without it.
 
+import type { InviteEntry } from '../model/mealPlan';
+
 // Shown to other members when the account has no display name, e.g. updateProfile failed during
 // sign-up and the app was reopened.
 export const DEFAULT_MEMBER_NAME = '成員';
@@ -20,7 +22,37 @@ export type CalendarsSnapshot = {
 export type CalendarState =
   | { status: 'loading' } // waiting for the server, or for a new calendar to be confirmed
   | { status: 'ready'; calendarId: string }
+  | {
+      // First sign-in with pending invites to the user's email: they choose (ADR-0004). Show who
+      // each invite is from (invitedByEmail); never accept on their behalf.
+      status: 'invited';
+      invites: InviteEntry[];
+      // Joins the invite's calendar; it opens once the server confirms. Rejects with
+      // EmailNotVerifiedError until the email is verified, or with the server's error, e.g. the
+      // owner cancelled or resent the invite meanwhile; then a new 'invited' state follows with the
+      // current invites, and the user can choose again. Only one choice runs at a time: while an
+      // accept is in flight, or after startOwnCalendar, accept rejects with ChoiceInProgressError
+      // and startOwnCalendar does nothing.
+      accept: (invite: InviteEntry) => Promise<void>;
+      startOwnCalendar: () => void;
+    }
   | { status: 'error'; retry: () => void };
+
+// The user already chose on this prompt: an accept is in flight, or they started their own calendar.
+export class ChoiceInProgressError extends Error {
+  constructor() {
+    super('Another choice on this invite prompt is already in progress');
+    this.name = 'ChoiceInProgressError';
+  }
+}
+
+// Accepting an invite needs a verified email (Security Rules check the sign-in token).
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super('Verify your email before accepting an invite');
+    this.name = 'EmailNotVerifiedError';
+  }
+}
 
 export type MyCalendarDeps = {
   listen: (
@@ -30,6 +62,10 @@ export type MyCalendarDeps = {
   ) => () => void;
   create: (uid: string, name: string) => Promise<void>;
   findOnServer: (uid: string) => Promise<CalendarEntry[]>;
+  findInvites: (email: string) => Promise<InviteEntry[]>; // pending invites, from the server
+  accept: (uid: string, name: string, invite: InviteEntry) => Promise<void>;
+  // Refreshes the sign-in so a just-verified email counts; resolves whether it is verified.
+  ensureVerifiedEmail: () => Promise<boolean>;
 };
 
 // One calendar per user for now; after accepting an invite there can be two, and the one joined
@@ -44,6 +80,7 @@ export function pickCalendar(calendars: CalendarEntry[]): CalendarEntry | null {
 const sameState = (a: CalendarState | null, b: CalendarState) =>
   a !== null &&
   a.status === b.status &&
+  a.status !== 'invited' &&
   (a.status !== 'ready' || b.status !== 'ready' || a.calendarId === b.calendarId);
 
 // Watches one sign-in session. Returns stop; after it, every late callback is ignored.
@@ -52,22 +89,28 @@ const sameState = (a: CalendarState | null, b: CalendarState) =>
 // - An empty cache is not "no calendar": it waits for the server, so an offline phone never
 //   creates a second, empty calendar.
 // - The calendar is created only when the server says there is none, and at most once per
-//   session. Its id is the uid, so two phones signing in at once write the same document; the
+//   session. Before creating, it asks the server once for pending invites to the user's email; if
+//   there are any, it waits for the user to accept one or start their own calendar. Its id is the uid, so two phones signing in at once write the same document; the
 //   later write is rejected by Security Rules, and that phone asks the server again and opens
 //   the calendar the other phone created.
 // - A new calendar is ready only once the server confirms it, not when the local write shows up.
 // - The name is read when creating, so a name update does not restart anything.
 export function watchMyCalendar(
   deps: MyCalendarDeps,
-  uid: string,
+  user: { uid: string; email: string | null },
   nameOf: () => string,
   onState: (state: CalendarState) => void,
 ): () => void {
+  const { uid, email } = user;
   let active = true;
   let unsubscribe: (() => void) | null = null;
   let created = false; // tried in this session; only retry() tries again
+  let checkedInvites = false; // asked the server for invites; only retry() asks again
+  let invited: CalendarState | null = null; // waiting for the user to choose
+  let choosing = false; // an accept is in flight; no other choice until it fails
   let failed = false;
   let readyId: string | null = null;
+  let hadCalendar = false; // a calendar was open; kept while a cached list hides it, until the server answers
   let last: CalendarState | null = null;
 
   const emit = (state: CalendarState) => {
@@ -78,7 +121,9 @@ export function watchMyCalendar(
 
   const open = (calendarId: string) => {
     failed = false;
+    invited = null;
     readyId = calendarId;
+    hadCalendar = true;
     emit({ status: 'ready', calendarId });
   };
 
@@ -102,9 +147,68 @@ export function watchMyCalendar(
 
   function create() {
     created = true;
+    invited = null;
     deps.create(uid, nameOf()).catch(() => {
       if (active) void recoverFromRejectedCreate();
     });
+  }
+
+  // Shows the prompt with these invites. A new state each time, so the UI renders the new list.
+  function showInvites(invites: InviteEntry[]) {
+    invited = { status: 'invited', invites, accept, startOwnCalendar };
+    emit(invited);
+  }
+
+  async function accept(invite: InviteEntry) {
+    if (!active || invited === null || choosing) throw new ChoiceInProgressError();
+    choosing = true;
+    try {
+      if (!(await deps.ensureVerifiedEmail())) throw new EmailNotVerifiedError();
+      await deps.accept(uid, nameOf(), invite);
+    } catch (error) {
+      choosing = false;
+      // The invite may have been cancelled or resent with another role: show the current ones.
+      if (!(error instanceof EmailNotVerifiedError)) void refreshInvites();
+      throw error;
+    }
+    // Joined; the listener opens the calendar once the server has it. choosing stays set.
+  }
+
+  async function refreshInvites() {
+    const current = invited;
+    try {
+      const invites = await deps.findInvites(email ?? '');
+      // Skip if the user chose meanwhile, or the calendar opened.
+      if (!active || choosing || invited !== current || invited === null) return;
+      showInvites(invites);
+    } catch {
+      // Keep the prompt as it was; the user can still choose from it.
+    }
+  }
+
+  function startOwnCalendar() {
+    if (!active || invited === null || choosing) return;
+    create();
+    emit({ status: 'loading' });
+  }
+
+  async function checkInvitesThenCreate() {
+    checkedInvites = true;
+    if (!email) {
+      create();
+      return;
+    }
+    try {
+      const invites = await deps.findInvites(email);
+      if (!active || readyId !== null || failed) return;
+      if (invites.length === 0) {
+        create();
+        return;
+      }
+      showInvites(invites);
+    } catch {
+      if (active && readyId === null) fail();
+    }
   }
 
   function onSnapshot(snapshot: CalendarsSnapshot) {
@@ -115,9 +219,18 @@ export function watchMyCalendar(
       return;
     }
     if (failed) return;
+    // The server no longer lists the open calendar: the user left or was removed. Start over as on a
+    // first sign-in, so they get an invite waiting for them or their own calendar (ADR-0004).
+    // A cached empty list may come first; hadCalendar remembers the open calendar until then.
+    if (hadCalendar && !picked && snapshot.fromServer) {
+      hadCalendar = false;
+      created = false;
+      checkedInvites = false;
+      choosing = false; // stays set after a successful accept; the new prompt starts with no choice
+    }
     readyId = null;
-    // Phase 2: check for an invite to this user's email before creating (ADR-0004).
-    if (!picked && snapshot.fromServer && !created) create();
+    if (invited !== null) return; // the user is choosing; a later snapshot does not change that
+    if (!picked && snapshot.fromServer && !created && !checkedInvites) void checkInvitesThenCreate();
     emit({ status: 'loading' });
   }
 
@@ -132,6 +245,9 @@ export function watchMyCalendar(
     if (!active) return;
     failed = false;
     created = false;
+    checkedInvites = false;
+    invited = null;
+    choosing = false;
     emit({ status: 'loading' });
     subscribe();
   }

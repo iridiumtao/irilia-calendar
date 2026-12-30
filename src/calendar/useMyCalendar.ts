@@ -4,11 +4,12 @@ import { DEFAULT_MEMBER_NAME, watchMyCalendar, type CalendarState, type MyCalend
 
 const LOADING: CalendarState = { status: 'loading' };
 
-// The signed-in user's calendar. Restarts only when the account changes; a state from a previous
+// The signed-in user's calendar. The email is read when the account changes, to look for invites.
+// Restarts only when the account changes; a state from a previous
 // account is never returned. Pass deps that keep the same identity across renders.
 export function useMyCalendar(
   deps: MyCalendarDeps,
-  user: { uid: string; displayName: string | null },
+  user: { uid: string; displayName: string | null; email?: string | null },
 ): CalendarState {
   const name = useRef(user.displayName);
   useEffect(() => {
@@ -24,7 +25,7 @@ export function useMyCalendar(
     () =>
       watchMyCalendar(
         deps,
-        user.uid,
+        { uid: user.uid, email: user.email ?? null },
         () => name.current || DEFAULT_MEMBER_NAME,
         (state) => setCurrent({ uid: user.uid, state }),
       ),

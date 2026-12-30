@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
   checkUnsyncedChanges,
+  refreshEmailVerified,
   signInWithEmail,
   signOutOfAccount,
   signUpWithEmail,
@@ -15,6 +16,8 @@ import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
 import { useMyCalendar } from './src/calendar/useMyCalendar';
 import { firestoreCalendarDeps } from './src/data/calendars';
 import { firebaseReady, firestore } from './src/firebase';
+import { Button } from './src/ui/components/Button';
+import { t } from './src/ui/i18n';
 import { MainScreen } from './src/ui/MainScreen';
 import { CalendarErrorScreen, CalendarLoadingScreen } from './src/ui/screens/CalendarGateScreens';
 import { SignInScreen } from './src/ui/screens/SignInScreen';
@@ -22,7 +25,7 @@ import { colors, fontFiles } from './src/ui/theme';
 import { useSignOut } from './src/ui/useSignOut';
 
 const signOutDeps = { checkUnsyncedChanges, signOut: signOutOfAccount };
-const calendarDeps = firestoreCalendarDeps(firestore);
+const calendarDeps = firestoreCalendarDeps(firestore, refreshEmailVerified);
 
 // Two gates, once Firebase has started: who is signed in (useAuthUser), then which calendar is
 // theirs (useMyCalendar).
@@ -69,10 +72,28 @@ function SignedIn({ user }: { user: AuthUser }) {
   if (calendar.status === 'error') {
     return <CalendarErrorScreen onRetry={calendar.retry} onSignOut={signOut} signingOut={busy} />;
   }
+  if (calendar.status === 'invited') {
+    // Placeholder until the invite screen lands: accept an invite or start an own calendar. Shows
+    // who each invite is from; failures (e.g. email not verified yet) are only logged here.
+    return (
+      <View style={[styles.blank, styles.center]}>
+        {calendar.invites.map((invite) => (
+          <Button
+            key={invite.id}
+            label={`Accept invite from ${invite.invitedByEmail}`}
+            onPress={() => calendar.accept(invite).catch((error: unknown) => console.warn('Accepting failed', error))}
+          />
+        ))}
+        <Button label="Start my own calendar" variant="text" onPress={calendar.startOwnCalendar} />
+        <Button label={t('signOut')} variant="text" onPress={signOut} busy={busy} />
+      </View>
+    );
+  }
 
   return <MainScreen user={user} calendarId={calendar.calendarId} onSignOut={signOut} />;
 }
 
 const styles = StyleSheet.create({
   blank: { flex: 1, backgroundColor: colors.page },
+  center: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
 });
