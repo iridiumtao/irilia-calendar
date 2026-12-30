@@ -81,21 +81,21 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）
 
 ### Phase 2 — Sharing
-- [ ] 用 email 邀請與接受邀請
+- [x] 用 email 邀請與接受邀請
   - [x] 資料層：`src/data/invites.ts` 寄出、再次邀請、取消、Owner 的邀請列表、受邀者的待接受邀請、接受（`npm run test:rules`）
   - [x] 第一次登入先向伺服器查寄給自己的邀請；有邀請時 `useMyCalendar` 回傳 `invited`，等使用者選擇接受或建立自己的行事曆，不自動接受
   - [x] 接受前重新整理登入狀態，email 剛驗證過也能接受；未驗證時 `accept` 以 `EmailNotVerifiedError` 拒絕
   - [x] 邀請畫面、受邀畫面與「請先驗證 email」（UI）：成員頁的邀請表單，送出前重新整理登入狀態，未驗證時提示先驗證（PR #18）；第一次登入有邀請時的受邀畫面，未驗證時提示並可重寄連結（PR #16）
-  - [ ] 重寄驗證信的狀態與等待時間（PR #19，見 ADR-0004「email 驗證」）
+  - [x] 重寄驗證信的狀態與等待時間（PR #19，見 ADR-0004「email 驗證」）
     - [x] 資料層：`resendVerification()` 回傳 `sent`／`alreadyVerified`／`tooSoon`／`offline`／`signedOut`／`failed`，兩次之間等一分鐘，每個帳號分開計算；`verificationRetryAfterMs()` 給倒數用（`src/auth/verificationEmail.test.ts`）
-    - [ ] 受邀畫面與邀請表單改用它，寄出時提醒看垃圾郵件，按鈕顯示倒數（UI）
-  - [ ] 從第二位使用者的角度調整登入與加入的流程（#17，見 ADR-0004「邀請流程的畫面」）
-    - [ ] 只有自己一人時，顯示自己的 email 與「請對方用這個 email 邀請你」
-    - [ ] 受邀畫面一打開就顯示 email 是否已驗證；註冊表單提醒用被邀請的 email 註冊
-    - [ ] Owner 未驗證時，邀請表單先提示驗證；送出後提醒自己告訴對方用哪個 email 註冊
-  - [ ] 已有行事曆的使用者收到新邀請時的提示，接受後關閉自己那本、不合併（#20）
+    - [x] 受邀畫面與邀請表單改用它，寄出時提醒看垃圾郵件，按鈕顯示倒數（UI）
+  - [x] 從第二位使用者的角度調整登入與加入的流程（#17，見 ADR-0004「邀請流程的畫面」）
+    - [x] 只有自己一人時，顯示自己的 email 與「請對方用這個 email 邀請你」（成員頁的邀請表單下方）
+    - [x] 受邀畫面一打開就顯示 email 是否已驗證；註冊表單提醒用被邀請的 email 註冊；歡迎頁直接分成「建立帳號」與「我已經有帳號」
+    - [x] Owner 未驗證時，邀請表單先提示驗證；送出後提醒自己告訴對方用哪個 email 註冊
+  - [x] 已有行事曆的使用者收到新邀請時的提示，接受後關閉自己那本、不合併（#20）
     - [x] 資料層：`useInvitesForMe` 列出寄給自己的待接受邀請；`switchToInvitedCalendar` 一個 batch 加入對方、關閉只有自己一人的那本（或退出別人的那本）、取消那本的待接受邀請；自己那本還有其他成員時拒絕；退出後重新打開自己那本；Security Rules 允許 Owner 關閉、重新打開，已關閉的不能加入（`test/switchCalendar.test.ts`）
-    - [ ] 提示卡與加入前的確認（UI）
+    - [x] 提示卡與加入前的確認（UI）：月曆上方的提示卡、「之後再說」、確認對話框與各種失敗的說明；換過去還沒得到伺服器回覆時，`watchMyCalendar` 保留目前這本（`src/calendar/switchTracker.ts`）。已在 Android Emulator 實際換過一次：邀請改成 accepted、自己那本 `closedAt`、對方那本多一位成員
 - [x] Owner / Editor / Viewer 權限
   - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 ADR-0004 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
   - [x] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）：單日彈窗、清單、待辦分頁與成員頁，Viewer 看得到但沒有修改的入口（`DayPopup`、`MealListScreen`、`todos`、`MembersScreen` 測試）

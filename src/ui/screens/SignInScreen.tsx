@@ -32,13 +32,14 @@ type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
 export function SignInScreen(props: SignInScreenProps) {
   const [step, setStep] = useState<Step>('welcome');
   return step === 'welcome' ? (
-    <Welcome onEmail={() => setStep('signIn')} />
+    <Welcome onSignUp={() => setStep('signUp')} onSignIn={() => setStep('signIn')} />
   ) : (
     <EmailForm {...props} mode={step} onMode={setStep} onBack={() => setStep('welcome')} />
   );
 }
 
-function Welcome({ onEmail }: { onEmail: () => void }) {
+// New people go straight to creating an account, the usual first step; returning ones sign in (#17).
+function Welcome({ onSignUp, onSignIn }: { onSignUp: () => void; onSignIn: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.welcome, { paddingBottom: insets.bottom + 44 }]}>
@@ -62,7 +63,10 @@ function Welcome({ onEmail }: { onEmail: () => void }) {
         </Text>
         <Text style={styles.subtitle}>{t('welcomeLine')}</Text>
       </View>
-      <Button label={t('continueWithEmail')} onPress={onEmail} />
+      <View style={styles.entries}>
+        <Button label={t('signUpButton')} onPress={onSignUp} />
+        <Button label={t('haveAccount')} variant="text" onPress={onSignIn} />
+      </View>
     </View>
   );
 }
@@ -150,6 +154,8 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
           value={email}
           onChangeText={setEmail}
           error={fieldErrors.email}
+          // Invites are matched by email, so the wrong address means no invite (ADR-0004).
+          hint={isSignUp ? t('invitedEmailHint') : undefined}
           keyboardType="email-address"
           autoCapitalize="none"
           textContentType="emailAddress"
@@ -183,7 +189,12 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
   );
 }
 
-function Field({ label, error, ...inputProps }: TextInputProps & { label: string; error?: string }) {
+function Field({
+  label,
+  error,
+  hint,
+  ...inputProps
+}: TextInputProps & { label: string; error?: string; hint?: string }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -194,7 +205,11 @@ function Field({ label, error, ...inputProps }: TextInputProps & { label: string
         style={[styles.input, error ? styles.inputError : null]}
         {...inputProps}
       />
-      {error && <Text style={styles.error}>{authText(error)}</Text>}
+      {error ? (
+        <Text style={styles.error}>{authText(error)}</Text>
+      ) : hint ? (
+        <Text style={styles.hint}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
@@ -240,6 +255,8 @@ const styles = StyleSheet.create({
     borderColor: colors.partner,
   },
   headline: { gap: 10 },
+  entries: { gap: 4 },
+  hint: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   title: { fontFamily: fonts.displayBold, fontSize: 42, lineHeight: 46, color: colors.ink },
   subtitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: colors.inkSoft },
   page: { flex: 1, backgroundColor: colors.card },

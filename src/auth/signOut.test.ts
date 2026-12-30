@@ -16,7 +16,7 @@ describe('hasUnsyncedChanges', () => {
 });
 
 describe('clearCacheOnSignOut', () => {
-  const user: AuthUser = { uid: 'u1', email: 'a@b.co', displayName: 'A' };
+  const user: AuthUser = { uid: 'u1', email: 'a@b.co', displayName: 'A', emailVerified: true };
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   const setup = (
@@ -35,13 +35,15 @@ describe('clearCacheOnSignOut', () => {
     };
     const deps = {
       terminate: overrides.terminate ?? jest.fn(async () => void calls.push('terminate')),
-      clearPersistence:
-        overrides.clearPersistence ?? jest.fn(async () => void calls.push('clearPersistence')),
+      clearPersistence: overrides.clearPersistence ?? jest.fn(async () => void calls.push('clearPersistence')),
       clearSyncTimes: overrides.clearSyncTimes ?? jest.fn(() => void calls.push('clearSyncTimes')),
       reportError: jest.fn(),
     };
     const received: (AuthUser | null)[] = [];
-    const stop = clearCacheOnSignOut(subscribe, deps)((u) => {
+    const stop = clearCacheOnSignOut(
+      subscribe,
+      deps,
+    )((u) => {
       calls.push(u ? `user:${u.uid}` : 'signedOut');
       received.push(u);
     });

@@ -28,7 +28,7 @@ describe('useAuthUser', () => {
   it('reports the signed-in user', async () => {
     const { subscribe, emit } = makeSubscribe();
     const { result } = await renderHook(() => useAuthUser(subscribe));
-    const user = { uid: 'u1', email: 'a@b.co', displayName: 'Iri' };
+    const user = { uid: 'u1', email: 'a@b.co', displayName: 'Iri', emailVerified: true };
     await act(() => emit(user));
     expect(result.current).toEqual({ status: 'signedIn', user });
   });

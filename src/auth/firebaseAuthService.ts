@@ -46,7 +46,7 @@ let latestAuthUid: string | null = null;
 
 function toAuthUser(user: User | null): AuthUser | null {
   const displayName = signUpName.displayNameOf(user);
-  return user ? { uid: user.uid, email: user.email, displayName } : null;
+  return user ? { uid: user.uid, email: user.email, displayName, emailVerified: user.emailVerified } : null;
 }
 
 const subscribeToFirebaseAuth: SubscribeToAuth = (listener) => {
@@ -118,9 +118,12 @@ export async function refreshEmailVerified(): Promise<boolean> {
   if (!user) return false;
   await reload(user);
   const current = firebaseAuth.currentUser ?? user;
-  if (!current.emailVerified) return false;
-  await getIdToken(current, true);
-  return true;
+  if (current.emailVerified) await getIdToken(current, true);
+  // onAuthStateChanged doesn't fire when emailVerified changes; tell the screens either way, so a
+  // "verify first" box shows or goes away to match.
+  const updated = toAuthUser(current);
+  profileListeners.forEach((listener) => listener(updated));
+  return current.emailVerified;
 }
 
 // Sends the verification link again, at most once a minute per account (counting sign-up's), and not

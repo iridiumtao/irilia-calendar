@@ -90,6 +90,9 @@ export type MyCalendarDeps = {
   // The removed calendar the app stays on, or null; moveOn leaves it for good.
   frozenOn?: (uid: string) => string | null;
   moveOn?: (uid: string, calendarId: string) => void;
+  // A switch to an invited calendar on its way (src/calendar/switchTracker.ts). While it is, a list
+  // without the open calendar is the switch showing locally, not the user having no calendar.
+  switches?: { active: () => boolean; onSettled: (listener: () => void) => () => void };
 };
 
 // One calendar per user for now; after accepting an invite there can be two, and the one joined
@@ -142,6 +145,7 @@ export function watchMyCalendar(
   // The calendar last confirmed open, until the server stops listing it; kept on the phone.
   let lastOpenId: string | null = deps.rememberedOpen?.(uid) ?? null;
   let last: CalendarState | null = null;
+  let lastSnapshot: CalendarsSnapshot | null = null; // looked at again once a switch settles
 
   const emit = (state: CalendarState) => {
     if (!active || sameState(last, state)) return;
@@ -279,6 +283,7 @@ export function watchMyCalendar(
 
   function onSnapshot(snapshot: CalendarsSnapshot) {
     if (!active) return;
+    lastSnapshot = snapshot;
     // Gone means not listed at all; the user's own calendar closed to join another stays listed.
     if (snapshot.fromServer && lastOpenId !== null && !snapshot.calendars.some((c) => c.id === lastOpenId)) {
       const goneId = lastOpenId;
@@ -297,6 +302,9 @@ export function watchMyCalendar(
       return;
     }
     const picked = pickCalendar(snapshot.calendars);
+    // Switching: keep the open calendar until the server answers. If it refuses, the open calendar
+    // comes back; if it accepts, the new one is listed and opens below.
+    if (readyId !== null && !picked && deps.switches?.active()) return;
     if (picked && (!picked.pendingWrite || picked.id === readyId)) {
       open(picked.id, snapshot.fromServer);
       return;
@@ -338,9 +346,13 @@ export function watchMyCalendar(
   const frozenAtStart = deps.frozenOn?.(uid) ?? null;
   emit(frozenAtStart !== null ? removedState(frozenAtStart) : { status: 'loading' });
   subscribe();
+  const stopSwitches = deps.switches?.onSettled(() => {
+    if (lastSnapshot) onSnapshot(lastSnapshot);
+  });
 
   return () => {
     active = false;
     unsubscribe?.();
+    stopSwitches?.();
   };
 }

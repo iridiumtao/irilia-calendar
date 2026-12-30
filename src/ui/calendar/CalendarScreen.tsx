@@ -30,11 +30,12 @@ type CalendarScreenProps = {
   onOpenMembers: () => void;
   onOpenTrip: (trip: Doc<Trip>) => void;
   header: React.ReactNode;
+  banner?: React.ReactNode; // above the month, e.g. an invite; keep its identity stable (memo)
 };
 
 // Memoised so opening the day pop-up does not redraw the whole month underneath it.
 export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreenProps) {
-  const { today, people, look, background, meals, trips, bottomSpace, header } = props;
+  const { today, people, look, background, meals, trips, bottomSpace, header, banner } = props;
   const { onPickDay, onOpenMeal, onOpenMembers, onOpenTrip } = props;
   const [month, setMonth] = useState(() => monthOf(today));
   // The day the day card shows; it glows on the calendar, today included.
@@ -93,6 +94,7 @@ export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreen
         </View>
         <Avatars people={people} onPress={onOpenMembers} />
       </View>
+      {banner}
       <MonthGrid
         month={month}
         today={today}

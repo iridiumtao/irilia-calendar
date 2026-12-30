@@ -1,4 +1,4 @@
-import Svg, { G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import { MealIcon, MealType } from '../model/mealPlan';
 
@@ -182,6 +182,17 @@ export function ChevronIcon({ direction, ...props }: IconProps & { direction: 'l
   return (
     <Frame strokeWidth={2.5} {...props}>
       <Path d={direction === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
+    </Frame>
+  );
+}
+
+// The design's settings mark: two sliders.
+export function SlidersIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.2} {...props}>
+      <Path d="M4 7h9M18.5 7H20M4 17h1.5M11 17h9" />
+      <Circle cx={15.7} cy={7} r={2.7} />
+      <Circle cx={8.3} cy={17} r={2.7} />
     </Frame>
   );
 }

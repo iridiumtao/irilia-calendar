@@ -60,6 +60,7 @@ type SettingsScreenProps = {
   onReset: () => void; // the original look, shared and on this phone
   onUndoReset: () => void;
   onOpenLicenses: () => void;
+  onSignOut: () => void;
   onBack: () => void;
 };
 
@@ -101,6 +102,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
     <EdgeSwipeBack style={[styles.page, { backgroundColor: background }]} onBack={onBack}>
       <ScrollView
         contentContainerStyle={{
+          flexGrow: 1,
           paddingTop: insets.top + 8,
           paddingBottom: insets.bottom + 32,
           paddingLeft: insets.left + 16,
@@ -163,6 +165,8 @@ export function SettingsScreen(props: SettingsScreenProps) {
         </Section>
 
         {partner && <Text style={styles.note}>{t('settingsNote', { name: partner.name })}</Text>}
+        {/* Pushes the two quiet links to the bottom of the page when everything fits on screen. */}
+        <View style={styles.bottomSpace} />
         <View style={styles.resetRow}>
           {canUndo ? (
             <Tap
@@ -188,9 +192,14 @@ export function SettingsScreen(props: SettingsScreenProps) {
             </Tap>
           )}
         </View>
-        <Tap accessibilityRole="link" onPress={props.onOpenLicenses} style={styles.licenses}>
-          <Text style={styles.licensesText}>{t('licenses')}</Text>
-        </Tap>
+        <View style={styles.footer}>
+          <Tap accessibilityRole="link" onPress={props.onOpenLicenses} style={styles.licenses}>
+            <Text style={styles.licensesText}>{t('licenses')}</Text>
+          </Tap>
+          <Tap accessibilityRole="button" onPress={props.onSignOut} style={styles.licenses}>
+            <Text style={styles.licensesText}>{t('signOut')}</Text>
+          </Tap>
+        </View>
       </ScrollView>
       {editing && (
         <ColorSheet
@@ -343,6 +352,7 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
         accessibilityRole="button"
         accessibilityLabel={t('close')}
         shade={false}
+        scale={1} // a full-screen backdrop must not shrink: it showed as a dark box while closing
         onPress={done}
         style={styles.scrim}
       />
@@ -573,16 +583,16 @@ const styles = StyleSheet.create({
   resetRow: { marginTop: 4, alignItems: 'center' },
   textButton: { height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
   textButtonText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.inkSoft },
+  footer: { marginTop: 12, flexDirection: 'row', justifyContent: 'center', gap: 8 },
   licenses: {
-    alignSelf: 'center',
     height: 44,
-    marginTop: 12,
     paddingHorizontal: 16,
     borderRadius: 22,
     justifyContent: 'center',
   },
   licensesText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.inkSoft },
   scrim: { flex: 1, backgroundColor: colors.scrim },
+  bottomSpace: { flexGrow: 1, minHeight: 24 },
   sheet: {
     paddingTop: 16,
     paddingHorizontal: 20,

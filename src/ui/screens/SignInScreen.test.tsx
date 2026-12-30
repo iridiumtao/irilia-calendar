@@ -12,7 +12,7 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof SignInScreen
     ...overrides,
   };
   await render(<SignInScreen {...props} />);
-  await fireEvent.press(screen.getByRole('button', { name: 'Continue with email' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'I already have an account' }));
   return props;
 };
 
@@ -43,9 +43,11 @@ describe('SignInScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is wrong.');
   });
 
-  it('creates an account with a name', async () => {
-    const { signUp } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'New here? Create an account' }));
+  it('creates an account with a name, straight from the welcome screen', async () => {
+    const signUp = jest.fn(() => Promise.resolve());
+    await render(<SignInScreen signIn={jest.fn()} signUp={signUp} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(screen.getByText('If someone invited you, use the email they invited.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Name'), ' Mia ');
     await fireEvent.changeText(screen.getByLabelText('Email'), 'mia@b.co');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'secret1');
@@ -56,7 +58,7 @@ describe('SignInScreen', () => {
   it('uses Traditional Chinese when the phone does', async () => {
     setLanguageForTests('zh-Hant');
     await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} />);
-    await fireEvent.press(screen.getByRole('button', { name: '用 Email 繼續' }));
+    await fireEvent.press(screen.getByRole('button', { name: '我已經有帳號' }));
     await fireEvent.press(screen.getByRole('button', { name: '登入' }));
     expect(screen.getByText('請輸入 Email。')).toBeTruthy();
   });

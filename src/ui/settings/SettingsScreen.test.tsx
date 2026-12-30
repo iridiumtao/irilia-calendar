@@ -25,6 +25,7 @@ const setup = async (people: Partial<People> = {}) => {
     onReset: jest.fn(),
     onUndoReset: jest.fn(),
     onOpenLicenses: jest.fn(),
+    onSignOut: jest.fn(),
     onBack: jest.fn(),
   };
   await render(<SettingsScreen {...props} />);
@@ -48,7 +49,10 @@ describe('SettingsScreen', () => {
     await fireEvent.press(screen.getByRole('radio', { name: '#4B635F' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
 
-    expect(onMemberColor.mock.calls).toEqual([['mia', '#F2C230'], ['mia', '#4B635F']]);
+    expect(onMemberColor.mock.calls).toEqual([
+      ['mia', '#F2C230'],
+      ['mia', '#4B635F'],
+    ]);
   });
 
   it('picks a meal type’s icon, showing which type has each icon now', async () => {

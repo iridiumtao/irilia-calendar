@@ -1,3 +1,4 @@
+import { calendarSwitches } from '../calendar/switchTracker';
 import {
   collection,
   doc,
@@ -127,6 +128,7 @@ export const firestoreCalendarDeps = (
   rememberOpen: (uid, calendarId) => removedCalendarsFor(db.app.name, uid).rememberOpen(calendarId),
   frozenOn: (uid) => removedCalendarsFor(db.app.name, uid).frozenOn(),
   moveOn: (uid, calendarId) => removedCalendarsFor(db.app.name, uid).moveOn(calendarId),
+  switches: calendarSwitches,
 });
 
 // Members and the signed-in user's role in one calendar (ADR-0004), following role changes. Someone
