@@ -1,7 +1,7 @@
 import { doc, onSnapshot, setDoc, type FirestoreError, type Unsubscribe } from '@react-native-firebase/firestore';
 import type { HexColor, ListColor, MealIcon, MealType } from '../model/mealPlan';
 import { stamp, type CalendarContext } from './context';
-import { DEFAULT_LOOK, iconChange, isHexColor, readLook, type Look } from './lookValues';
+import { DEFAULT_LOOK, iconChange, isHexColor, readLook, TYPE_NAME_MAX, type Look } from './lookValues';
 
 export * from './lookValues';
 
@@ -33,15 +33,25 @@ export function setTypeColor(ctx: CalendarContext, type: MealType, color: HexCol
   return writeLook(ctx, { types: { [type]: { color: color.toUpperCase() } } });
 }
 
+// Renames a meal type for everyone in the calendar; an empty name goes back to the default.
+export function setTypeName(ctx: CalendarContext, type: MealType, name: string): Promise<void> {
+  return writeLook(ctx, { types: { [type]: { name: name.trim().slice(0, TYPE_NAME_MAX) } } });
+}
+
 export function setListColor(ctx: CalendarContext, listColor: ListColor, color: HexColor): Promise<void> {
   if (!isHexColor(color)) return notAColor(color);
   return writeLook(ctx, { listColors: { [listColor]: color.toUpperCase() } });
 }
 
+// Writes the complete shared look in one operation, including any custom names.
+export function replaceLook(ctx: CalendarContext, look: Look): Promise<void> {
+  return setDoc(lookRef(ctx), { ...look, ...stamp(ctx) });
+}
+
 // 「恢復原本樣子」 for the shared part: writes every default back. The theme colors on this phone are
 // cleared separately (themeColorsFile(...).clear()). Undo stays on screen only (ADR-0004).
 export function resetLook(ctx: CalendarContext): Promise<void> {
-  return setDoc(lookRef(ctx), { ...DEFAULT_LOOK, ...stamp(ctx) });
+  return replaceLook(ctx, DEFAULT_LOOK);
 }
 
 export type LookListing = {

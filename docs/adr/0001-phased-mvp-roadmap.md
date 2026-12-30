@@ -74,9 +74,9 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] Schema 調整：`MealColor` 維持 5 個，`color1` 是白色；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`
   - [x] 主題顏色（背景、自己、其他成員）存在手機上，依 uid 分開（`src/data/themeColors.ts`）
   - [x] 共用外觀：餐點類型的圖示與顏色、清單底色寫入 `settings/look`；選了已被使用的圖示時兩個類型互換（`src/data/look.ts`）
-  - [ ] 恢復原本樣子
+  - [x] 恢復原本樣子
     - [x] 資料層：`resetLook` 與 `themeColorsFile(...).clear()`
-    - [ ] 按鈕與 Undo（UI）
+    - [x] 按鈕與 Undo（UI）
   - [ ] 設定頁（UI）
   - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）
 

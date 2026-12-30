@@ -25,7 +25,12 @@ import {
   firestoreListenCalendar,
   type CalendarContext,
 } from '../data';
+import { replaceLook, resetLook, setListColor, setTypeName, setTypeColor, setTypeIcon, type Look } from '../data/look';
+import type { ThemeColors } from '../data/themeColors';
+import { SettingsScreen } from './settings/SettingsScreen';
+import { LicensesScreen } from './settings/LicensesScreen';
 import { Role, type MealType } from '../model/mealPlan';
+import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
 import { firestore } from '../firebase';
 import { CalendarScreen } from './calendar/CalendarScreen';
@@ -38,12 +43,16 @@ import { TripListScreen } from './todos/TripListScreen';
 import { useDayData } from './calendar/useDayData';
 import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
-import { buildPeople, type Person } from './people';
-import { colors, fonts } from './theme';
+import { buildPeople, typeName, type Person } from './people';
+import { applyLook, colors, fonts } from './theme';
+import { typeIcon } from './icons';
 import { MembersScreen } from './members/MembersScreen';
 import { sendInvite } from './members/sendInvite';
 import { usePendingInvite } from './members/usePendingInvite';
 import { useListing } from './useListing';
+import { useLook } from './settings/useLook';
+
+const NO_MEMBERS: never[] = [];
 
 // One listen function for the app's lifetime, as useCalendar asks.
 const listenCalendar = firestoreListenCalendar(firestore);
@@ -63,7 +72,15 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const ctx = useMemo<CalendarContext>(() => ({ db: firestore, calendarId, uid: user.uid }), [calendarId, user.uid]);
   const calendar = useCalendar(listenCalendar, calendarId, user.uid);
   const info = calendar.status === 'ready' ? calendar.calendar : null;
-  const people = useMemo(() => buildPeople(info, user), [info, user]);
+  const look = useLook(ctx, info?.members ?? NO_MEMBERS);
+  const { memberColor } = look;
+  applyLook(look.look);
+  for (const type of Object.keys(typeIcon) as MealType[]) {
+    typeIcon[type] = look.look.types[type].icon;
+    typeName[type] = look.look.types[type].name;
+  }
+  colors.page = look.background; // read while drawing by the rings and badges cut out of the page // before drawing, so every screen uses the calendar's colours
+  const people = useMemo(() => buildPeople(info, user, memberColor), [info, user, memberColor]);
   const meals = useListing(ctx, listenMeals);
   const trips = useListing(ctx, listenTrips);
   const [tab, setTab] = useState<Tab>('calendar');
@@ -99,6 +116,11 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   // "Who's at the table", from the avatars.
   const [membersOpen, setMembersOpen] = useState(false);
   const openMembers = useCallback(() => setMembersOpen(true), []);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [licensesOpen, setLicensesOpen] = useState(false);
+  // What “Back to the original look” replaced, for Undo.
+  const beforeReset = useRef<{ ctx: CalendarContext; shared: Look | null; saved: ThemeColors } | null>(null);
+  const canEditLook = can(people.myRole, 'editLook');
   const closeMembers = useCallback(() => setMembersOpen(false), []);
   const owner = people.myRole === Role.Owner;
   const pendingInvite = usePendingInvite(calendarId, membersOpen && owner);
@@ -115,7 +137,10 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   }, [tab, openDay, openList, openTripId, membersOpen]);
 
   // Every write is left to finish on its own, also offline; only a refusal interrupts (ADR-0003).
-  const notSaved = () => Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
+  const notSaved = (error?: unknown) => {
+    if (__DEV__) console.warn('not saved', (error as { code?: string })?.code ?? error);
+    Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
+  };
 
   // While a day, a trip or the sharing page is open, screen readers stay inside it.
   const behind =
@@ -137,12 +162,24 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top + 4, paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View
+      style={[
+        styles.screen,
+        {
+          backgroundColor: look.background,
+          paddingTop: insets.top + 4,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        },
+      ]}
+    >
       <View {...behind} style={styles.body}>
         {tab === 'calendar' ? (
           <CalendarScreen
             today={todayKey()}
             people={people}
+            look={look.look}
+            background={look.background}
             meals={meals.docs}
             trips={trips.docs}
             bottomSpace={navSpace}
@@ -228,6 +265,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           myEmail={user.email}
           pendingInvite={pendingInvite}
           onBack={closeMembers}
+          onOpenSettings={() => setSettingsOpen(true)}
           onInvite={(email) => {
             const ownerEmail = user.email;
             if (!ownerEmail) return;
@@ -254,6 +292,34 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           onSignOut={onSignOut}
         />
       )}
+      {settingsOpen && (
+        <SettingsScreen
+          people={people}
+          look={look.look}
+          background={look.background}
+          onBackground={look.setBackground}
+          onMemberColor={look.setMemberColor}
+          onTypeColor={(type, color) => setTypeColor(ctx, type, color).catch(notSaved)}
+          onTypeIcon={(type, icon) => setTypeIcon(ctx, look.look, type, icon).catch(notSaved)}
+          onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
+          onListColor={(c, hex) => setListColor(ctx, c, hex).catch(notSaved)}
+          onReset={() => {
+            beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved };
+            if (canEditLook) resetLook(ctx).catch(notSaved);
+            look.clearPhoneColors();
+          }}
+          onUndoReset={() => {
+            const before = beforeReset.current;
+            if (!before || before.ctx !== ctx) return;
+            beforeReset.current = null;
+            look.restorePhoneColors(before.saved);
+            if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
+          }}
+          onOpenLicenses={() => setLicensesOpen(true)}
+          onBack={() => setSettingsOpen(false)}
+        />
+      )}
+      {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}
     </View>
   );
 }

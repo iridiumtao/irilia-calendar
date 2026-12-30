@@ -13,7 +13,7 @@ import { getLanguage } from './i18n';
 // first screen and 「恢復原本樣子」 match; the rest here are fixed interface colors.
 
 export const colors = {
-  page: DEFAULT_BACKGROUND, // app background; each member can change theirs
+  page: DEFAULT_BACKGROUND as string, // app background; each member can change theirs (MainScreen sets it)
   card: '#FFFFFF',
   ink: '#22302D', // main text
   inkSoft: '#4B635F', // secondary text
@@ -85,6 +85,7 @@ const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/;
 export const cjkText = (text: string | undefined) => (text && CJK.test(text) ? { fontFamily: HUNINN } : null);
 
 // How each meal type looks: icon stroke on the calendar, and the badge fill and text.
+const ORIGINAL_TYPE_LOOK = () => ({ ...mealTypeLook });
 export const mealTypeLook: Record<MealType, { line: string; bg: string; fg: string }> = {
   [MealType.Cook]: { line: DEFAULT_LOOK.types[MealType.Cook].color, bg: '#6B3FA0', fg: '#FFFFFF' },
   [MealType.EatOut]: { line: DEFAULT_LOOK.types[MealType.EatOut].color, bg: '#2A7D4E', fg: '#FFFFFF' },
@@ -97,6 +98,28 @@ export const mealTypeLook: Record<MealType, { line: string; bg: string; fg: stri
 export const mealColorFill: Record<MealColor, string> = {
   [MealColor.Color1]: COLOR1_FILL,
   ...DEFAULT_LOOK.listColors,
+};
+
+const originalTypeLook = ORIGINAL_TYPE_LOOK();
+
+// Puts the calendar's shared look (settings) into the tables above. Screens read them while
+// drawing, and MainScreen draws again whenever the look changes. Kept simple for one family's app.
+export function applyLook(look: { types: Record<MealType, { color: string }>; listColors: Record<string, string> }) {
+  for (const type of Object.keys(mealTypeLook) as MealType[]) {
+    const color = look.types[type].color;
+    mealTypeLook[type] =
+      color === DEFAULT_LOOK.types[type].color
+        ? originalTypeLook[type] // the design's own badge colours
+        : { line: color, bg: color, fg: inkFor(color) };
+  }
+  Object.assign(mealColorFill, look.listColors);
+}
+
+const inkFor = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6
+    ? colors.ink
+    : colors.onDark;
 };
 
 // Press feedback, shared by every button (components/Tap.tsx) and the date circles.

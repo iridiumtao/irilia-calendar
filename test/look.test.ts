@@ -16,9 +16,11 @@ import type { CalendarContext } from '../src/data/context';
 import {
   DEFAULT_LOOK,
   listenLook,
+  replaceLook,
   resetLook,
   setListColor,
   setTypeColor,
+  setTypeName,
   setTypeIcon,
   type Look,
 } from '../src/data/look';
@@ -103,7 +105,10 @@ describe('data layer', () => {
     await setTypeIcon(as(EDITOR), DEFAULT_LOOK, MealType.EatOut, MealIcon.Pizza);
     const look = await serverLook(VIEWER);
     expect(look.types[MealType.Cook]).toEqual({ icon: DEFAULT_LOOK.types[MealType.Cook].icon, color: '#2F6FB5' });
-    expect(look.types[MealType.EatOut]).toEqual({ icon: MealIcon.Pizza, color: DEFAULT_LOOK.types[MealType.EatOut].color });
+    expect(look.types[MealType.EatOut]).toEqual({
+      icon: MealIcon.Pizza,
+      color: DEFAULT_LOOK.types[MealType.EatOut].color,
+    });
     expect((await stored())?.updatedBy).toBe(EDITOR);
   });
 
@@ -113,6 +118,29 @@ describe('data layer', () => {
     const look = await serverLook(OWNER);
     expect(look.types[MealType.Cook].icon).toBe(taken);
     expect(look.types[MealType.Leftovers].icon).toBe(DEFAULT_LOOK.types[MealType.Cook].icon);
+  });
+
+  it('renames a type for everyone, and an empty name goes back to the default', async () => {
+    await setTypeName(as(EDITOR), MealType.EatOut, '  Takeout ');
+    expect((await serverLook(VIEWER)).types[MealType.EatOut].name).toBe('Takeout');
+    await setTypeName(as(OWNER), MealType.EatOut, '');
+    expect((await serverLook(VIEWER)).types[MealType.EatOut].name).toBeUndefined();
+  });
+
+  it('restores the full shared look with its custom names and exact icon assignments', async () => {
+    const ctx = as(OWNER);
+    await setTypeIcon(ctx, DEFAULT_LOOK, MealType.Cook, MealIcon.Pizza);
+    await setTypeIcon(ctx, await serverLook(OWNER), MealType.EatOut, MealIcon.ChefHat);
+    await setTypeName(ctx, MealType.EatOut, 'Takeout');
+    await setTypeColor(ctx, MealType.Cook, '#123ABC');
+    await setListColor(ctx, MealColor.Color2, '#FBE7A1');
+    const before = await serverLook(OWNER);
+
+    await resetLook(ctx);
+    expect(await serverLook(VIEWER)).toEqual(DEFAULT_LOOK);
+    await replaceLook(ctx, before);
+
+    expect(await serverLook(VIEWER)).toEqual(before);
   });
 
   it('changes a list color', async () => {
@@ -153,7 +181,12 @@ describe('Security Rules', () => {
   });
 
   it("agrees with can(role, 'editLook')", async () => {
-    const cases: Array<[string, Role | null]> = [[OWNER, Role.Owner], [EDITOR, Role.Editor], [VIEWER, Role.Viewer], [STRANGER, null]];
+    const cases: Array<[string, Role | null]> = [
+      [OWNER, Role.Owner],
+      [EDITOR, Role.Editor],
+      [VIEWER, Role.Viewer],
+      [STRANGER, null],
+    ];
     for (const [uid, role] of cases) {
       const write = setTypeColor(as(uid), MealType.Cook, '#123456');
       await (can(role, 'editLook') ? assertSucceeds(write) : assertFails(write));
@@ -165,15 +198,16 @@ describe('Security Rules', () => {
       setDoc(lookRef(OWNER), { ...data, updatedBy: OWNER, updatedAt: serverTimestamp() }, { merge: true });
     await assertFails(write({ types: { [MealType.Cook]: { icon: 'rocket' } } }));
     await assertFails(write({ types: { brunch: { icon: MealIcon.Pot } } }));
+    await assertFails(write({ types: { [MealType.Cook]: { name: 'x'.repeat(31) } } }));
+    await assertFails(write({ types: { [MealType.Cook]: { name: 7 } } }));
+    await assertSucceeds(write({ types: { [MealType.Cook]: { name: 'Home cooking' } } }));
     await assertFails(write({ listColors: { [MealColor.Color1]: '#000000' } }));
     await assertSucceeds(write({ types: { [MealType.Cook]: { icon: MealIcon.Heart } } }));
   });
 
   it('needs the authorship stamp, allows only the look document, and no delete', async () => {
     await assertFails(setDoc(lookRef(OWNER), { types: {} }, { merge: true }));
-    await assertFails(
-      setDoc(lookRef(OWNER, 'other'), { updatedBy: OWNER, updatedAt: serverTimestamp() }),
-    );
+    await assertFails(setDoc(lookRef(OWNER, 'other'), { updatedBy: OWNER, updatedAt: serverTimestamp() }));
     await resetLook(as(OWNER));
     await assertFails(deleteDoc(lookRef(OWNER)));
   });

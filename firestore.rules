@@ -44,11 +44,17 @@ service cloud.firestore {
       return !(t in types) || !('icon' in types[t]) || types[t].icon in ['pot', 'pan', 'hat', 'bowl',
         'fork', 'pizza', 'burger', 'cup', 'box', 'fridge', 'takeout', 'apple', 'nose', 'paw', 'ask', 'heart'];
     }
+    // A meal type's own name ("Takeout" for eat out): short text; empty means the default name.
+    function lookNameOk(types, t) {
+      return !(t in types) || !('name' in types[t]) || (types[t].name is string && types[t].name.size() <= 30);
+    }
     function validLook(d) {
       let types = d.get('types', {});
       return types.keys().hasOnly(['self cook', 'eat out', 'leftovers', 'not sure']) &&
         lookIconOk(types, 'self cook') && lookIconOk(types, 'eat out') &&
         lookIconOk(types, 'leftovers') && lookIconOk(types, 'not sure') &&
+        lookNameOk(types, 'self cook') && lookNameOk(types, 'eat out') &&
+        lookNameOk(types, 'leftovers') && lookNameOk(types, 'not sure') &&
         d.get('listColors', {}).keys().hasOnly(['color2', 'color3', 'color4', 'color5']);
     }
 

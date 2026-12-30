@@ -1,0 +1,660 @@
+import { useEffect, useRef, useState } from 'react';
+import { BackHandler, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { can } from '../../calendar/permissions';
+import { DEFAULT_LOOK, LIST_COLORS, type Look } from '../../model/appearanceDefaults';
+import { DEFAULT_BACKGROUND, DEFAULT_MEMBER_COLORS, DEFAULT_MY_COLOR } from '../../model/appearanceDefaults';
+import { MealColor, MealIcon, MealType, type HexColor, type ListColor } from '../../model/mealPlan';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { fromHsl, toHsl } from './colorMath';
+import { EdgeSwipeBack } from '../components/gestures';
+import { Tap } from '../components/Tap';
+import { t, type TextKey } from '../i18n';
+import { ChevronIcon, MealIconShape, MealTypeIcon } from '../icons';
+import { defaultTypeLabel, typeLabel, type People } from '../people';
+import { colors, fonts } from '../theme';
+
+const TYPES = [MealType.Cook, MealType.EatOut, MealType.Leftovers, MealType.NotSure];
+const LIST_LABELS: Record<string, TextKey> = {
+  [MealColor.Color2]: 'colorBlue',
+  [MealColor.Color3]: 'colorMint',
+  [MealColor.Color4]: 'colorPeach',
+  [MealColor.Color5]: 'colorLilac',
+};
+const SUGGESTED: HexColor[] = [
+  DEFAULT_BACKGROUND,
+  DEFAULT_MY_COLOR,
+  ...DEFAULT_MEMBER_COLORS,
+  ...TYPES.map((type) => DEFAULT_LOOK.types[type].color),
+  ...LIST_COLORS.map((c) => DEFAULT_LOOK.listColors[c]),
+].filter((c, i, all) => all.indexOf(c) === i);
+const ICONS: { icon: MealIcon; label: TextKey }[] = [
+  { icon: MealIcon.Pot, label: 'iconPot' },
+  { icon: MealIcon.Pan, label: 'iconPan' },
+  { icon: MealIcon.ChefHat, label: 'iconHat' },
+  { icon: MealIcon.Bowl, label: 'iconBowl' },
+  { icon: MealIcon.Fork, label: 'iconFork' },
+  { icon: MealIcon.Pizza, label: 'iconPizza' },
+  { icon: MealIcon.Burger, label: 'iconBurger' },
+  { icon: MealIcon.Drink, label: 'iconCup' },
+  { icon: MealIcon.Container, label: 'iconBox' },
+  { icon: MealIcon.Fridge, label: 'iconFridge' },
+  { icon: MealIcon.Takeout, label: 'iconTakeout' },
+  { icon: MealIcon.Apple, label: 'iconApple' },
+  { icon: MealIcon.Nose, label: 'iconNose' },
+  { icon: MealIcon.Paw, label: 'iconPaw' },
+];
+const isHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s);
+
+type SettingsScreenProps = {
+  people: People;
+  look: Look;
+  background: HexColor;
+  onBackground: (color: HexColor) => void;
+  onMemberColor: (uid: string, color: HexColor) => void;
+  onTypeColor: (type: MealType, color: HexColor) => void;
+  onTypeIcon: (type: MealType, icon: MealIcon) => void;
+  onTypeName: (type: MealType, name: string) => void; // empty goes back to the built-in name // another type with this icon takes the old one // shared with everyone in the calendar
+  onListColor: (color: ListColor, hex: HexColor) => void; // shared too
+  onReset: () => void; // the original look, shared and on this phone
+  onUndoReset: () => void;
+  onOpenLicenses: () => void;
+  onBack: () => void;
+};
+
+type Editing = {
+  title: string;
+  value: HexColor;
+  onPick: (color: HexColor) => void;
+  type?: MealType; // a meal type also picks its icon
+};
+
+// Settings: the colours of the app. Your background and the member colours are only on this phone;
+// meal colours and list backgrounds change for everyone in the calendar, so viewers can't change them.
+export function SettingsScreen(props: SettingsScreenProps) {
+  const { people, look, background, onBack } = props;
+  const { me, partner } = people;
+  const canEditLook = can(people.myRole, 'editLook');
+  const insets = useSafeAreaInsets();
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onBack]);
+  const edit = (title: string, value: HexColor, onPick: (color: HexColor) => void, type?: MealType) =>
+    setEditing({
+      title,
+      value,
+      type,
+      onPick: (color) => {
+        setCanUndo(false);
+        onPick(color);
+      },
+    });
+
+  return (
+    <EdgeSwipeBack style={[styles.page, { backgroundColor: background }]} onBack={onBack}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 32,
+          paddingLeft: insets.left + 16,
+          paddingRight: insets.right + 16,
+        }}
+      >
+        <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
+          <ChevronIcon direction="left" size={22} color={colors.ink} />
+          <Text style={styles.backText}>{t('sharingLink')}</Text>
+        </Tap>
+        <Text accessibilityRole="header" style={styles.title}>
+          {t('settingsTitle')}
+        </Text>
+        <Preview people={people} look={look} background={background} />
+
+        <Section title={t('mainColors')} columns={3}>
+          <Swatch
+            label={t('backgroundLabel')}
+            value={background}
+            onPress={() => edit(t('backgroundLabel'), background, props.onBackground)}
+          />
+          <Swatch
+            label={t('youLabel')}
+            value={me.dot}
+            onPress={() => edit(t('youLabel'), me.dot, (c) => props.onMemberColor(me.uid, c))}
+          />
+          {partner && (
+            <Swatch
+              label={partner.name}
+              value={partner.dot}
+              onPress={() => edit(partner.name, partner.dot, (c) => props.onMemberColor(partner.uid, c))}
+            />
+          )}
+        </Section>
+
+        <Section title={t('mealIcons')} columns={4}>
+          {TYPES.map((type) => (
+            <Swatch
+              key={type}
+              label={typeLabel(type)}
+              value={look.types[type].color}
+              icon={type}
+              disabled={!canEditLook}
+              onPress={() => edit(typeLabel(type), look.types[type].color, (c) => props.onTypeColor(type, c), type)}
+            />
+          ))}
+        </Section>
+
+        <Section title={t('listBackgrounds')} columns={4}>
+          {LIST_COLORS.map((c) => (
+            <Swatch
+              key={c}
+              label={t(LIST_LABELS[c])}
+              value={look.listColors[c]}
+              showLabel={false} // the colour says it; the names stay for screen readers
+              disabled={!canEditLook}
+              onPress={() => edit(t(LIST_LABELS[c]), look.listColors[c], (hex) => props.onListColor(c, hex))}
+            />
+          ))}
+        </Section>
+
+        {partner && <Text style={styles.note}>{t('settingsNote', { name: partner.name })}</Text>}
+        <View style={styles.resetRow}>
+          {canUndo ? (
+            <Tap
+              accessibilityRole="button"
+              onPress={() => {
+                setCanUndo(false);
+                props.onUndoReset();
+              }}
+              style={styles.textButton}
+            >
+              <Text style={styles.textButtonText}>{t('undo')}</Text>
+            </Tap>
+          ) : (
+            <Tap
+              accessibilityRole="button"
+              onPress={() => {
+                props.onReset();
+                setCanUndo(true);
+              }}
+              style={styles.textButton}
+            >
+              <Text style={styles.textButtonText}>{t('originalLook')}</Text>
+            </Tap>
+          )}
+        </View>
+        <Tap accessibilityRole="link" onPress={props.onOpenLicenses} style={styles.licenses}>
+          <Text style={styles.licensesText}>{t('licenses')}</Text>
+        </Tap>
+      </ScrollView>
+      {editing && (
+        <ColorSheet
+          editing={editing}
+          look={look}
+          onName={(name) => {
+            setCanUndo(false);
+            if (editing.type) props.onTypeName(editing.type, name);
+          }}
+          onIcon={(icon) => {
+            setCanUndo(false);
+            if (editing.type) props.onTypeIcon(editing.type, icon);
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </EdgeSwipeBack>
+  );
+}
+
+function Section({ title, columns, children }: { title: string; columns: number; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        {title}
+      </Text>
+      <View style={styles.grid}>
+        {(Array.isArray(children) ? children.flat() : [children]).filter(Boolean).map((child, i) => (
+          <View key={i} style={{ width: `${100 / columns}%` }}>
+            {child}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+type SwatchProps = {
+  label: string; // also what screen readers say when the name isn't shown
+  value: HexColor;
+  icon?: MealType;
+  disabled?: boolean;
+  showLabel?: boolean;
+  onPress: () => void;
+};
+
+// A round colour with its name below, as in the design.
+function Swatch({ label, value, icon, disabled, showLabel = true, onPress }: SwatchProps) {
+  return (
+    <Tap
+      accessibilityRole="button"
+      accessibilityLabel={t('changeColorOf', { name: label })}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      shade={false}
+      onPress={onPress}
+      style={styles.swatchButton}
+    >
+      <View style={[styles.swatch, icon ? styles.iconSwatch : { backgroundColor: value }]}>
+        {icon && <MealTypeIcon type={icon} size={26} color={value} />}
+      </View>
+      {showLabel && (
+        <Text numberOfLines={1} style={styles.swatchLabel}>
+          {label}
+        </Text>
+      )}
+    </Tap>
+  );
+}
+
+// A few days drawn in your colours, so you see a change before going back to the calendar.
+function Preview({ people, look, background }: { people: People; look: Look; background: HexColor }) {
+  const days = [
+    { fill: look.listColors[MealColor.Color2], type: MealType.Cook },
+    { fill: '#FFFFFF', type: MealType.EatOut },
+    { fill: look.listColors[MealColor.Color3], type: MealType.Leftovers },
+    { fill: look.listColors[MealColor.Color4], type: MealType.NotSure },
+    { fill: look.listColors[MealColor.Color5], type: null },
+  ];
+  return (
+    <View accessibilityLabel={t('previewLook')} style={[styles.preview, { backgroundColor: background }]}>
+      <View style={styles.previewDays}>
+        {days.map((d, i) => (
+          <View key={i} style={[styles.previewDay, { backgroundColor: d.fill }]}>
+            <Text style={styles.previewNum}>{12 + i}</Text>
+            {d.type && (
+              <View style={[styles.previewBadge, { backgroundColor: background }]}>
+                <MealTypeIcon type={d.type} size={14} color={look.types[d.type].color} />
+              </View>
+            )}
+          </View>
+        ))}
+      </View>
+      <View style={styles.legend}>
+        {[people.me, people.partner].map(
+          (p, i) =>
+            p && (
+              <View key={p.uid} style={[styles.chip, { backgroundColor: p.dot }]}>
+                <Text style={[styles.chipText, { color: p.dotInk }]}>{i === 0 ? t('youLabel') : p.name}</Text>
+              </View>
+            ),
+        )}
+      </View>
+    </View>
+  );
+}
+
+// Pick a suggested colour, which shows at once, or type a colour code. Done closes the sheet.
+type ColorSheetProps = {
+  editing: Editing;
+  look: Look;
+  onIcon: (icon: MealIcon) => void;
+  onName: (name: string) => void;
+  onClose: () => void;
+};
+
+function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps) {
+  // A meal type's name: tap the title to rename it. Saved after a pause in typing, and on Done.
+  const type = editing.type;
+  const [name, setName] = useState(type ? (look.types[type].name ?? '') : '');
+  const savedName = useRef(name);
+  const saveName = (next: string) => {
+    if (next.trim() === savedName.current.trim()) return;
+    savedName.current = next;
+    onName(next);
+  };
+  useEffect(() => {
+    if (!type) return;
+    const timer = setTimeout(() => saveName(name), 800);
+    return () => clearTimeout(timer);
+  });
+  const [tab, setTab] = useState<'icon' | 'color'>(editing.type ? 'icon' : 'color');
+  const insets = useSafeAreaInsets();
+  const [value, setValue] = useState(editing.value.toUpperCase());
+  const [code, setCode] = useState(editing.value.toUpperCase());
+  const pick = (color: HexColor) => {
+    const next = color.toUpperCase();
+    setValue(next);
+    setCode(next);
+    if (next !== value) editing.onPick(next);
+  };
+  const done = () => {
+    if (type) saveName(name);
+    if (isHex(code)) pick(code);
+    onClose();
+  };
+  return (
+    <Modal transparent animationType="slide" onRequestClose={done}>
+      <Tap
+        accessibilityRole="button"
+        accessibilityLabel={t('close')}
+        shade={false}
+        onPress={done}
+        style={styles.scrim}
+      />
+      <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} accessibilityLabel={editing.title}>
+        <View style={styles.sheetTop}>
+          {type ? (
+            <TextInput
+              accessibilityLabel={t('typeNameLabel', { name: defaultTypeLabel(type) })}
+              value={name}
+              placeholder={defaultTypeLabel(type)}
+              placeholderTextColor={colors.ink}
+              onChangeText={setName}
+              onBlur={() => saveName(name)}
+              maxLength={30}
+              returnKeyType="done"
+              style={[styles.sheetTitle, styles.nameInput]}
+            />
+          ) : (
+            <Text accessibilityRole="header" style={styles.sheetTitle}>
+              {editing.title}
+            </Text>
+          )}
+          <Tap accessibilityRole="button" onPress={done} style={styles.doneButton}>
+            <Text style={styles.doneText}>{t('done')}</Text>
+          </Tap>
+        </View>
+        {editing.type && (
+          <View style={styles.tabs}>
+            {(['icon', 'color'] as const).map((k) => (
+              <Tap
+                key={k}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: tab === k }}
+                onPress={() => setTab(k)}
+                style={[styles.tab, tab === k && styles.tabOn]}
+              >
+                <Text style={[styles.tabText, tab === k && styles.tabTextOn]}>
+                  {t(k === 'icon' ? 'iconTab' : 'colorTab')}
+                </Text>
+              </Tap>
+            ))}
+          </View>
+        )}
+        {tab === 'icon' && editing.type && (
+          <View style={styles.icons} accessibilityLabel={t('iconTab')}>
+            {ICONS.map(({ icon, label }) => {
+              const type = editing.type!;
+              const on = look.types[type].icon === icon;
+              // Which other type has this icon now: picking it swaps the two.
+              const usedBy = TYPES.find((other) => other !== type && look.types[other].icon === icon);
+              return (
+                <Tap
+                  key={icon}
+                  accessibilityRole="radio"
+                  accessibilityLabel={usedBy ? `${t(label)}, ${typeLabel(usedBy)}` : t(label)}
+                  accessibilityState={{ selected: on }}
+                  shade={false}
+                  onPress={() => onIcon(icon)}
+                  style={styles.iconCell}
+                >
+                  <View style={[styles.iconPick, on && styles.iconPickOn]}>
+                    <MealIconShape icon={icon} size={26} color={on ? colors.onDark : value} />
+                  </View>
+                  <Text numberOfLines={1} style={styles.usedBy}>
+                    {usedBy ? typeLabel(usedBy) : ''}
+                  </Text>
+                </Tap>
+              );
+            })}
+          </View>
+        )}
+        {tab === 'color' && (
+          <>
+            <View style={styles.suggested} accessibilityLabel={t('suggestedColors')}>
+              {SUGGESTED.map((c) => {
+                const on = c.toLowerCase() === value.toLowerCase();
+                return (
+                  <Tap
+                    key={c}
+                    accessibilityRole="radio"
+                    accessibilityLabel={c}
+                    accessibilityState={{ selected: on }}
+                    shade={false}
+                    onPress={() => pick(c)}
+                    style={styles.pickCell}
+                  >
+                    <View style={[styles.pick, { backgroundColor: c }, on && styles.pickOn]} />
+                  </Tap>
+                );
+              })}
+            </View>
+            <LightSlider value={isHex(code) ? code : value} onChange={pick} />
+            <View style={styles.codeRow}>
+              <View style={[styles.codePreview, { backgroundColor: isHex(code) ? code : value }]} />
+              <TextInput
+                accessibilityLabel={t('colorCode')}
+                value={code}
+                onChangeText={(s) => setCode((s.startsWith('#') ? s : '#' + s).toUpperCase().slice(0, 7))}
+                onSubmitEditing={() => isHex(code) && pick(code)}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                style={styles.codeInput}
+              />
+            </View>
+          </>
+        )}
+      </View>
+    </Modal>
+  );
+}
+
+// "Dark to light": the same colour, lighter or darker. Drag or tap along the bar.
+function LightSlider({ value, onChange }: { value: HexColor; onChange: (color: HexColor) => void }) {
+  const [h, sat, l] = toHsl(value);
+  const [width, setWidth] = useState(1);
+  const MIN = 0.12;
+  const MAX = 0.94;
+  const at = (x: number) => fromHsl(h, sat, MIN + Math.max(0, Math.min(1, x / width)) * (MAX - MIN));
+  const pan = PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderGrant: (e) => onChange(at(e.nativeEvent.locationX)),
+    onPanResponderMove: (e) => onChange(at(e.nativeEvent.locationX)),
+  });
+  const pos = Math.max(0, Math.min(1, (l - MIN) / (MAX - MIN))) * width;
+  return (
+    <View style={styles.light}>
+      <Text style={styles.lightLabel}>{t('darkToLight')}</Text>
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={t('darkToLight')}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) =>
+          onChange(
+            fromHsl(
+              h,
+              sat,
+              Math.max(MIN, Math.min(MAX, l + (e.nativeEvent.actionName === 'increment' ? 0.06 : -0.06))),
+            ),
+          )
+        }
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={styles.track}
+        {...pan.panHandlers}
+      >
+        <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Defs>
+            <LinearGradient id="light" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={fromHsl(h, sat, MIN)} />
+              <Stop offset="0.5" stopColor={fromHsl(h, sat, (MIN + MAX) / 2)} />
+              <Stop offset="1" stopColor={fromHsl(h, sat, MAX)} />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" rx="14" fill="url(#light)" />
+        </Svg>
+        <View pointerEvents="none" style={[styles.thumb, { left: pos - 16 }]} />
+      </View>
+    </View>
+  );
+}
+
+const ring = { borderWidth: 1.5, borderColor: 'rgba(18, 36, 30, 0.16)' };
+
+const styles = StyleSheet.create({
+  page: { ...StyleSheet.absoluteFill, zIndex: 21, elevation: 21 }, // over the sharing page it opens from
+  back: {
+    alignSelf: 'flex-start',
+    height: 44,
+    paddingRight: 12,
+    marginLeft: -6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderRadius: 22,
+  },
+  backText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.ink },
+  title: {
+    marginTop: 8,
+    marginHorizontal: 8,
+    fontFamily: fonts.displayBold,
+    fontSize: 30,
+    lineHeight: 38,
+    color: colors.ink,
+  },
+  preview: {
+    marginTop: 8,
+    paddingTop: 16,
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+    borderRadius: 26,
+    ...ring,
+    borderWidth: 1,
+    borderColor: 'rgba(18, 36, 30, 0.1)',
+    gap: 14,
+  },
+  previewDays: { flexDirection: 'row', justifyContent: 'space-between' },
+  previewDay: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  previewNum: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.ink },
+  previewBadge: {
+    position: 'absolute',
+    right: -6,
+    bottom: -6,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  legend: { flexDirection: 'row', gap: 8 },
+  chip: { paddingHorizontal: 12, height: 28, borderRadius: 14, justifyContent: 'center' },
+  chipText: { fontFamily: fonts.bodySemiBold, fontSize: 13 },
+  section: { marginTop: 16, marginHorizontal: 8 },
+  sectionTitle: { marginBottom: 8, fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.ink },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
+  swatchButton: { paddingVertical: 4, borderRadius: 16, alignItems: 'center', gap: 6 },
+  swatch: { width: 48, height: 48, borderRadius: 24, ...ring, alignItems: 'center', justifyContent: 'center' },
+  iconSwatch: { backgroundColor: colors.card },
+  swatchLabel: { maxWidth: '100%', fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.ink },
+  note: {
+    marginTop: 14,
+    marginHorizontal: 8,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.inkSoft,
+    textAlign: 'center',
+  },
+  resetRow: { marginTop: 4, alignItems: 'center' },
+  textButton: { height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center' },
+  textButtonText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.inkSoft },
+  licenses: {
+    alignSelf: 'center',
+    height: 44,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    borderRadius: 22,
+    justifyContent: 'center',
+  },
+  licensesText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.inkSoft },
+  scrim: { flex: 1, backgroundColor: colors.scrim },
+  sheet: {
+    paddingTop: 16,
+    paddingHorizontal: 20,
+    borderTopLeftRadius: 32,
+    borderTopRightRadius: 32,
+    backgroundColor: colors.card,
+  },
+  sheetTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  sheetTitle: {
+    flexShrink: 1,
+    marginLeft: 4,
+    fontFamily: fonts.displayBold,
+    fontSize: 25,
+    lineHeight: 30,
+    color: colors.ink,
+  },
+  // Looks like the title, with a dotted line under it so it reads as something to tap and type.
+  nameInput: {
+    flex: 1,
+    paddingVertical: 2,
+    paddingHorizontal: 0,
+    borderBottomWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.line,
+  },
+  doneButton: { height: 44, paddingHorizontal: 12, borderRadius: 22, justifyContent: 'center' },
+  doneText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.inkSoft },
+  suggested: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
+  pickCell: { width: `${100 / 6}%`, height: 50, alignItems: 'center', justifyContent: 'center' },
+  pick: { width: 40, height: 40, borderRadius: 20, ...ring },
+  pickOn: { borderWidth: 3, borderColor: colors.ink },
+  tabs: { marginTop: 12, flexDirection: 'row', gap: 8 },
+  tab: {
+    height: 40,
+    paddingHorizontal: 18,
+    borderRadius: 20,
+    justifyContent: 'center',
+    backgroundColor: colors.selected,
+  },
+  tabOn: { backgroundColor: colors.primary },
+  tabText: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
+  tabTextOn: { color: colors.onDark },
+  icons: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
+  iconCell: { width: '25%', alignItems: 'center', gap: 2 },
+  iconPick: { width: 52, height: 52, borderRadius: 26, ...ring, alignItems: 'center', justifyContent: 'center' },
+  iconPickOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  usedBy: { height: 15, fontFamily: fonts.body, fontSize: 12, lineHeight: 15, color: colors.inkSoft },
+  light: { marginTop: 14, gap: 8 },
+  lightLabel: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.ink },
+  track: { height: 28, borderRadius: 14, justifyContent: 'center' },
+  thumb: {
+    position: 'absolute',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: colors.card,
+    boxShadow: '0 0 0 1.5px #22302D',
+  },
+  codeRow: { marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  codePreview: { width: 48, height: 48, borderRadius: 24, ...ring },
+  codeInput: {
+    flex: 1,
+    minWidth: 0,
+    height: 48,
+    paddingHorizontal: 16,
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    borderRadius: 24,
+    backgroundColor: colors.card,
+    fontFamily: fonts.body,
+    fontSize: 17,
+    color: colors.ink,
+  },
+});
