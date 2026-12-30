@@ -126,7 +126,7 @@ function Entry({ person, meal, emptyText, onPress }: EntryProps) {
         </View>
         {/* A planned meal's type sits beside the initial, the same size; its name is in the type chooser. */}
         {meal && (
-          <View style={[styles.dot, styles.typeDot]}>
+          <View style={[styles.dot, [styles.typeDot, { backgroundColor: colors.page }]]}>
             <MealTypeIcon type={meal.type} size={15} color={mealTypeLook[meal.type].line} strokeWidth={2.2} />
           </View>
         )}

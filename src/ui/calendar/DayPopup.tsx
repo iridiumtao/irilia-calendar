@@ -314,7 +314,12 @@ function PlanCard({ person, big, onPlan }: { person: Person; big?: boolean; onPl
             >
               {(pressed) => (
                 // Only the circle darkens, not the whole square around it.
-                <View style={[styles.typeCircle, big ? styles.typeCircleBig : styles.typeCircleSmall]}>
+                <View
+                  style={[
+                    [styles.typeCircle, { backgroundColor: colors.page }],
+                    big ? styles.typeCircleBig : styles.typeCircleSmall,
+                  ]}
+                >
                   {pressed && <View style={styles.typeShade} />}
                   <MealTypeIcon type={type} size={big ? 26 : 22} color={mealTypeLook[type].line} strokeWidth={2} />
                 </View>

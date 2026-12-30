@@ -1,0 +1,93 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { DEFAULT_LOOK } from '../../model/appearanceDefaults';
+import { MealColor, MealIcon, MealType, Role } from '../../model/mealPlan';
+import { setLanguageForTests } from '../i18n';
+import type { People, Person } from '../people';
+import { SettingsScreen } from './SettingsScreen';
+
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#4B635F', dotInk: '#fff' };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#EACAEE', dotInk: '#000' };
+
+const setup = async (people: Partial<People> = {}) => {
+  const props = {
+    people: { me: mia, partner: leo, myRole: Role.Owner, partnerRole: Role.Editor, canEdit: true, ...people },
+    look: DEFAULT_LOOK,
+    background: '#E8F3F1',
+    onBackground: jest.fn(),
+    onMemberColor: jest.fn(),
+    onTypeColor: jest.fn(),
+    onTypeIcon: jest.fn(),
+    onTypeName: jest.fn(),
+    onListColor: jest.fn(),
+    onReset: jest.fn(),
+    onUndoReset: jest.fn(),
+    onOpenLicenses: jest.fn(),
+    onBack: jest.fn(),
+  };
+  await render(<SettingsScreen {...props} />);
+  return props;
+};
+
+describe('SettingsScreen', () => {
+  beforeEach(() => setLanguageForTests('en'));
+
+  it('changes your colour from a suggested one', async () => {
+    const { onMemberColor } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change color: You' }));
+    await fireEvent.press(screen.getByRole('radio', { name: '#F2C230' }));
+    expect(onMemberColor).toHaveBeenCalledWith('mia', '#F2C230');
+  });
+
+  it('picks a meal type’s icon, showing which type has each icon now', async () => {
+    const { onTypeIcon } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change color: Eat out' }));
+    expect(screen.getByRole('radio', { name: 'Chef hat, Self cook' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Pizza' }));
+    expect(onTypeIcon).toHaveBeenCalledWith(MealType.EatOut, MealIcon.Pizza);
+  });
+
+  it('takes a typed colour code for a meal type', async () => {
+    const { onTypeColor } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change color: Eat out' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Color' }));
+    await fireEvent.changeText(screen.getByLabelText('Color code'), '123abc');
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(onTypeColor).toHaveBeenCalledWith(MealType.EatOut, '#123ABC');
+  });
+
+  it('renames a meal type from the sheet title', async () => {
+    const { onTypeName } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change color: Eat out' }));
+    await fireEvent.changeText(screen.getByLabelText('Name for Eat out'), 'Takeout');
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(onTypeName).toHaveBeenCalledWith(MealType.EatOut, 'Takeout');
+  });
+
+  it('changes a list background', async () => {
+    const { onListColor } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change color: Mint' }));
+    await fireEvent.press(screen.getByRole('radio', { name: '#FFD6BC' }));
+    expect(onListColor).toHaveBeenCalledWith(MealColor.Color3, '#FFD6BC');
+  });
+
+  it('goes back to the original look, with Undo', async () => {
+    const { onReset, onUndoReset } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back to the original look' }));
+    expect(onReset).toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(onUndoReset).toHaveBeenCalled();
+  });
+
+  it('lets a viewer change only their own phone’s colours', async () => {
+    await setup({ myRole: Role.Viewer, canEdit: false });
+    expect(screen.getByRole('button', { name: 'Change color: You' }).props.accessibilityState).toMatchObject({
+      disabled: false,
+    });
+    expect(screen.getByRole('button', { name: 'Change color: Eat out' }).props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+  });
+});

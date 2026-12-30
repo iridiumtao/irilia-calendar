@@ -1,7 +1,7 @@
 import { doc, onSnapshot, setDoc, type FirestoreError, type Unsubscribe } from '@react-native-firebase/firestore';
 import type { HexColor, ListColor, MealIcon, MealType } from '../model/mealPlan';
 import { stamp, type CalendarContext } from './context';
-import { DEFAULT_LOOK, iconChange, isHexColor, readLook, type Look } from './lookValues';
+import { DEFAULT_LOOK, iconChange, isHexColor, readLook, TYPE_NAME_MAX, type Look } from './lookValues';
 
 export * from './lookValues';
 
@@ -31,6 +31,11 @@ export function setTypeIcon(ctx: CalendarContext, look: Look, type: MealType, ic
 export function setTypeColor(ctx: CalendarContext, type: MealType, color: HexColor): Promise<void> {
   if (!isHexColor(color)) return notAColor(color);
   return writeLook(ctx, { types: { [type]: { color: color.toUpperCase() } } });
+}
+
+// Renames a meal type for everyone in the calendar; an empty name goes back to the default.
+export function setTypeName(ctx: CalendarContext, type: MealType, name: string): Promise<void> {
+  return writeLook(ctx, { types: { [type]: { name: name.trim().slice(0, TYPE_NAME_MAX) } } });
 }
 
 export function setListColor(ctx: CalendarContext, listColor: ListColor, color: HexColor): Promise<void> {

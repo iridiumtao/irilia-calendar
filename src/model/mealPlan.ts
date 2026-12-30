@@ -66,7 +66,9 @@ export type HexColor = string; // '#RRGGBB'
 // calendars/{cid}/settings/look: the look every member sees (ADR-0004 外觀設定). Fields may be
 // missing; the app fills them from its built-in defaults (src/data/look.ts).
 export type CalendarLook = {
-  types: Record<MealType, { icon: MealIcon; color: HexColor }>;
+  // name: what the family calls this type instead of its default ("Takeout" for Eat out); absent or
+  // empty means the default.
+  types: Record<MealType, { icon: MealIcon; color: HexColor; name?: string }>;
   listColors: Record<ListColor, HexColor>;
   updatedBy: string;
   updatedAt: Timestamp;

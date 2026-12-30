@@ -33,6 +33,7 @@ type MembersScreenProps = {
   onStopSharing: () => void;
   onLeave: () => void;
   onSignOut: () => void;
+  onOpenSettings: () => void;
 };
 
 const roleKey: Record<Role, TextKey> = {
@@ -132,7 +133,8 @@ export function MembersScreen(props: MembersScreenProps) {
             </View>
           )}
 
-          <Button label={t('signOut')} variant="text" onPress={props.onSignOut} style={styles.signOut} />
+          <Button label={t('settingsTitle')} variant="text" onPress={props.onOpenSettings} style={styles.signOut} />
+          <Button label={t('signOut')} variant="text" onPress={props.onSignOut} style={styles.settingsGap} />
         </ScrollView>
 
         {asking === 'stop' && partner && (
@@ -214,7 +216,7 @@ function RoleChoice({ role, on, onPick }: { role: Role.Editor | Role.Viewer; on:
       accessibilityState={{ selected: on }}
       onPress={onPick}
       scale={0.98}
-      style={[styles.role, on && styles.roleOn]}
+      style={[[styles.role, { backgroundColor: colors.page }], on && styles.roleOn]}
     >
       <View style={styles.roleText}>
         <Text style={styles.roleLabel}>{t(roleKey[role])}</Text>
@@ -448,6 +450,7 @@ const styles = StyleSheet.create({
   // Only as wide as its words, like Sign out, so a stray tap beside it does nothing.
   endButton: { alignSelf: 'center' },
   signOut: { marginTop: 28, alignSelf: 'center' },
+  settingsGap: { marginTop: 4, alignSelf: 'center' },
   layer: { ...StyleSheet.absoluteFill, zIndex: 5, alignItems: 'center', justifyContent: 'center' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   dialog: {

@@ -15,6 +15,9 @@ const isMap = (value: unknown): value is Record<string, unknown> =>
 
 // The look to draw, from the stored document (undefined when nobody has changed it yet). Each field
 // that is missing or cannot be drawn (Rules check only icons) falls back to its default.
+// The longest name a meal type can have; firestore.rules checks the same.
+export const TYPE_NAME_MAX = 30;
+
 export function readLook(data: unknown): Look {
   const stored = isMap(data) ? data : {};
   const types = isMap(stored.types) ? stored.types : {};
@@ -26,9 +29,14 @@ export function readLook(data: unknown): Look {
   for (const type of Object.values(MealType)) {
     const saved = isMap(types[type]) ? types[type] : {};
     look.types[type] = {
-      icon: typeof saved.icon === 'string' && ICONS.has(saved.icon) ? (saved.icon as MealIcon) : DEFAULT_LOOK.types[type].icon,
+      icon:
+        typeof saved.icon === 'string' && ICONS.has(saved.icon)
+          ? (saved.icon as MealIcon)
+          : DEFAULT_LOOK.types[type].icon,
       color: isHexColor(saved.color) ? saved.color.toUpperCase() : DEFAULT_LOOK.types[type].color,
     };
+    const name = typeof saved.name === 'string' ? saved.name.trim().slice(0, TYPE_NAME_MAX) : '';
+    if (name) look.types[type].name = name;
   }
   for (const color of LIST_COLORS) {
     const saved = listColors[color];
@@ -50,4 +58,3 @@ export function iconChange(look: Look, type: MealType, icon: MealIcon): Partial<
   const other = Object.values(MealType).find((t) => t !== type && look.types[t].icon === icon);
   return { [type]: { icon }, ...(other ? { [other]: { icon: current } } : {}) };
 }
-

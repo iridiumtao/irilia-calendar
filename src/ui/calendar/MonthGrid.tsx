@@ -108,17 +108,23 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
             {mine && <MealTypeIcon type={mine.type} size={23} color={mealTypeLook[mine.type].line} />}
           </View>
           {showTheirs && theirs && (
-            <View style={styles.theirBadge}>
+            <View style={[styles.theirBadge, { borderColor: colors.page }]}>
               <MealTypeIcon type={theirs.type} size={13} color={colors.inkSoft} strokeWidth={2} />
             </View>
           )}
           {theyShop && (
-            <View style={[styles.bag, styles.theirBag, iShop ? styles.theirBagShifted : null]}>
+            <View
+              style={[
+                [styles.bag, { borderColor: colors.page }],
+                styles.theirBag,
+                iShop ? styles.theirBagShifted : null,
+              ]}
+            >
               {!iShop && <BagIcon size={11} color={colors.inkSoft} />}
             </View>
           )}
           {iShop && (
-            <View style={[styles.bag, styles.myBag]}>
+            <View style={[[styles.bag, { borderColor: colors.page }], styles.myBag]}>
               <BagIcon size={11} color={colors.onDark} />
             </View>
           )}

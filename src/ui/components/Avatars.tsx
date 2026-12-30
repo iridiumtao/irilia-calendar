@@ -12,7 +12,14 @@ export function Avatars({ people: { me, partner }, onPress }: { people: People; 
   return (
     <Tap style={styles.avatars} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
       {list.map((p, i) => (
-        <View key={p.uid} style={[styles.avatar, { backgroundColor: p.dot }, i > 0 && styles.avatarStacked]}>
+        <View
+          key={p.uid}
+          style={[
+            styles.avatar,
+            { backgroundColor: p.dot },
+            i > 0 && [styles.avatarStacked, { borderColor: colors.page }],
+          ]}
+        >
           <Text style={[styles.avatarText, { color: p.dotInk }]}>{p.initial}</Text>
         </View>
       ))}

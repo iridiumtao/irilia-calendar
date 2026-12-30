@@ -22,6 +22,7 @@ const setup = async (people: Partial<People>, overrides: Partial<React.Component
     onStopSharing: jest.fn(),
     onLeave: jest.fn(),
     onSignOut: jest.fn(),
+    onOpenSettings: jest.fn(),
     ...overrides,
   };
   await render(<MembersScreen {...props} />);
