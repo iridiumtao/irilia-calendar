@@ -71,12 +71,14 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [ ] 狀態列本身（UI）
 - [x] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒（`npm run test:rules`，餐點與購物行程）
 - [ ] 外觀設定（[ADR-0004](0004-meal-plan-data-model-and-sharing.md) 外觀設定）
-  - [ ] Schema 調整：`MealColor` 改為 4 個，`Meal.backgroundColor` 可為 null（白色）；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`、`e2e/phase0/model.mjs`
-  - [ ] 主題顏色（背景、自己、其他成員）存在手機上，依 uid 分開
-  - [ ] 共用外觀：餐點類型的圖示與顏色、清單底色寫入 `settings/look`；選了已被使用的圖示時兩個類型互換
+  - [x] Schema 調整：`MealColor` 維持 5 個，`color1` 是白色；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`
+  - [x] 主題顏色（背景、自己、其他成員）存在手機上，依 uid 分開（`src/data/themeColors.ts`）
+  - [x] 共用外觀：餐點類型的圖示與顏色、清單底色寫入 `settings/look`；選了已被使用的圖示時兩個類型互換（`src/data/look.ts`）
   - [ ] 恢復原本樣子
+    - [x] 資料層：`resetLook` 與 `themeColorsFile(...).clear()`
+    - [ ] 按鈕與 Undo（UI）
   - [ ] 設定頁（UI）
-  - [ ] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值
+  - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）
 
 ### Phase 2 — Sharing
 - [ ] 用 email 邀請與接受邀請
@@ -99,7 +101,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作（`test/sharing.test.ts`；規則已寫好，資料函式與畫面還沒做）
 - [ ] 被移出的成員手機上已下載的內容仍可唯讀查看，並只收到一次說明
 - [ ] 共用外觀對所有成員生效；Viewer 只能看共用外觀，仍可改自己的主題顏色
-- [ ] Security Rules Emulator 測試：Viewer 與非成員不能改 `settings/look`
+- [x] Security Rules Emulator 測試：Viewer 與非成員不能改 `settings/look`（`test/look.test.ts`）
 
 ### Phase 3 — Product Features
 - [ ] 帳號刪除及資料匯出
