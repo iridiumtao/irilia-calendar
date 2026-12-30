@@ -41,6 +41,16 @@ describe('SettingsScreen', () => {
     expect(onMemberColor).toHaveBeenCalledWith('mia', '#F2C230');
   });
 
+  it('saves the original color again when it is reselected in the same sheet', async () => {
+    const { onMemberColor } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change color: You' }));
+    await fireEvent.press(screen.getByRole('radio', { name: '#F2C230' }));
+    await fireEvent.press(screen.getByRole('radio', { name: '#4B635F' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+
+    expect(onMemberColor.mock.calls).toEqual([['mia', '#F2C230'], ['mia', '#4B635F']]);
+  });
+
   it('picks a meal type’s icon, showing which type has each icon now', async () => {
     const { onTypeIcon } = await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Change color: Eat out' }));

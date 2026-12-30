@@ -1,13 +1,14 @@
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import type { Meal, Trip } from '../../model/mealPlan';
+import type { Look } from '../../model/appearanceDefaults';
+import type { HexColor, Meal, Trip } from '../../model/mealPlan';
 import { useSwipePager } from '../components/gestures';
 import { Tap } from '../components/Tap';
 import { addDays, shortDate, weekdayName } from '../dates';
 import { t } from '../i18n';
-import { BagIcon, MealTypeIcon } from '../icons';
-import { mealTitle, typeLabel, type People, type Person } from '../people';
-import { cjkText, colors, fonts, mealTypeLook } from '../theme';
+import { BagIcon, MealIconShape } from '../icons';
+import { defaultTypeLabel, mealTitle, type People, type Person } from '../people';
+import { cjkText, colors, fonts } from '../theme';
 import { tripLeft, tripTitle } from '../todos/trips';
 
 type Doc<T> = T & { id: string };
@@ -16,6 +17,8 @@ type TodayCardProps = {
   day: string; // the day shown: today unless swiped to another
   today: string;
   people: People;
+  look: Look;
+  background: HexColor;
   mine?: Meal;
   theirs?: Meal;
   trips: Doc<Trip>[]; // the day's lists, yours first
@@ -36,7 +39,7 @@ const dayTitle = (day: string, today: string) =>
 
 // The Today card. Swiped sideways it shows other days; the calendar marks that day with a glow.
 export function TodayCard(props: TodayCardProps) {
-  const { day, today, people, mine, theirs, trips, onOpen, onOpenTrip, onStep } = props;
+  const { day, today, people, look, background, mine, theirs, trips, onOpen, onOpenTrip, onStep } = props;
   const { me, partner, canEdit } = people;
   const pager = useSwipePager(onStep);
   const title = dayTitle(day, today);
@@ -61,6 +64,8 @@ export function TodayCard(props: TodayCardProps) {
           <Entry
             person={me}
             meal={mine}
+            look={look}
+            background={background}
             emptyText={canEdit ? t('planYourMeal') : t('noPlanYet')}
             onPress={() => onOpen(me)}
           />
@@ -68,6 +73,8 @@ export function TodayCard(props: TodayCardProps) {
             <Entry
               person={partner}
               meal={theirs}
+              look={look}
+              background={background}
               emptyText={canEdit ? t('planTheirMeal', { name: partner.name }) : t('noPlanYet')}
               onPress={() => onOpen(partner)}
             />
@@ -108,11 +115,19 @@ export function TodayCard(props: TodayCardProps) {
   );
 }
 
-type EntryProps = { person: Person; meal?: Meal; emptyText: string; onPress: () => void };
+type EntryProps = {
+  person: Person;
+  meal?: Meal;
+  look: Look;
+  background: HexColor;
+  emptyText: string;
+  onPress: () => void;
+};
 
-function Entry({ person, meal, emptyText, onPress }: EntryProps) {
+function Entry({ person, meal, look, background, emptyText, onPress }: EntryProps) {
   const title = meal ? mealTitle(meal) : emptyText;
-  const note = meal ? typeLabel(meal.type) : person.name;
+  const type = meal ? look.types[meal.type] : undefined;
+  const note = meal ? type?.name || defaultTypeLabel(meal.type) : person.name;
   return (
     <Tap
       accessibilityRole="button"
@@ -125,9 +140,9 @@ function Entry({ person, meal, emptyText, onPress }: EntryProps) {
           <Text style={[styles.initial, { color: person.dotInk }]}>{person.initial}</Text>
         </View>
         {/* A planned meal's type sits beside the initial, the same size; its name is in the type chooser. */}
-        {meal && (
-          <View style={[styles.dot, [styles.typeDot, { backgroundColor: colors.page }]]}>
-            <MealTypeIcon type={meal.type} size={15} color={mealTypeLook[meal.type].line} strokeWidth={2.2} />
+        {type && (
+          <View style={[styles.dot, styles.typeDot, { backgroundColor: background }]}>
+            <MealIconShape icon={type.icon} size={15} color={type.color} strokeWidth={2.2} />
           </View>
         )}
       </View>
@@ -171,7 +186,6 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: colors.page,
   },
   text: { flex: 1, minWidth: 0 },
   entryTitle: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 19, color: colors.ink },

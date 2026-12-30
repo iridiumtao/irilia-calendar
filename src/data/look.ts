@@ -43,10 +43,15 @@ export function setListColor(ctx: CalendarContext, listColor: ListColor, color: 
   return writeLook(ctx, { listColors: { [listColor]: color.toUpperCase() } });
 }
 
+// Writes the complete shared look in one operation, including any custom names.
+export function replaceLook(ctx: CalendarContext, look: Look): Promise<void> {
+  return setDoc(lookRef(ctx), { ...look, ...stamp(ctx) });
+}
+
 // 「恢復原本樣子」 for the shared part: writes every default back. The theme colors on this phone are
 // cleared separately (themeColorsFile(...).clear()). Undo stays on screen only (ADR-0004).
 export function resetLook(ctx: CalendarContext): Promise<void> {
-  return setDoc(lookRef(ctx), { ...DEFAULT_LOOK, ...stamp(ctx) });
+  return replaceLook(ctx, DEFAULT_LOOK);
 }
 
 export type LookListing = {

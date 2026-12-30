@@ -3,7 +3,8 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../components/Tap';
 
-import type { Meal, Trip } from '../../model/mealPlan';
+import type { Look } from '../../model/appearanceDefaults';
+import type { HexColor, Meal, Trip } from '../../model/mealPlan';
 import { addDays, monthName, monthOf, yearOfMonth } from '../dates';
 import { t } from '../i18n';
 import { Avatars } from '../components/Avatars';
@@ -19,6 +20,8 @@ type Doc<T> = T & { id: string };
 type CalendarScreenProps = {
   today: string;
   people: People;
+  look: Look;
+  background: HexColor;
   meals: Doc<Meal>[];
   trips: Doc<Trip>[];
   bottomSpace: number;
@@ -31,7 +34,8 @@ type CalendarScreenProps = {
 
 // Memoised so opening the day pop-up does not redraw the whole month underneath it.
 export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreenProps) {
-  const { today, people, meals, trips, bottomSpace, onPickDay, onOpenMeal, onOpenMembers, onOpenTrip, header } = props;
+  const { today, people, look, background, meals, trips, bottomSpace, header } = props;
+  const { onPickDay, onOpenMeal, onOpenMembers, onOpenTrip } = props;
   const [month, setMonth] = useState(() => monthOf(today));
   // The day the day card shows; it glows on the calendar, today included.
   const [selected, setSelected] = useState(today);
@@ -94,6 +98,8 @@ export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreen
         today={today}
         selected={selected}
         people={people}
+        look={look}
+        background={background}
         dayData={dayData}
         onPickDay={pickDay}
         onStepMonth={(step) => setMonth(month + step)}
@@ -102,6 +108,8 @@ export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreen
         day={selected}
         today={today}
         people={people}
+        look={look}
+        background={background}
         mine={shown.mine}
         theirs={shown.theirs}
         trips={[...shown.myTrips, ...shown.theirTrips]}

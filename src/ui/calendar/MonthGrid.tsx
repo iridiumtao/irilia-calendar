@@ -1,13 +1,15 @@
 import { memo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { MealColor, type Meal, type Trip } from '../../model/mealPlan';
+import { listColorHex } from '../../data/lookValues';
+import type { Look } from '../../model/appearanceDefaults';
+import { MealColor, type HexColor, type Meal, type Trip } from '../../model/mealPlan';
 import { useSwipePager } from '../components/gestures';
 import { longDate, monthCells, weekdayNames, type Cell, type MonthIndex } from '../dates';
 import { t } from '../i18n';
-import { BagIcon, MealTypeIcon } from '../icons';
-import { allDone, mealTitle, typeLabel, type People } from '../people';
-import { colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
+import { BagIcon, MealIconShape } from '../icons';
+import { allDone, defaultTypeLabel, mealTitle, type People } from '../people';
+import { colors, fonts, press } from '../theme';
 
 type Doc<T> = T & { id: string };
 
@@ -18,12 +20,15 @@ type MonthGridProps = {
   today: string;
   selected: string; // the day card's day
   people: People;
+  look: Look;
+  background: HexColor;
   dayData: (key: string) => DayData;
   onPickDay: (key: string) => void;
   onStepMonth: (step: 1 | -1) => void; // swiping the days: left for next month, right for previous
 };
 
-export function MonthGrid({ month, today, selected, people, dayData, onPickDay, onStepMonth }: MonthGridProps) {
+export function MonthGrid(props: MonthGridProps) {
+  const { month, today, selected, people, look, background, dayData, onPickDay, onStepMonth } = props;
   const pager = useSwipePager(onStepMonth);
   // The grid's own width: on a rotated phone the sides of the window sit under the camera cutout
   // and navigation bar, so the window's width would push Sunday off the screen.
@@ -51,6 +56,8 @@ export function MonthGrid({ month, today, selected, people, dayData, onPickDay, 
             glows={cell.key === selected}
             data={dayData(cell.key)}
             people={people}
+            look={look}
+            background={background}
             width={cellWidth}
             height={rowHeight}
             onPress={onPickDay}
@@ -67,27 +74,29 @@ type DayCellProps = {
   glows: boolean;
   data: DayData;
   people: People;
+  look: Look;
+  background: HexColor;
   width: number;
   height: number;
   onPress: (key: string) => void;
 };
 
 const DayCell = memo(function DayCell(props: DayCellProps) {
-  const { cell, isToday, glows, data, people, width, height, onPress } = props;
+  const { cell, isToday, glows, data, people, look, background, width, height, onPress } = props;
   const { mine, theirs, myTrips, theirTrips } = data;
   const iShop = myTrips.length > 0;
   const theyShop = theirTrips.length > 0;
   // The other person's type is left out when it matches yours (ADR-0004).
   const showTheirs = !!theirs && !(mine && mine.type === theirs.type);
-  const fill = mine ? mealColorFill[mine.backgroundColor] : colors.card;
+  const fill = mine ? listColorHex(look, mine.backgroundColor) : colors.card;
   // Page colour, not 'transparent': on Android a circle that starts transparent and later gets a
   // colour (a day from next month's row, once you move to that month) loses its rounded corners.
-  const background = cell.inMonth || (mine && mine.backgroundColor !== MealColor.Color1) ? fill : colors.page;
+  const cellFill = cell.inMonth || (mine && mine.backgroundColor !== MealColor.Color1) ? fill : background;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={cellLabel(cell.key, data, people)}
+      accessibilityLabel={cellLabel(cell.key, data, people, look)}
       onPress={() => onPress(cell.key)}
       style={[styles.cell, { width, height }]}
     >
@@ -95,7 +104,7 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
         <View
           style={[
             styles.circle,
-            { backgroundColor: background },
+            { backgroundColor: cellFill },
             isToday && styles.today,
             glows && styles.glow,
             pressed && styles.pressed,
@@ -105,17 +114,17 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
           {pressed && <View style={styles.pressShade} />}
           <Text style={[styles.number, !cell.inMonth && styles.numberOut]}>{cell.day}</Text>
           <View style={styles.mineIcon}>
-            {mine && <MealTypeIcon type={mine.type} size={23} color={mealTypeLook[mine.type].line} />}
+            {mine && <MealIconShape icon={look.types[mine.type].icon} size={23} color={look.types[mine.type].color} />}
           </View>
           {showTheirs && theirs && (
-            <View style={[styles.theirBadge, { borderColor: colors.page }]}>
-              <MealTypeIcon type={theirs.type} size={13} color={colors.inkSoft} strokeWidth={2} />
+            <View style={[styles.theirBadge, { borderColor: background }]}>
+              <MealIconShape icon={look.types[theirs.type].icon} size={13} color={colors.inkSoft} strokeWidth={2} />
             </View>
           )}
           {theyShop && (
             <View
               style={[
-                [styles.bag, { borderColor: colors.page }],
+                [styles.bag, { borderColor: background }],
                 styles.theirBag,
                 iShop ? styles.theirBagShifted : null,
               ]}
@@ -124,7 +133,7 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
             </View>
           )}
           {iShop && (
-            <View style={[[styles.bag, { borderColor: colors.page }], styles.myBag]}>
+            <View style={[[styles.bag, { borderColor: background }], styles.myBag]}>
               <BagIcon size={11} color={colors.onDark} />
             </View>
           )}
@@ -134,9 +143,9 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
   );
 });
 
-function cellLabel(key: string, { mine, theirs, myTrips, theirTrips }: DayData, { me, partner }: People) {
+function cellLabel(key: string, { mine, theirs, myTrips, theirTrips }: DayData, { me, partner }: People, look: Look) {
   const meal = (who: string, m: Meal) =>
-    t('cellMeal', { name: who, meal: mealTitle(m), type: typeLabel(m.type) }) +
+    t('cellMeal', { name: who, meal: mealTitle(m), type: look.types[m.type].name || defaultTypeLabel(m.type) }) +
     (allDone(m.items) ? `, ${t('cellDone')}` : '');
   const parts = [longDate(key)];
   if (mine) parts.push(meal(me.name, mine));
@@ -196,7 +205,6 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: colors.page,
     backgroundColor: colors.partnerSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -207,7 +215,6 @@ const styles = StyleSheet.create({
     height: 17,
     borderRadius: 9,
     borderWidth: 1.5,
-    borderColor: colors.page,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { MealColor, MealType, Role, type Meal, type Trip } from '../../model/mealPlan';
+import { DEFAULT_BACKGROUND, DEFAULT_LOOK } from '../../model/appearanceDefaults';
+import { MealColor, MealIcon, MealType, Role, type Meal, type Trip } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People } from '../people';
 import { CalendarScreen } from './CalendarScreen';
@@ -39,6 +40,8 @@ const people = (canEdit = true): People => ({
 const setup = async (overrides: Partial<React.ComponentProps<typeof CalendarScreen>> = {}) => {
   const props = {
     today: '2027-01-05',
+    look: DEFAULT_LOOK,
+    background: DEFAULT_BACKGROUND,
     people: people(),
     meals: [
       meal('2027-01-01', 'mia', MealType.Cook, 'Tofu noodle soup', true),
@@ -54,8 +57,8 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof CalendarScre
     header: null,
     ...overrides,
   };
-  await render(<CalendarScreen {...props} />);
-  return props;
+  const { rerender } = await render(<CalendarScreen {...props} />);
+  return { ...props, rerender };
 };
 
 describe('CalendarScreen', () => {
@@ -68,6 +71,22 @@ describe('CalendarScreen', () => {
         'Friday, January 1, Mia: Tofu noodle soup, Self cook, done, Leo: Sunday curry, Leftovers, list: Weekly shop',
       ),
     ).toBeTruthy();
+  });
+
+  it('updates the month and day card when only the shared look changes', async () => {
+    const { rerender, ...props } = await setup();
+    expect(screen.getByRole('button', { name: 'Mia: Thai place, Eat out' })).toBeTruthy();
+    const look = {
+      ...DEFAULT_LOOK,
+      types: {
+        ...DEFAULT_LOOK.types,
+        [MealType.EatOut]: { icon: MealIcon.Pizza, color: '#123ABC', name: 'Takeout' },
+      },
+    };
+
+    await rerender(<CalendarScreen {...props} look={look} />);
+    expect(screen.getByRole('button', { name: 'Mia: Thai place, Takeout' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Tuesday, January 5, Mia: Thai place, Takeout/ })).toBeTruthy();
   });
 
   it('opens a day when it is tapped', async () => {

@@ -25,11 +25,12 @@ import {
   firestoreListenCalendar,
   type CalendarContext,
 } from '../data';
-import { LIST_COLORS, resetLook, setListColor, setTypeName, setTypeColor, setTypeIcon, type Look } from '../data/look';
+import { replaceLook, resetLook, setListColor, setTypeName, setTypeColor, setTypeIcon, type Look } from '../data/look';
 import type { ThemeColors } from '../data/themeColors';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { LicensesScreen } from './settings/LicensesScreen';
 import { Role, type MealType } from '../model/mealPlan';
+import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
 import { firestore } from '../firebase';
 import { CalendarScreen } from './calendar/CalendarScreen';
@@ -118,7 +119,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
   // What “Back to the original look” replaced, for Undo.
-  const beforeReset = useRef<{ look: Look; saved: ThemeColors } | null>(null);
+  const beforeReset = useRef<{ ctx: CalendarContext; shared: Look | null; saved: ThemeColors } | null>(null);
+  const canEditLook = can(people.myRole, 'editLook');
   const closeMembers = useCallback(() => setMembersOpen(false), []);
   const owner = people.myRole === Role.Owner;
   const pendingInvite = usePendingInvite(calendarId, membersOpen && owner);
@@ -176,6 +178,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           <CalendarScreen
             today={todayKey()}
             people={people}
+            look={look.look}
+            background={look.background}
             meals={meals.docs}
             trips={trips.docs}
             bottomSpace={navSpace}
@@ -299,21 +303,16 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
           onListColor={(c, hex) => setListColor(ctx, c, hex).catch(notSaved)}
           onReset={() => {
-            beforeReset.current = { look: look.look, saved: look.saved };
-            resetLook(ctx).catch(notSaved);
+            beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved };
+            if (canEditLook) resetLook(ctx).catch(notSaved);
             look.clearPhoneColors();
           }}
           onUndoReset={() => {
             const before = beforeReset.current;
-            if (!before) return;
+            if (!before || before.ctx !== ctx) return;
             beforeReset.current = null;
             look.restorePhoneColors(before.saved);
-            for (const type of Object.keys(before.look.types) as MealType[]) {
-              const { icon, color } = before.look.types[type];
-              setTypeColor(ctx, type, color).catch(notSaved);
-              setTypeIcon(ctx, look.look, type, icon).catch(notSaved);
-            }
-            for (const c of LIST_COLORS) setListColor(ctx, c, before.look.listColors[c]).catch(notSaved);
+            if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
           }}
           onOpenLicenses={() => setLicensesOpen(true)}
           onBack={() => setSettingsOpen(false)}

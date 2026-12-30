@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler, Modal, PanResponder, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { can } from '../../calendar/permissions';
 import { DEFAULT_LOOK, LIST_COLORS, type Look } from '../../model/appearanceDefaults';
 import { DEFAULT_BACKGROUND, DEFAULT_MEMBER_COLORS, DEFAULT_MY_COLOR } from '../../model/appearanceDefaults';
 import { MealColor, MealIcon, MealType, type HexColor, type ListColor } from '../../model/mealPlan';
@@ -73,7 +74,8 @@ type Editing = {
 // meal colours and list backgrounds change for everyone in the calendar, so viewers can't change them.
 export function SettingsScreen(props: SettingsScreenProps) {
   const { people, look, background, onBack } = props;
-  const { me, partner, canEdit } = people;
+  const { me, partner } = people;
+  const canEditLook = can(people.myRole, 'editLook');
   const insets = useSafeAreaInsets();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [canUndo, setCanUndo] = useState(false);
@@ -141,7 +143,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
               label={typeLabel(type)}
               value={look.types[type].color}
               icon={type}
-              disabled={!canEdit}
+              disabled={!canEditLook}
               onPress={() => edit(typeLabel(type), look.types[type].color, (c) => props.onTypeColor(type, c), type)}
             />
           ))}
@@ -154,7 +156,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
               label={t(LIST_LABELS[c])}
               value={look.listColors[c]}
               showLabel={false} // the colour says it; the names stay for screen readers
-              disabled={!canEdit}
+              disabled={!canEditLook}
               onPress={() => edit(t(LIST_LABELS[c]), look.listColors[c], (hex) => props.onListColor(c, hex))}
             />
           ))}
@@ -194,7 +196,10 @@ export function SettingsScreen(props: SettingsScreenProps) {
         <ColorSheet
           editing={editing}
           look={look}
-          onName={(name) => editing.type && props.onTypeName(editing.type, name)}
+          onName={(name) => {
+            setCanUndo(false);
+            if (editing.type) props.onTypeName(editing.type, name);
+          }}
           onIcon={(icon) => {
             setCanUndo(false);
             if (editing.type) props.onTypeIcon(editing.type, icon);
@@ -322,13 +327,14 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
   const [value, setValue] = useState(editing.value.toUpperCase());
   const [code, setCode] = useState(editing.value.toUpperCase());
   const pick = (color: HexColor) => {
-    setValue(color.toUpperCase());
-    setCode(color.toUpperCase());
-    if (color.toLowerCase() !== editing.value.toLowerCase()) editing.onPick(color);
+    const next = color.toUpperCase();
+    setValue(next);
+    setCode(next);
+    if (next !== value) editing.onPick(next);
   };
   const done = () => {
     if (type) saveName(name);
-    if (isHex(code) && code !== value) editing.onPick(code);
+    if (isHex(code)) pick(code);
     onClose();
   };
   return (

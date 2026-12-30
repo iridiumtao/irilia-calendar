@@ -16,6 +16,7 @@ import type { CalendarContext } from '../src/data/context';
 import {
   DEFAULT_LOOK,
   listenLook,
+  replaceLook,
   resetLook,
   setListColor,
   setTypeColor,
@@ -124,6 +125,22 @@ describe('data layer', () => {
     expect((await serverLook(VIEWER)).types[MealType.EatOut].name).toBe('Takeout');
     await setTypeName(as(OWNER), MealType.EatOut, '');
     expect((await serverLook(VIEWER)).types[MealType.EatOut].name).toBeUndefined();
+  });
+
+  it('restores the full shared look with its custom names and exact icon assignments', async () => {
+    const ctx = as(OWNER);
+    await setTypeIcon(ctx, DEFAULT_LOOK, MealType.Cook, MealIcon.Pizza);
+    await setTypeIcon(ctx, await serverLook(OWNER), MealType.EatOut, MealIcon.ChefHat);
+    await setTypeName(ctx, MealType.EatOut, 'Takeout');
+    await setTypeColor(ctx, MealType.Cook, '#123ABC');
+    await setListColor(ctx, MealColor.Color2, '#FBE7A1');
+    const before = await serverLook(OWNER);
+
+    await resetLook(ctx);
+    expect(await serverLook(VIEWER)).toEqual(DEFAULT_LOOK);
+    await replaceLook(ctx, before);
+
+    expect(await serverLook(VIEWER)).toEqual(before);
   });
 
   it('changes a list color', async () => {
