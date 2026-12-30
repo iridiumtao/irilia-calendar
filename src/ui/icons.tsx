@@ -53,12 +53,11 @@ export function MealIconShape({ icon, ...props }: IconProps & { icon: MealIcon }
     case MealIcon.Pot:
       return (
         <Frame {...props}>
-          {/* The pot the Cook type used before the chef's hat. */}
-          <Path d="M12 3.5v2" />
-          <Path d="M5.5 9.5a6.5 4 0 0 1 13 0" />
+          {/* A wide pot with a flat lid, a grip and loop handles: the dome-lidded one looked like a bug when small. */}
           <Path d="M3.5 9.5h17" />
-          <Path d="M5.5 9.5V17a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3V9.5" />
-          <Path d="M5.5 13.5H2.5M18.5 13.5h3" />
+          <Path d="M10 9.5V8a2 2 0 0 1 4 0v1.5" />
+          <Path d="M5 9.5V17a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3V9.5" />
+          <Path d="M5 12H3.8a1 1 0 0 0 0 2H5M19 12h1.2a1 1 0 0 1 0 2H19" />
         </Frame>
       );
     case MealIcon.Pan:
