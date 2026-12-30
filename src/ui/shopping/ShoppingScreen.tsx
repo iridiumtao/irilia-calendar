@@ -17,12 +17,12 @@ type ShoppingScreenProps = {
   bottomSpace: number;
   onOpenTrip: (trip: Doc<Trip>) => void;
   onDeleteTrip: (trip: Doc<Trip>) => void;
-  onSignOut: () => void;
+  onOpenMembers: () => void;
 };
 
 // What is still to buy: your trips as cards, your partner's in a quieter list below, as in the design.
 export const ShoppingScreen = memo(function ShoppingScreen(props: ShoppingScreenProps) {
-  const { people, trips, bottomSpace, onOpenTrip, onDeleteTrip, onSignOut } = props;
+  const { people, trips, bottomSpace, onOpenTrip, onDeleteTrip, onOpenMembers } = props;
   const row = (trip: Doc<Trip>, owner: Person, big: boolean) => (
     <SwipeToDelete
       key={trip.id}
@@ -44,7 +44,7 @@ export const ShoppingScreen = memo(function ShoppingScreen(props: ShoppingScreen
         <Text accessibilityRole="header" style={styles.title}>
           {t('shoppingTab')}
         </Text>
-        <Avatars people={people} onSignOut={onSignOut} />
+        <Avatars people={people} onPress={onOpenMembers} />
       </View>
       <View style={styles.body}>
         <View>

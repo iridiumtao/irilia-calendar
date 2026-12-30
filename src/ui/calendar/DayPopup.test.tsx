@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { MealColor, MealType, type Meal, type Trip } from '../../model/mealPlan';
+import { MealColor, MealType, Role, type Meal, type Trip } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People } from '../people';
 import { DayPopup } from './DayPopup';
@@ -32,6 +32,8 @@ const trip = (id: string, ownerUid: string, name: string): Trip & { id: string }
 });
 
 const people = (canEdit = true): People => ({
+  myRole: canEdit ? Role.Owner : Role.Viewer,
+  partnerRole: Role.Editor,
   me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' },
   partner: {
     uid: 'leo',

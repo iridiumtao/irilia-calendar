@@ -1,22 +1,16 @@
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { t } from '../i18n';
 import type { People } from '../people';
 import { colors, fonts } from '../theme';
 import { Tap } from './Tap';
 
-// Sharing settings come with Phase 2. The design has no sign-out yet, so until Settings exists
-// the avatars open a menu with it.
-export function Avatars({ people: { me, partner }, onSignOut }: { people: People; onSignOut: () => void }) {
+// The people sharing the calendar; opens "Who's at the table".
+export function Avatars({ people: { me, partner }, onPress }: { people: People; onPress: () => void }) {
   const list = partner ? [me, partner] : [me];
   const label = t('sharingWith', { names: list.map((p) => p.name).join(', ') });
-  const openMenu = () =>
-    Alert.alert(label, undefined, [
-      { text: t('signOut'), style: 'destructive', onPress: onSignOut },
-      { text: t('cancel'), style: 'cancel' },
-    ]);
   return (
-    <Tap style={styles.avatars} accessibilityRole="button" accessibilityLabel={label} onPress={openMenu}>
+    <Tap style={styles.avatars} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
       {list.map((p, i) => (
         <View key={p.uid} style={[styles.avatar, { backgroundColor: p.dot }, i > 0 && styles.avatarStacked]}>
           <Text style={[styles.avatarText, { color: p.dotInk }]}>{p.initial}</Text>

@@ -24,13 +24,13 @@ type CalendarScreenProps = {
   bottomSpace: number;
   onPickDay: (key: string) => void;
   onOpenMeal: (key: string, person: Person) => void;
-  onSignOut: () => void;
+  onOpenMembers: () => void;
   header: React.ReactNode;
 };
 
 // Memoised so opening the day pop-up does not redraw the whole month underneath it.
 export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreenProps) {
-  const { today, people, meals, trips, bottomSpace, onPickDay, onOpenMeal, onSignOut, header } = props;
+  const { today, people, meals, trips, bottomSpace, onPickDay, onOpenMeal, onOpenMembers, header } = props;
   const [month, setMonth] = useState(() => monthOf(today));
 
   const dayData = useDayData(meals, trips, people);
@@ -56,7 +56,7 @@ export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreen
             <ChevronIcon direction="right" size={22} color={colors.ink} />
           </RoundButton>
         </View>
-        <Avatars people={people} onSignOut={onSignOut} />
+        <Avatars people={people} onPress={onOpenMembers} />
       </View>
       <MonthGrid month={month} today={today} people={people} dayData={dayData} onPickDay={onPickDay} />
       <TodayCard

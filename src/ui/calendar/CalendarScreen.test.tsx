@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { MealColor, MealType, type Meal, type Trip } from '../../model/mealPlan';
+import { MealColor, MealType, Role, type Meal, type Trip } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People } from '../people';
 import { CalendarScreen } from './CalendarScreen';
@@ -29,6 +29,8 @@ const trip = (id: string, ownerUid: string, name: string, date: string | null): 
 });
 
 const people = (canEdit = true): People => ({
+  myRole: canEdit ? Role.Owner : Role.Viewer,
+  partnerRole: Role.Editor,
   me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' },
   partner: { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' },
   canEdit,
@@ -47,7 +49,7 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof CalendarScre
     bottomSpace: 0,
     onPickDay: jest.fn(),
     onOpenMeal: jest.fn(),
-    onSignOut: jest.fn(),
+    onOpenMembers: jest.fn(),
     header: null,
     ...overrides,
   };

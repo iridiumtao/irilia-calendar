@@ -5,10 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AuthUser } from '../auth/useAuthUser';
 import {
   addItem,
+  cancelInvite,
+  changeMemberRole,
   deleteMeal,
   deleteTrip,
   editMeal,
   editTrip,
+  inviteByEmail,
+  leaveCalendar,
   listenMeals,
   listenTrips,
   mealId,
@@ -16,9 +20,12 @@ import {
   removeItem,
   setItemDone,
   startTrip,
+  stopSharing,
+  firestoreListenCalendar,
   type CalendarContext,
 } from '../data';
-import type { MealType } from '../model/mealPlan';
+import { Role, type MealType } from '../model/mealPlan';
+import { useCalendar } from '../calendar/useCalendar';
 import { firestore } from '../firebase';
 import { CalendarScreen } from './calendar/CalendarScreen';
 import { Tap } from './components/Tap';
@@ -32,8 +39,12 @@ import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
 import { buildPeople, type Person } from './people';
 import { colors, fonts } from './theme';
-import { useCalendarMembers } from './useCalendarMembers';
+import { MembersScreen } from './members/MembersScreen';
+import { usePendingInvite } from './members/usePendingInvite';
 import { useListing } from './useListing';
+
+// One listen function for the app's lifetime, as useCalendar asks.
+const listenCalendar = firestoreListenCalendar(firestore);
 
 type Tab = 'calendar' | 'shopping';
 
@@ -48,8 +59,9 @@ type MainScreenProps = {
 export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const insets = useSafeAreaInsets();
   const ctx = useMemo<CalendarContext>(() => ({ db: firestore, calendarId, uid: user.uid }), [calendarId, user.uid]);
-  const members = useCalendarMembers(firestore, calendarId);
-  const people = useMemo(() => buildPeople(members, user), [members, user]);
+  const calendar = useCalendar(listenCalendar, calendarId, user.uid);
+  const info = calendar.status === 'ready' ? calendar.calendar : null;
+  const people = useMemo(() => buildPeople(info, user), [info, user]);
   const meals = useListing(ctx, listenMeals);
   const trips = useListing(ctx, listenTrips);
   const [tab, setTab] = useState<Tab>('calendar');
@@ -82,23 +94,30 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const closeTrip = useCallback(() => setOpenTripId(null), []);
   const openTripById = useCallback((trip: { id: string }) => setOpenTripId(trip.id), []);
 
+  // "Who's at the table", from the avatars.
+  const [membersOpen, setMembersOpen] = useState(false);
+  const openMembers = useCallback(() => setMembersOpen(true), []);
+  const closeMembers = useCallback(() => setMembersOpen(false), []);
+  const owner = people.myRole === Role.Owner;
+  const pendingInvite = usePendingInvite(calendarId, membersOpen && owner);
+
   // Android's back from the Shopping tab goes to the Calendar, as tabs do, instead of leaving the
   // app. Open pages and pop-ups handle back themselves first; returning false passes it on.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (tab !== 'shopping' || openDay || openList || openTripId) return false;
+      if (tab !== 'shopping' || openDay || openList || openTripId || membersOpen) return false;
       setTab('calendar');
       return true;
     });
     return () => sub.remove();
-  }, [tab, openDay, openList, openTripId]);
+  }, [tab, openDay, openList, openTripId, membersOpen]);
 
   // Every write is left to finish on its own, also offline; only a refusal interrupts (ADR-0003).
   const notSaved = () => Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
 
-  // While a day or a trip is open, screen readers stay inside it.
+  // While a day, a trip or the sharing page is open, screen readers stay inside it.
   const behind =
-    openDay || openTripId
+    openDay || openTripId || membersOpen
       ? ({ importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const)
       : {};
 
@@ -127,7 +146,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             bottomSpace={navSpace}
             onPickDay={setOpenDay}
             onOpenMeal={openMealDay}
-            onSignOut={onSignOut}
+            onOpenMembers={openMembers}
             header={null}
           />
         ) : (
@@ -137,7 +156,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             bottomSpace={navSpace}
             onOpenTrip={openTripById}
             onDeleteTrip={(trip) => deleteTrip(ctx, trip.id).catch(notSaved)}
-            onSignOut={onSignOut}
+            onOpenMembers={openMembers}
           />
         )}
       </View>
@@ -200,6 +219,26 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             deleteTrip(ctx, openTrip.id).catch(notSaved);
             setOpenTripId(null);
           }}
+        />
+      )}
+      {membersOpen && (
+        <MembersScreen
+          people={people}
+          myEmail={user.email}
+          pendingInvite={pendingInvite}
+          onBack={closeMembers}
+          onInvite={(email) =>
+            user.email &&
+            inviteByEmail(ctx, user.email, email, Role.Editor).catch(() =>
+              Alert.alert(t('inviteNotSent'), t('inviteNotSentLine'), [{ text: t('ok') }]),
+            )
+          }
+          onCancelInvite={(email) => cancelInvite(firestore, calendarId, email).catch(notSaved)}
+          onRole={(role) => people.partner && changeMemberRole(ctx, people.partner.uid, role).catch(notSaved)}
+          onStopSharing={() => people.partner && stopSharing(ctx, people.partner.uid).catch(notSaved)}
+          // Once the server confirms, the calendar gate opens your own calendar (or an invite).
+          onLeave={() => leaveCalendar(ctx).catch(notSaved)}
+          onSignOut={onSignOut}
         />
       )}
     </View>

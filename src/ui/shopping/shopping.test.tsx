@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import type { Trip } from '../../model/mealPlan';
+import { Role, type Trip } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
 import { NewTripButton } from './NewTripButton';
@@ -13,7 +13,7 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 const at = (ms: number) => ({ toMillis: () => ms }) as never;
 const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' };
 const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' };
-const people: People = { me: mia, partner: leo, canEdit: true };
+const people: People = { me: mia, partner: leo, myRole: Role.Owner, partnerRole: Role.Editor, canEdit: true };
 
 const trip = (id: string, fields: Partial<Trip>): Doc<Trip> => ({
   id,
@@ -51,7 +51,7 @@ describe('ShoppingScreen', () => {
         bottomSpace={0}
         onOpenTrip={onOpenTrip}
         onDeleteTrip={jest.fn()}
-        onSignOut={jest.fn()}
+        onOpenMembers={jest.fn()}
       />,
     );
     const labels = screen
@@ -77,7 +77,7 @@ describe('ShoppingScreen', () => {
         bottomSpace={0}
         onOpenTrip={jest.fn()}
         onDeleteTrip={jest.fn()}
-        onSignOut={jest.fn()}
+        onOpenMembers={jest.fn()}
       />,
     );
     expect(screen.getByText('Nothing to shop for. Tap + to start a trip.')).toBeTruthy();
@@ -96,7 +96,7 @@ describe('deleting and starting trips', () => {
         bottomSpace={0}
         onOpenTrip={jest.fn()}
         onDeleteTrip={onDeleteTrip}
-        onSignOut={jest.fn()}
+        onOpenMembers={jest.fn()}
       />,
     );
     // The swipe row is an ancestor of the trip's button and carries the Delete action.
@@ -118,7 +118,13 @@ describe('deleting and starting trips', () => {
 
   it('starts your own trip at once when you are alone', async () => {
     const onStart = jest.fn();
-    await render(<NewTripButton people={{ me: mia, partner: null, canEdit: true }} bottom={0} onStart={onStart} />);
+    await render(
+      <NewTripButton
+        people={{ me: mia, partner: null, myRole: Role.Owner, partnerRole: null, canEdit: true }}
+        bottom={0}
+        onStart={onStart}
+      />,
+    );
     await fireEvent.press(screen.getByLabelText('New shopping trip'));
     expect(onStart).toHaveBeenCalledWith(mia);
   });
