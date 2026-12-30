@@ -135,6 +135,18 @@ const en = {
   leave: 'Leave',
   yourTrip: 'Your trip',
   theirTrip: '{name}’s trip',
+  invitedTitle: 'You’re invited to plan meals together',
+  invitedLine: 'Join their calendar, or start your own.',
+  invitedBy: '{email} invited you',
+  acceptInvite: 'Join',
+  acceptInviteFrom: 'Join {email}’s calendar',
+  startOwnCalendar: 'Start my own calendar',
+  verifyEmailTitle: 'Verify your email first',
+  verifyEmailLine: 'Open the link we sent to {email}, then tap Join again.',
+  resendVerification: 'Send the link again',
+  verificationSent: 'Sent. Check your inbox, and the spam folder too.',
+  verificationNotSent: 'The link wasn’t sent. Check your internet connection and try again.',
+  joinFailed: 'You didn’t join yet. Check your internet connection and try again.',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -267,6 +279,18 @@ const zhHant: Record<TextKey, string> = {
   leave: '離開',
   yourTrip: '你的購物',
   theirTrip: '{name} 的購物',
+  invitedTitle: '有人邀請你一起安排餐點',
+  invitedLine: '加入對方的行事曆，或建立你自己的。',
+  invitedBy: '{email} 邀請你',
+  acceptInvite: '加入',
+  acceptInviteFrom: '加入 {email} 的行事曆',
+  startOwnCalendar: '建立我自己的行事曆',
+  verifyEmailTitle: '請先驗證 email',
+  verifyEmailLine: '打開我們寄到 {email} 的連結，再回來按一次「加入」。',
+  resendVerification: '重新寄送連結',
+  verificationSent: '已寄出。請看收件匣，也看一下垃圾郵件。',
+  verificationNotSent: '連結沒有寄出。請確認網路連線，再試一次。',
+  joinFailed: '還沒有加入。請確認網路連線，再試一次。',
 };
 
 // The sign-in checks and error messages from src/auth come only in Chinese. Until they return

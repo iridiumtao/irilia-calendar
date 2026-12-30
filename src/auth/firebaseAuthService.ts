@@ -98,3 +98,11 @@ export async function refreshEmailVerified(): Promise<boolean> {
   await getIdToken(current, true);
   return true;
 }
+
+// From the invite screen, when accepting was refused because the email is not verified yet. Sign-up
+// sends the first link; this sends another.
+export async function resendVerificationEmail(): Promise<void> {
+  const user = firebaseAuth.currentUser;
+  if (!user) throw new Error('Not signed in');
+  await sendEmailVerification(user);
+}
