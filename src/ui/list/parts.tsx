@@ -32,6 +32,7 @@ type ListPageProps = {
   // Android's back button: closes whatever is open on the page first, else goes back.
   onHardwareBack: () => void;
   children?: React.ReactNode; // layers over the page, such as a chooser
+  toast?: React.ReactNode; // sits just above the add bar, so the keyboard lifts it too
 };
 
 export function ListPage(props: ListPageProps) {
@@ -75,6 +76,7 @@ export function ListPage(props: ListPageProps) {
           {rows.length === 0 && !!emptyText && <Text style={styles.empty}>{emptyText}</Text>}
         </ScrollView>
 
+        {props.toast && <View style={styles.toastSpot}>{props.toast}</View>}
         {canEdit && (
           <View style={[styles.entryBar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
             <TextInput
@@ -238,6 +240,7 @@ function ItemRow(props: { item: Item; canEdit: boolean; onToggle: () => void; on
 const styles = StyleSheet.create({
   page: { ...StyleSheet.absoluteFill, zIndex: 20, elevation: 20 },
   fill: { flex: 1 },
+  toastSpot: { height: 0, zIndex: 30, elevation: 30 }, // the toast hangs above it, over the list
   top: { paddingBottom: 22 },
   back: {
     height: 44,

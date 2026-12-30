@@ -22,6 +22,7 @@ const COLORS: { color: MealColor; label: TextKey }[] = [
 ];
 
 type MealListScreenProps = {
+  toast?: React.ReactNode; // Undo after removing an item
   meal: Meal;
   owner: Person;
   mine: boolean; // only your own meal's colour can change, as in the design
@@ -100,6 +101,7 @@ export function MealListScreen(props: MealListScreenProps) {
       onAdd={props.onAdd}
       onToggle={props.onToggle}
       onRemove={props.onRemove}
+      toast={props.toast}
       onBack={props.onBack}
       onHardwareBack={hardwareBack}
     >

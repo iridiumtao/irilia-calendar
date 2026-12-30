@@ -16,6 +16,7 @@ import { DatePicker } from './DatePicker';
 import { tripTitle } from './trips';
 
 type TripListScreenProps = {
+  toast?: React.ReactNode; // Undo after removing an item
   trip: Trip;
   owner: Person;
   mine: boolean;
@@ -116,6 +117,7 @@ export function TripListScreen(props: TripListScreenProps) {
       onAdd={props.onAdd}
       onToggle={props.onToggle}
       onRemove={props.onRemove}
+      toast={props.toast}
       onBack={props.onBack}
       onHardwareBack={hardwareBack}
     >
