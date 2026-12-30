@@ -137,7 +137,9 @@ describe('stopping sharing', () => {
     expect((await adminRead(`calendars/${CAL}`))?.memberUids).toEqual([OWNER]);
   });
 
-  test('only the owner stops sharing, and never with themselves', async () => {
+  // The rule side (only the owner removes others) is tested in sharing.test.ts; here a member is
+  // already refused when looking up the invite, and the owner's own uid in the client.
+  test('a member cannot stop sharing with another member, and the owner never with themselves', async () => {
     await annJoins();
     await env.withSecurityRulesDisabled(async (admin) => {
       await setDoc(
@@ -174,25 +176,38 @@ describe('leaving', () => {
     expect((await adminRead(`calendars/${CAL}`))?.memberUids).toEqual([OWNER]);
   });
 
-  test("after leaving, the next time the app opens it starts the member's own calendar", async () => {
-    await annJoins();
-    await leaveCalendar(ann());
+  // One running app: joins at first sign-in, then leaves, or the owner stops sharing.
+  async function joinThen(leave: () => Promise<void>) {
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    const waiters: Array<{ match: (s: CalendarState) => boolean; resolve: (s: CalendarState) => void }> = [];
+    const stop = watchMyCalendar(
+      firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true),
+      { uid: ANN, email: ANN_EMAIL },
+      () => 'Ann',
+      (state) => waiters.filter((w) => w.match(state)).forEach((w) => w.resolve(state)),
+    );
+    const next = (match: (s: CalendarState) => boolean) =>
+      new Promise<CalendarState>((resolve) => waiters.push({ match, resolve }));
+    try {
+      const invited = await next((s) => s.status === 'invited');
+      if (invited.status !== 'invited') throw new Error('not invited');
+      const shared = next((s) => s.status === 'ready');
+      await invited.accept(invited.invites[0]);
+      expect(await shared).toEqual({ status: 'ready', calendarId: CAL });
 
-    const states: CalendarState[] = [];
-    const ready = new Promise<CalendarState>((resolve) => {
-      const stop = watchMyCalendar(
-        firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true),
-        { uid: ANN, email: ANN_EMAIL },
-        () => 'Ann',
-        (state) => {
-          states.push(state);
-          if (state.status === 'ready') {
-            stop();
-            resolve(state);
-          }
-        },
-      );
-    });
-    expect(await ready).toEqual({ status: 'ready', calendarId: ANN });
+      const own = next((s) => s.status === 'ready');
+      await leave();
+      return await own;
+    } finally {
+      stop();
+    }
+  }
+
+  test('after leaving, the running app opens a new calendar of their own', async () => {
+    expect(await joinThen(() => leaveCalendar(ann()))).toEqual({ status: 'ready', calendarId: ANN });
+  });
+
+  test('after the owner stops sharing, the running app opens a new calendar of their own', async () => {
+    expect(await joinThen(() => stopSharing(owner(), ANN))).toEqual({ status: 'ready', calendarId: ANN });
   });
 });
