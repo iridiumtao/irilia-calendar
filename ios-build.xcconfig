@@ -1,0 +1,8 @@
+// Extra Xcode settings for faster local iOS builds. The npm ios scripts pass this file through
+// XCODE_XCCONFIG_FILE, so it applies to every Swift package and survives regenerating ios/.
+
+// Reuse compiled packages (swift-syntax, Firebase, ...) after DerivedData is cleared.
+COMPILATION_CACHE_ENABLE_CACHING = YES
+
+// Debug builds do not need a separate dSYM file.
+DEBUG_INFORMATION_FORMAT[config=Debug] = dwarf

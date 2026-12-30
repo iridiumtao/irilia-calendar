@@ -22,3 +22,5 @@ firestore-debug.log
 # Test coverage reports
 coverage/
 .claude/worktrees/
+# Local default iPhone for npm run ios:fresh / ios:release
+.ios-device

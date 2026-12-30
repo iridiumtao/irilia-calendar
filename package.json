@@ -6,7 +6,9 @@
   "scripts": {
     "start": "expo start --dev-client",
     "start:emulator": "EXPO_PUBLIC_FIREBASE_EMULATOR=1 expo start --dev-client",
-    "ios": "expo run:ios",
+    "ios": "XCODE_XCCONFIG_FILE=$PWD/ios-build.xcconfig expo run:ios",
+    "ios:fresh": "LANG=en_US.UTF-8 expo prebuild --platform ios --clean && XCODE_XCCONFIG_FILE=$PWD/ios-build.xcconfig expo run:ios --device $(cat .ios-device 2>/dev/null)",
+    "ios:release": "XCODE_XCCONFIG_FILE=$PWD/ios-build.xcconfig expo run:ios --configuration Release --device $(cat .ios-device 2>/dev/null)",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "test:phase0": "node e2e/phase0/run.mjs",
