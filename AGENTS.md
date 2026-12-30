@@ -20,6 +20,12 @@ Users are couples and families sharing a calendar. Design from what they experie
 - Use the user's words in UI text, not technical terms such as sync conflict, permission denied or write rejected.
 - Before adding a mechanism for an edge case, check how likely real users are to hit it and how comparable apps handle it. Record accepted gaps in an ADR.
 
+## Frontend Skills
+
+- When changing UI, start with `src/ui/theme.ts`, `src/ui/components/`, and the existing personal and shared appearance settings. Use [Expo Design Systems](.claude/skills/expo-design-system/SKILL.md) when consolidating repeated styles or extending shared components. Extend the existing theme where values serve the same purpose across screens.
+- Use [React Native Skills](.claude/skills/react-native-skills/SKILL.md) as a reference for the problem at hand, such as list performance, keyboard behavior, safe areas, or rendering. Tie new native dependencies and navigation changes to a current feature need.
+- Verify native changes with the project's Expo Development Build. iOS native dependencies use Swift Package Manager.
+
 ## Commands
 
 - `npm run ios` / `npm run android`: build and run the development build
