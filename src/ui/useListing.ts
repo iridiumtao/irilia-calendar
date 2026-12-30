@@ -9,7 +9,14 @@ type Listen<T> = (
   onError: (error: FirestoreError) => void,
 ) => Unsubscribe;
 
-const empty = { docs: [], unsyncedIds: [], serverConfirmed: false };
+const empty = {
+  docs: [],
+  unsyncedIds: [],
+  serverConfirmed: false,
+  upToDate: false,
+  lastSyncedAt: null,
+  downloaded: false,
+};
 
 // Keeps a listing from the data layer (listenMeals, listenTrips) in state.
 export function useListing<T>(ctx: CalendarContext, listen: Listen<T>): Listing<T> {

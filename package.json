@@ -5,13 +5,15 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start --dev-client",
+    "start:emulator": "EXPO_PUBLIC_FIREBASE_EMULATOR=1 expo start --dev-client",
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "test:phase0": "node e2e/phase0/run.mjs",
     "dev:emulators": "node dev/emulators.mjs",
     "test": "jest",
-    "test:rules": "firebase emulators:exec --config test/firebase.json --only firestore --project demo-irilia-test \"jest --config test/jest.config.js\""
+    "test:rules": "firebase emulators:exec --config test/firebase.json --only firestore --project demo-irilia-test \"jest --config test/jest.config.js\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-irilia-dev"
   },
   "dependencies": {
     "@react-native-firebase/app": "27.2.0",
@@ -20,6 +22,7 @@
     "expo": "59.0.7",
     "expo-build-properties": "~59.0.2",
     "expo-dev-client": "~59.0.4",
+    "expo-file-system": "~59.0.3",
     "expo-font": "~59.0.1",
     "expo-localization": "~59.0.0",
     "expo-status-bar": "~59.0.0",

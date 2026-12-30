@@ -4,7 +4,8 @@ rules_version = '2';
 // membership, role, the authorship stamp, ownerUid being a member, no hard delete, enum values,
 // and a meal's id being '{date}_{ownerUid}'. Other fields are not checked, so the schema can change
 // without a rules change. Add a new enum value here before shipping an app that writes it.
-// Not checked yet (Phase 4): an update that clears deletedAt, deletedBy naming someone else.
+// Not checked yet (Phase 4): an update that clears deletedAt, deletedBy naming someone else, and
+// what a role change writes into the one member entry it may change (see changingRole).
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -29,10 +30,73 @@ service cloud.firestore {
         d.backgroundColor in ['color1', 'color2', 'color3', 'color4', 'color5'];
     }
 
+    // The calendar a user creates on first sign-in: its id is their uid and they are its only
+    // member, as owner. Its id being the uid means two phones creating it at once cannot make
+    // two; the second write is an update and is rejected. The name is not checked beyond its type.
+    function ownNewCalendar(cid, d) {
+      let uid = request.auth.uid;
+      return cid == uid && d.ownerUid == uid && d.memberUids == [uid] &&
+        d.members.keys().hasOnly([uid]) && d.members[uid].role == 'owner' &&
+        d.members[uid].name is string && d.members[uid].joinedAt == request.time;
+    }
+
+    // Sharing (ADR-0004). The owner invites by email; the invitee joins by adding only themselves
+    // and accepting the invite in one batch. The owner changes roles and stops sharing; an editor
+    // or a viewer may leave. The owner cannot be removed, leave, or hand over the calendar.
+    function myEmail() { return request.auth.token.email.lower(); }
+    function verified() { return request.auth.token.email_verified == true; }
+    function invitePath(cid, email) {
+      return /databases/$(database)/documents/invites/$(cid + '_' + email);
+    }
+    function calendarPath(cid) { return /databases/$(database)/documents/calendars/$(cid); }
+    function ownsCalendar(cid) { return signedIn() && calendarOf(cid).ownerUid == request.auth.uid; }
+    function onlyMembersChange(old, d) {
+      return d.diff(old).affectedKeys().hasOnly(['memberUids', 'members']);
+    }
+
+    // Adds only the signed-in user, with the role of their pending invite, and the same batch
+    // marks that invite accepted, so it works once. Needs a verified email that matches the invite.
+    function joining(cid, old, d) {
+      let uid = request.auth.uid;
+      let invite = get(invitePath(cid, myEmail())).data;
+      return !(uid in old.memberUids) && onlyMembersChange(old, d) &&
+        d.memberUids == old.memberUids.concat([uid]) &&
+        d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        verified() && invite.calendarId == cid && invite.status == 'pending' &&
+        d.members[uid].role == invite.role && d.members[uid].name is string &&
+        d.members[uid].joinedAt == request.time &&
+        getAfter(invitePath(cid, myEmail())).data.status == 'accepted';
+    }
+
+    // Takes out exactly one member other than the owner: by the owner, or by that member leaving.
+    // Their meals and trips stay; they lose read access to everything in the calendar.
+    function removing(old, d) {
+      let gone = old.memberUids.removeAll(d.memberUids);
+      return onlyMembersChange(old, d) && old.memberUids.hasAll(d.memberUids) &&
+        gone.size() == 1 && d.memberUids.size() == old.memberUids.size() - 1 &&
+        gone[0] != old.ownerUid && !(gone[0] in d.members) &&
+        d.members.diff(old.members).affectedKeys().hasOnly([gone[0]]) &&
+        (request.auth.uid == old.ownerUid || request.auth.uid == gone[0]);
+    }
+
+    // The owner changes one existing member's entry, never their own. Rules cannot name the one
+    // changed key, so what is written into that entry is not checked yet (Phase 4): the owner could
+    // also write an invalid role, rename the member, or change their joinedAt, which decides which
+    // calendar that member's app opens. Accepted for now; see ADR-0004.
+    function changingRole(old, d) {
+      let diff = d.members.diff(old.members);
+      return request.auth.uid == old.ownerUid && d.diff(old).affectedKeys().hasOnly(['members']) &&
+        diff.addedKeys().size() == 0 && diff.removedKeys().size() == 0 &&
+        diff.changedKeys().size() == 1 && !(old.ownerUid in diff.changedKeys());
+    }
+
     match /calendars/{cid} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
-      // Creating the calendar on first sign-in and changing members are not written yet.
-      allow write: if false;
+      allow create: if signedIn() && ownNewCalendar(cid, request.resource.data);
+      allow update: if signedIn() && (joining(cid, resource.data, request.resource.data) ||
+        removing(resource.data, request.resource.data) ||
+        changingRole(resource.data, request.resource.data));
+      allow delete: if false;
 
       match /meals/{mealId} {
         allow read: if isMember(cid);
@@ -46,6 +110,47 @@ service cloud.firestore {
         allow create, update: if canEdit(cid) && stamped(request.resource.data) && ownedByMember(cid);
         allow delete: if false;
       }
+    }
+
+    // invites/{calendarId}_{email}: a fixed id, so the join rule can read the invite directly. The
+    // inviter needs a verified email, stamped on the invite so the invitee can see who it is from.
+    function validInvite(id, d) {
+      return id == d.calendarId + '_' + d.email && d.email == d.email.lower() &&
+        d.keys().hasOnly(['calendarId', 'email', 'role', 'invitedBy', 'invitedByEmail', 'status',
+          'createdAt']) &&
+        d.role in ['editor', 'viewer'] && d.invitedBy == request.auth.uid &&
+        verified() && d.invitedByEmail == myEmail() &&
+        d.status == 'pending' && d.createdAt == request.time && ownsCalendar(d.calendarId);
+    }
+    // Inviting again replaces the invite. Not while the person who accepted it is still a member:
+    // an unused invite would let them leave and come back without the owner asking again.
+    function inviteAgain(id) {
+      return validInvite(id, request.resource.data) &&
+        !(resource.data.get('acceptedBy', '') in calendarOf(resource.data.calendarId).memberUids);
+    }
+    function onlyStatusChanges() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
+    // Marking an invite accepted is allowed only in the batch that adds the invitee to the calendar.
+    function accepting(d) {
+      let after = getAfter(calendarPath(d.calendarId)).data;
+      return signedIn() && d.email == myEmail() && verified() && d.status == 'pending' &&
+        request.resource.data.diff(d).affectedKeys().hasOnly(['status', 'acceptedBy']) &&
+        request.resource.data.status == 'accepted' && request.resource.data.acceptedBy == request.auth.uid &&
+        request.auth.uid in after.memberUids && after.members[request.auth.uid].role == d.role;
+    }
+
+    match /invites/{inviteId} {
+      // The invitee finds invites to their email before verifying it, so the app can ask them to.
+      allow read: if (signedIn() && resource.data.email == myEmail()) ||
+        ownsCalendar(resource.data.calendarId);
+      allow create: if signedIn() && validInvite(inviteId, request.resource.data);
+      // The owner invites again (a fresh pending invite) or cancels; the invitee accepts.
+      allow update: if signedIn() && (inviteAgain(inviteId) ||
+        (ownsCalendar(resource.data.calendarId) && onlyStatusChanges() &&
+          request.resource.data.status == 'cancelled') ||
+        accepting(resource.data));
+      allow delete: if false;
     }
   }
 }

@@ -19,9 +19,10 @@ UI 設計見 [Meal plan app design](https://claude.ai/artifact/JcMqnAZB5UDVc4vpS
 ### 集合
 
 ```
-calendars/{calendarId}
+calendars/{calendarId}                    // 自己建立的那本，calendarId 是自己的 uid
 calendars/{calendarId}/meals/{date}_{ownerUid}
 calendars/{calendarId}/trips/{autoId}
+calendars/{calendarId}/settings/look
 invites/{calendarId}_{email}
 ```
 
@@ -39,15 +40,36 @@ enum MealType {
   NotSure = 'not sure',
 }
 
-// Stored as a token; the UI maps each token to an actual color,
-// so the palette can change without migrating data.
+// Stored as a token; CalendarLook.listColors maps each token to an actual color,
+// so members can change the palette without migrating meals.
 enum MealColor {
   Color1 = 'color1',
   Color2 = 'color2',
   Color3 = 'color3',
   Color4 = 'color4',
-  Color5 = 'color5',
 }
+
+// The 16 icons in the design. Stored as an id; the app draws it.
+enum MealIcon {
+  Pot = 'pot',
+  Pan = 'pan',
+  ChefHat = 'hat',
+  Bowl = 'bowl',
+  Fork = 'fork',
+  Pizza = 'pizza',
+  Burger = 'burger',
+  Drink = 'cup',
+  Container = 'box',
+  Fridge = 'fridge',
+  Takeout = 'takeout',
+  Apple = 'apple',
+  Nose = 'nose',
+  Paw = 'paw',
+  Question = 'ask',
+  Heart = 'heart',
+}
+
+type HexColor = string;                  // '#RRGGBB'
 
 enum InviteStatus {
   Pending = 'pending',
@@ -69,7 +91,7 @@ type Meal = {
   date: string;                          // 'YYYY-MM-DD'，當地日期，沒有時段與時區
   ownerUid: string;                      // 這一餐是誰的，不一定是建立者
   type: MealType;
-  backgroundColor: MealColor;            // 使用者從 5 個顏色中選，建立時預設 Color1
+  backgroundColor: MealColor | null;     // null 是白色（沒有底色），建立時的預設值
   name: string;                          // 可以是空字串
   items: Record<string, Item>;           // key 是客戶端產生的隨機 ID
   deletedAt: Timestamp | null;
@@ -95,24 +117,47 @@ type Item = {
   addedAt: Timestamp;                    // 客戶端時間，只用來排序
 };
 
+// 共用外觀，整個行事曆一份。文件不存在時用 App 內建的預設值。
+type CalendarLook = {
+  types: Record<MealType, { icon: MealIcon; color: HexColor }>;
+  listColors: Record<MealColor, HexColor>;
+  updatedBy: string;
+  updatedAt: Timestamp;
+};
+
 type Invite = {
   calendarId: string;
   email: string;                         // 一律存小寫
   role: Role.Editor | Role.Viewer;
   invitedBy: string;
+  invitedByEmail: string;                // 邀請者已驗證的 email，讓受邀者看得出是誰邀請的
   status: InviteStatus;
+  acceptedBy?: string;                   // 接受邀請的 uid
   createdAt: Timestamp;
 };
 ```
 
 - Firestore 存的是 enum 的字串值。Security Rules 只接受列出的值，所以新增 enum 值時，要先部署 Security Rules，再發布會寫入新值的 App。
-- `MealType.NotSure` 的圖示與 `MealColor` 的實際色值，UI 還沒有設計。
 
 ### 每人每天一餐
 餐點的文件 ID 是 `{date}_{ownerUid}`，「每人每天最多一餐」由文件 ID 保證，不靠程式檢查。多人時每位成員各自一份，不需要改模型。
 
 ### 不儲存的資料
-顏色、頭像字母、未同步標示、同步狀態、「下一個空白日」、月曆上與自己相同就隱藏的對方類型，都從既有資料與快照的 metadata 算出。成員的顏色依 `joinedAt` 排序決定。
+頭像字母、未同步標示、同步狀態、「下一個空白日」、月曆上與自己相同就隱藏的對方類型，都從既有資料與快照的 metadata 算出。主題顏色存在手機上，不進 Firestore（見「外觀設定」）。
+
+### 外觀設定
+設定頁分成兩種：
+
+| 設定 | 存在哪裡 | 誰看得到 |
+|---|---|---|
+| 主題顏色：背景、自己的顏色、其他成員的顏色 | 手機上，依登入的 uid 分開存 | 只有自己 |
+| 每種餐點類型的圖示與顏色、四個清單底色 | `calendars/{cid}/settings/look` | 所有成員 |
+
+- **主題顏色**只影響自己看到的畫面，不需要同步，也不必寫 Security Rules。成員的顏色以 uid 為 key，自己也在內；沒設定過的成員依 `joinedAt` 排序給預設色。換手機或重裝 App 後會回到預設值，接受這個缺口。
+- **共用外觀**整個行事曆一份，誰改都是改給所有人。已經設定上去的餐點，在對方的手機上也顯示同樣的圖示與底色。修改時用 `update()` 逐欄位寫入（例如只寫「自己煮」的圖示），兩人同時改不同的類型都會保留；同一欄位後到的贏（ADR-0003）。
+- **圖示不重複**：選了另一個類型正在用的圖示時，兩個類型互換，兩個欄位在同一次 `update()` 寫入。兩人同時離線互換，可能有兩個類型用同一個圖示；畫面仍能顯示，再換一次即可，接受這個缺口。
+- 「恢復原本樣子」把共用外觀寫回預設值，主題顏色清掉；Undo 只在畫面上，不存。
+- 顏色可以是任意 `#RRGGBB`，Security Rules 只檢查圖示是 `MealIcon` 的值。
 
 ### 讀取
 - 用 `calendars where memberUids array-contains uid` 找到自己的行事曆。目前只會有一個；若因接受邀請而有兩個，顯示 `joinedAt` 最新的那個。
@@ -131,19 +176,31 @@ Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `upda
 |---|---|---|---|
 | 查看餐點與購物行程 | ✓ | ✓ | ✓ |
 | 建立、編輯、刪除任何成員的餐點與購物行程，勾選項目 | ✓ | ✓ | |
+| 改共用外觀（餐點類型的圖示與顏色、清單底色） | ✓ | ✓ | |
 | 邀請、改變角色、停止共用 | ✓ | | |
+| 自己退出行事曆 | | ✓ | ✓ |
 
 - `ownerUid` 必須是目前的成員，在建立或更改 `ownerUid` 時檢查；被移出成員的餐點仍可編輯與刪除。
 - 每次寫入都必須帶 `updatedBy == request.auth.uid` 與 `updatedAt == request.time`。
 - 客戶端不能真正刪除文件。
+- Owner 不能被移除、不能退出，也不能把 Owner 轉給別人；需要時在 MVP 之後再設計。
+- 成員名稱與 `joinedAt` 只在加入時寫入。成員自己不能改；Owner 理論上也不該改，但規則還擋不住（見下一點）。`joinedAt` 決定成員打開哪本行事曆。
+- 已知缺口（Phase 4 前接受）：Security Rules 無法取出「被改的是哪個成員」，所以 Owner 改角色時，只檢查只改了一位既有成員、不是 Owner 自己，不檢查寫進去的內容。Owner 因此也能寫入無效的角色、改那位成員的名字或 `joinedAt`（影響他有兩本行事曆時打開哪本），甚至把那一項換成不是 map 的值。只有行事曆的 Owner 做得到，所以先接受；要補上可以設成員人數上限，逐一檢查每位成員。客戶端讀成員資料時要能容忍格式不對的項目。
 
 ### 邀請與加入
-1. 第一次登入時，先查有沒有寄給自己 email 的邀請；沒有才建立自己的行事曆，自己是 Owner。
-2. Owner 寫入 `invites/{calendarId}_{email}`，文件 ID 固定，讓 Security Rules 能直接讀到。
-3. 受邀者接受時，用一個 batch 把自己加進 `members` 與 `memberUids`，並把邀請改成 `accepted`。Security Rules 只允許加入自己、角色與邀請相同、邀請還是 `pending`，且 `request.auth.token.email_verified` 為真、email 相符。
+1. 第一次登入時，先查有沒有寄給自己 email 的邀請；沒有才建立自己的行事曆，自己是 Owner（Phase 1 還沒有邀請，直接建立）。
+   - 自己建立的那本行事曆，ID 固定是自己的 uid（`calendars/{uid}`）。兩支手機同時第一次登入會寫到同一份文件，後到的寫入對 Security Rules 來說是 update 而被拒；被拒的那支手機再向伺服器查一次，打開另一支手機建立的那本。接受邀請後加入的行事曆 ID 是對方的 uid，目前要開哪本仍依自己的 `joinedAt` 決定。
+   - 只有伺服器確認查無行事曆才建立。只有空快取（例如新手機離線）時繼續等，不建立，以免多出一本空的行事曆。已下載過的行事曆離線也直接打開；剛建立的要等伺服器確認才算完成。
+   - 成員名稱取自 Auth 的顯示名稱。註冊時 Auth 可能還沒存好名字，先用註冊表單上的名字；都拿不到時（例如 `updateProfile` 失敗後重開 App）用「成員」。Security Rules 只檢查名稱是字串。
+2. Owner 寫入 `invites/{calendarId}_{email}`，文件 ID 固定，讓 Security Rules 能直接讀到。Owner 的 email 必須已驗證，邀請上記下 `invitedByEmail`。任何人都能邀請任何 email，所以 App 必須顯示邀請者的 email，並由受邀者明確按下接受，不能自動接受。
+3. 受邀者接受時，用一個 batch 把自己加進 `members` 與 `memberUids`，並把邀請改成 `accepted`。Security Rules 只允許加入自己、角色與邀請相同、邀請還是 `pending`，且 `request.auth.token.email_verified` 為真、email 相符（以小寫比對）。邀請改成 `accepted` 也只能在這個 batch 裡發生，所以一份邀請只能用一次。
+4. 受邀者在 email 驗證前就能讀到寄給自己的邀請，讓 App 可以提醒他先驗證。
+5. Owner 可以取消邀請，也可以把同一份邀請重新設成 `pending`（例如停止共用後再次邀請），角色可以不同。接受過這份邀請的人（`acceptedBy`）還在行事曆裡時不能重新邀請，否則他退出後可以不經過新的邀請就回來。改成員角色要用改角色，不是重新邀請。邀請不能刪除。
+6. 讀取不存在的邀請會被拒絕，而不是回傳「不存在」。App 要用 `where('email', '==', 自己的 email)` 查詢邀請。
 
 ### 停止共用
-- Owner 用一個 batch 移除該成員，並把對應的邀請改成 `cancelled`，避免他用舊邀請重新加入。
+- Owner 用一個 batch 移除該成員，並把對應的邀請改成 `cancelled`。已接受的邀請本來就不能再用，改成 `cancelled` 是讓 Owner 的邀請列表顯示正確。
+- Editor 與 Viewer 可以自己退出，只移除自己；邀請維持 `accepted`，同樣不能再用。要回來需要 Owner 重新邀請。
 - 行事曆裡的資料都保留，包括被移出者的餐點。畫面只顯示目前成員的座位，被移出者的餐點留在資料庫但不顯示。
 - 被移出者的「我參加的行事曆」查詢在伺服器確認後少了這一個，App 顯示一次說明。手機上已下載的內容仍可唯讀查看，之後的更新都收不到。這只是盡量保留：快取可能被清掉，登出也會清除。
 

@@ -1,8 +1,6 @@
-// Must come first: points Firebase at the local emulators in development when asked.
-import './src/ui/devEmulators';
-
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -14,17 +12,34 @@ import {
   subscribeToAuth,
 } from './src/auth/firebaseAuthService';
 import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
+import { useMyCalendar } from './src/calendar/useMyCalendar';
+import { firestoreCalendarDeps } from './src/data/calendars';
+import { firebaseReady, firestore } from './src/firebase';
 import { MainScreen } from './src/ui/MainScreen';
 import { CalendarErrorScreen, CalendarLoadingScreen } from './src/ui/screens/CalendarGateScreens';
 import { SignInScreen } from './src/ui/screens/SignInScreen';
 import { colors, fontFiles } from './src/ui/theme';
 import { useSignOut } from './src/ui/useSignOut';
-import { useTestCalendar } from './src/ui/useTestCalendar';
 
 const signOutDeps = { checkUnsyncedChanges, signOut: signOutOfAccount };
+const calendarDeps = firestoreCalendarDeps(firestore);
 
-// Two gates: who is signed in (useAuthUser), then which calendar is theirs (useMyCalendar).
+// Two gates, once Firebase has started: who is signed in (useAuthUser), then which calendar is
+// theirs (useMyCalendar).
 export default function App() {
+  // Only the local emulator mode has to wait for Firebase (see src/firebase.ts).
+  const [firebaseStarted, setFirebaseStarted] = useState(false);
+  useEffect(() => {
+    firebaseReady.then(
+      () => setFirebaseStarted(true),
+      (error: unknown) => console.warn('Starting Firebase failed', error),
+    );
+  }, []);
+
+  return firebaseStarted ? <Gates /> : <View style={styles.blank} />;
+}
+
+function Gates() {
   // Fonts are bundled files, so this takes a moment; a failure falls back to system fonts.
   const [fontsLoaded, fontError] = useFonts(fontFiles);
   const auth = useAuthUser(subscribeToAuth);
@@ -47,8 +62,7 @@ export default function App() {
 }
 
 function SignedIn({ user }: { user: AuthUser }) {
-  // TEMPORARY: replace with useMyCalendar(calendarDeps, user) once src/calendar is merged.
-  const calendar = useTestCalendar();
+  const calendar = useMyCalendar(calendarDeps, user);
   const { signOut, busy } = useSignOut(signOutDeps);
 
   if (calendar.status === 'loading') return <CalendarLoadingScreen onSignOut={signOut} signingOut={busy} />;
