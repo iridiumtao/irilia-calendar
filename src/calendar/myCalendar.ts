@@ -226,6 +226,7 @@ export function watchMyCalendar(
       hadCalendar = false;
       created = false;
       checkedInvites = false;
+      choosing = false; // stays set after a successful accept; the new prompt starts with no choice
     }
     readyId = null;
     if (invited !== null) return; // the user is choosing; a later snapshot does not change that
