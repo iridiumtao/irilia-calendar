@@ -39,3 +39,4 @@ export {
   listenMyInvites,
   normalizeEmail,
 } from './invites';
+export { changeMemberRole, leaveCalendar, stopSharing } from './memberChanges';

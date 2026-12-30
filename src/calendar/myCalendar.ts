@@ -110,6 +110,7 @@ export function watchMyCalendar(
   let choosing = false; // an accept is in flight; no other choice until it fails
   let failed = false;
   let readyId: string | null = null;
+  let hadCalendar = false; // a calendar was open; kept while a cached list hides it, until the server answers
   let last: CalendarState | null = null;
 
   const emit = (state: CalendarState) => {
@@ -122,6 +123,7 @@ export function watchMyCalendar(
     failed = false;
     invited = null;
     readyId = calendarId;
+    hadCalendar = true;
     emit({ status: 'ready', calendarId });
   };
 
@@ -217,6 +219,15 @@ export function watchMyCalendar(
       return;
     }
     if (failed) return;
+    // The server no longer lists the open calendar: the user left or was removed. Start over as on a
+    // first sign-in, so they get an invite waiting for them or their own calendar (ADR-0004).
+    // A cached empty list may come first; hadCalendar remembers the open calendar until then.
+    if (hadCalendar && !picked && snapshot.fromServer) {
+      hadCalendar = false;
+      created = false;
+      checkedInvites = false;
+      choosing = false; // stays set after a successful accept; the new prompt starts with no choice
+    }
     readyId = null;
     if (invited !== null) return; // the user is choosing; a later snapshot does not change that
     if (!picked && snapshot.fromServer && !created && !checkedInvites) void checkInvitesThenCreate();
