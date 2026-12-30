@@ -12,6 +12,7 @@ import {
   type Firestore,
 } from '@react-native-firebase/firestore';
 import { InviteStatus, Role, type InviteEntry } from '../model/mealPlan';
+import { removedCalendarsFor } from './removedCalendars';
 import { dropCutEmoji } from './text';
 
 // Accepting an invite while already in a calendar (ADR-0004 邀請與加入, 關閉自己的行事曆). One
@@ -69,8 +70,15 @@ export async function switchToInvitedCalendar(
     pending?.docs.forEach((d) => batch.update(d.ref, { status: InviteStatus.Cancelled }));
   } else {
     batch.update(currentRef, { memberUids: arrayRemove(me.uid), [`members.${me.uid}`]: deleteField() });
+    // Leaving on this phone, so it is not told as a removal (src/calendar/removedCalendars.ts).
+    removedCalendarsFor(db.app.name, me.uid).noteLeaving(current.calendarId);
   }
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (error) {
+    if (!owner) removedCalendarsFor(db.app.name, me.uid).takeLeaving(current.calendarId);
+    throw error;
+  }
 
   // Another phone of the same account may have invited someone between the lookup and the commit.
   // Once closed, Security Rules refuse new invites, so one more sweep catches every leftover. If it

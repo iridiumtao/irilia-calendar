@@ -3,7 +3,8 @@ import type { AuthUser, SubscribeToAuth } from './useAuthUser';
 export type ClearCacheDeps = {
   terminate: () => Promise<void>;
   clearPersistence: () => Promise<void>;
-  // Forgets this Firebase app's last sync times on this phone (src/data/syncTime.ts).
+  // Forgets this Firebase app's last sync times on this phone (src/data/syncTime.ts), and the
+  // calendars it was removed from (src/data/removedCalendars.ts), whose content was in the cache.
   clearSyncTimes: () => void;
   reportError: (error: unknown) => void;
 };
