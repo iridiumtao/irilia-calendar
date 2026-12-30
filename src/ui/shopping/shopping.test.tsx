@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { Trip } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
+import { NewTripButton } from './NewTripButton';
 import { ShoppingScreen } from './ShoppingScreen';
 import { TripListScreen } from './TripListScreen';
 import type { Doc } from './trips';
@@ -44,7 +45,14 @@ describe('ShoppingScreen', () => {
       trip('leo', { ownerUid: 'leo', name: 'Hardware' }),
     ];
     await render(
-      <ShoppingScreen people={people} trips={trips} bottomSpace={0} onOpenTrip={onOpenTrip} onSignOut={jest.fn()} />,
+      <ShoppingScreen
+        people={people}
+        trips={trips}
+        bottomSpace={0}
+        onOpenTrip={onOpenTrip}
+        onDeleteTrip={jest.fn()}
+        onSignOut={jest.fn()}
+      />,
     );
     const labels = screen
       .getAllByRole('button')
@@ -63,9 +71,56 @@ describe('ShoppingScreen', () => {
 
   it('tells you how to start when you have no trips', async () => {
     await render(
-      <ShoppingScreen people={people} trips={[]} bottomSpace={0} onOpenTrip={jest.fn()} onSignOut={jest.fn()} />,
+      <ShoppingScreen
+        people={people}
+        trips={[]}
+        bottomSpace={0}
+        onOpenTrip={jest.fn()}
+        onDeleteTrip={jest.fn()}
+        onSignOut={jest.fn()}
+      />,
     );
     expect(screen.getByText('Nothing to shop for. Tap + to start a trip.')).toBeTruthy();
+  });
+});
+
+describe('deleting and starting trips', () => {
+  beforeEach(() => setLanguageForTests('en'));
+
+  it('offers screen readers a Delete action on each trip instead of the swipe', async () => {
+    const onDeleteTrip = jest.fn();
+    await render(
+      <ShoppingScreen
+        people={people}
+        trips={[trip('a', { name: 'Costco' })]}
+        bottomSpace={0}
+        onOpenTrip={jest.fn()}
+        onDeleteTrip={onDeleteTrip}
+        onSignOut={jest.fn()}
+      />,
+    );
+    // The swipe row is an ancestor of the trip's button and carries the Delete action.
+    let swipe = screen.getByLabelText('Mia: Costco, No date yet, Nothing to buy yet');
+    while (swipe.props.accessibilityActions?.[0]?.name !== 'delete') swipe = swipe.parent!;
+    await fireEvent(swipe, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    expect(onDeleteTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
+  });
+
+  it('asks whose trip it is when there are two of you', async () => {
+    const onStart = jest.fn();
+    await render(<NewTripButton people={people} bottom={0} onStart={onStart} />);
+    await fireEvent.press(screen.getByLabelText('New shopping trip'));
+    expect(screen.getByText('Whose trip?')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Leo’s trip'));
+    expect(onStart).toHaveBeenCalledWith(leo);
+    expect(screen.queryByText('Whose trip?')).toBeNull();
+  });
+
+  it('starts your own trip at once when you are alone', async () => {
+    const onStart = jest.fn();
+    await render(<NewTripButton people={{ me: mia, partner: null, canEdit: true }} bottom={0} onStart={onStart} />);
+    await fireEvent.press(screen.getByLabelText('New shopping trip'));
+    expect(onStart).toHaveBeenCalledWith(mia);
   });
 });
 

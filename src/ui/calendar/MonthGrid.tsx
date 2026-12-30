@@ -97,10 +97,12 @@ const DayCell = memo(function DayCell({ cell, isToday, data, people, width, heig
             </View>
           )}
           {theyShop && (
-            <View style={[styles.bag, styles.theirBag]}>{!iShop && <BagIcon size={11} color={colors.inkSoft} />}</View>
+            <View style={[styles.bag, styles.theirBag, iShop ? styles.theirBagShifted : null]}>
+              {!iShop && <BagIcon size={11} color={colors.inkSoft} />}
+            </View>
           )}
           {iShop && (
-            <View style={[styles.bag, styles.myBag, theyShop ? styles.myBagShifted : null]}>
+            <View style={[styles.bag, styles.myBag]}>
               <BagIcon size={11} color={colors.onDark} />
             </View>
           )}
@@ -188,5 +190,6 @@ const styles = StyleSheet.create({
   },
   theirBag: { top: 1.7, right: -2.9, backgroundColor: colors.partnerSoft },
   myBag: { top: 1.7, right: -2.9, backgroundColor: colors.me },
-  myBagShifted: { top: -4, right: 3.2 },
+  // When you both shop that day, yours keeps the usual place and your partner's peeks out behind it.
+  theirBagShifted: { top: -4, right: 3.2 },
 });

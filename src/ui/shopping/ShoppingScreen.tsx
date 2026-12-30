@@ -3,11 +3,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Trip } from '../../model/mealPlan';
 import { Avatars } from '../components/Avatars';
+import { SwipeToDelete } from '../components/SwipeToDelete';
 import { Tap } from '../components/Tap';
 import { t } from '../i18n';
 import { BagIcon } from '../icons';
 import type { People, Person } from '../people';
-import { colors, fonts } from '../theme';
+import { cjkText, colors, fonts } from '../theme';
 import { tripLeft, tripsToShop, tripTitle, tripWhen, type Doc } from './trips';
 
 type ShoppingScreenProps = {
@@ -15,12 +16,24 @@ type ShoppingScreenProps = {
   trips: Doc<Trip>[];
   bottomSpace: number;
   onOpenTrip: (trip: Doc<Trip>) => void;
+  onDeleteTrip: (trip: Doc<Trip>) => void;
   onSignOut: () => void;
 };
 
 // What is still to buy: your trips as cards, your partner's in a quieter list below, as in the design.
 export const ShoppingScreen = memo(function ShoppingScreen(props: ShoppingScreenProps) {
-  const { people, trips, bottomSpace, onOpenTrip, onSignOut } = props;
+  const { people, trips, bottomSpace, onOpenTrip, onDeleteTrip, onSignOut } = props;
+  const row = (trip: Doc<Trip>, owner: Person, big: boolean) => (
+    <SwipeToDelete
+      key={trip.id}
+      label={t('delete')}
+      enabled={people.canEdit}
+      onDelete={() => onDeleteTrip(trip)}
+      style={big && styles.cardShape}
+    >
+      <TripRow trip={trip} owner={owner} big={big} onPress={() => onOpenTrip(trip)} />
+    </SwipeToDelete>
+  );
   const { me, partner } = people;
   const mine = tripsToShop(trips, me.uid);
   const theirs = partner ? tripsToShop(trips, partner.uid) : [];
@@ -39,22 +52,14 @@ export const ShoppingScreen = memo(function ShoppingScreen(props: ShoppingScreen
             {t('yourTrips')}
           </Text>
           {mine.length === 0 && <Text style={styles.empty}>{t('noTripsYet')}</Text>}
-          <View style={styles.cards}>
-            {mine.map((trip) => (
-              <TripRow key={trip.id} trip={trip} owner={me} big onPress={() => onOpenTrip(trip)} />
-            ))}
-          </View>
+          <View style={styles.cards}>{mine.map((trip) => row(trip, me, true))}</View>
         </View>
         {partner && theirs.length > 0 && (
           <View>
             <Text accessibilityRole="header" style={styles.theirHeading}>
               {t('theirTrips', { name: partner.name })}
             </Text>
-            <View style={styles.group}>
-              {theirs.map((trip) => (
-                <TripRow key={trip.id} trip={trip} owner={partner} onPress={() => onOpenTrip(trip)} />
-              ))}
-            </View>
+            <View style={styles.group}>{theirs.map((trip) => row(trip, partner, false))}</View>
           </View>
         )}
       </View>
@@ -79,12 +84,12 @@ function TripRow(props: { trip: Doc<Trip>; owner: Person; big?: boolean; onPress
       </View>
       <View style={styles.text}>
         <View style={styles.line}>
-          <Text numberOfLines={1} style={[styles.name, !big && styles.nameSmall]}>
+          <Text numberOfLines={1} style={[styles.name, !big && styles.nameSmall, cjkText(title)]}>
             {title}
           </Text>
           <Text style={[styles.when, !big && styles.whenSmall]}>{when}</Text>
         </View>
-        <Text numberOfLines={1} style={[styles.left, !big && styles.leftSmall]}>
+        <Text numberOfLines={1} style={[styles.left, !big && styles.leftSmall, cjkText(left)]}>
           {left}
         </Text>
       </View>
@@ -112,6 +117,7 @@ const styles = StyleSheet.create({
   },
   empty: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.inkSoft },
   cards: { gap: 12 },
+  cardShape: { borderRadius: 20 },
   card: {
     minHeight: 80,
     padding: 16,

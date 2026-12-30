@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MealColor, MealType, type Meal } from '../../model/mealPlan';
@@ -8,7 +8,7 @@ import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
 import { CheckIcon, MealTypeIcon } from '../icons';
 import { mealTitle, typeLabel, type Person } from '../people';
-import { colors, mealColorFill, mealTypeLook, press } from '../theme';
+import { colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
 import { BackButton, badgeStyle, ListPage, NameInput, Title, TitleCard, titleCardTop } from './parts';
 
 const TYPES = [MealType.Cook, MealType.EatOut, MealType.Leftovers, MealType.NotSure];
@@ -42,20 +42,16 @@ export function MealListScreen(props: MealListScreenProps) {
   const insets = useSafeAreaInsets();
   const [choosingType, setChoosingType] = useState(false);
   const cardTop = titleCardTop(insets.top);
-  const coloured = meal.backgroundColor !== MealColor.Color1;
 
   // Android's back button closes the type chooser first, then goes back to the day.
   const hardwareBack = useCallback(() => (choosingType ? setChoosingType(false) : onBack()), [choosingType, onBack]);
 
   const header = (
     <>
+      {/* The meal's colour fills only the part above the table cloth; the list below stays white. */}
+      <View style={[styles.colorTop, { height: cardTop + 13, backgroundColor: mealColorFill[meal.backgroundColor] }]} />
       {/* The table cloth band behind the title card. */}
-      <View
-        style={[
-          styles.cloth,
-          { top: cardTop + 13, backgroundColor: coloured ? 'rgba(255, 255, 255, 0.5)' : colors.selected },
-        ]}
-      >
+      <View style={[styles.cloth, { top: cardTop + 13 }]}>
         <View style={[styles.clothLine, { top: 7 }]} />
         <View style={[styles.clothLine, { top: 63 }]} />
       </View>
@@ -93,7 +89,7 @@ export function MealListScreen(props: MealListScreenProps) {
 
   return (
     <ListPage
-      background={mealColorFill[meal.backgroundColor]}
+      background={colors.card}
       label={`${owner.name}, ${mealTitle(meal)}`}
       header={header}
       items={meal.items}
@@ -171,7 +167,10 @@ function TypeChooser(props: {
           style={styles.chooserItem}
           shadeRadius={21}
         >
-          <MealTypeIcon type={current} size={24} color={mealTypeLook[current].line} strokeWidth={2} />
+          <View style={styles.chooserIcon}>
+            <MealTypeIcon type={current} size={24} color={mealTypeLook[current].line} strokeWidth={2} />
+          </View>
+          <Text style={[styles.chooserText, styles.chooserCurrent]}>{typeLabel(current)}</Text>
         </Tap>
         <View style={styles.chooserLine} />
         {TYPES.filter((type) => type !== current).map((type) => (
@@ -183,7 +182,10 @@ function TypeChooser(props: {
             style={[styles.chooserItem, styles.chooserOther]}
             shadeRadius={21}
           >
-            <MealTypeIcon type={type} size={24} color={mealTypeLook[type].line} strokeWidth={2} />
+            <View style={styles.chooserIcon}>
+              <MealTypeIcon type={type} size={24} color={mealTypeLook[type].line} strokeWidth={2} />
+            </View>
+            <Text style={styles.chooserText}>{typeLabel(type)}</Text>
           </Tap>
         ))}
       </View>
@@ -225,7 +227,8 @@ function ColorPicker({ value, onPick }: { value: MealColor; onPick: (color: Meal
 }
 
 const styles = StyleSheet.create({
-  cloth: { position: 'absolute', left: 0, right: 0, height: 72 },
+  colorTop: { position: 'absolute', top: 0, left: 0, right: 0 },
+  cloth: { position: 'absolute', left: 0, right: 0, height: 72, backgroundColor: colors.selected },
   clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: '#96B1AC' },
   topRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   colors: { flexDirection: 'row', marginRight: 14 },
@@ -252,7 +255,6 @@ const styles = StyleSheet.create({
   chooser: {
     position: 'absolute',
     left: 15,
-    width: 46,
     borderWidth: 2,
     borderRadius: 23,
     backgroundColor: colors.card,
@@ -262,7 +264,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 10,
   },
-  chooserItem: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
+  // The pill stretches out to the right, so each type has its name beside its icon.
+  chooserItem: { height: 42, paddingRight: 18, borderRadius: 21, flexDirection: 'row', alignItems: 'center' },
+  chooserIcon: { width: 42, alignItems: 'center' },
+  chooserText: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
+  chooserCurrent: { fontFamily: fonts.bodyBold },
   chooserOther: { height: 46 },
   chooserLine: { height: 1, marginHorizontal: 9, backgroundColor: colors.line },
 });

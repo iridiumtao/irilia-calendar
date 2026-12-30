@@ -8,7 +8,7 @@ import { longDate, shortDate } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, CloseIcon, MealTypeIcon } from '../icons';
 import { mealTitle, typeLabel, type People, type Person } from '../people';
-import { colors, fonts, mealTypeLook, press } from '../theme';
+import { cjkText, colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
 import type { DayData } from './MonthGrid';
 
 type Doc<T> = T & { id: string };
@@ -78,7 +78,8 @@ export function DayPopup({ day, people, data, onClose, onPlan, onOpenMeal, onOpe
               )}
             </View>
             <View style={styles.heading}>
-              <Text accessibilityRole="header" style={styles.title}>
+              {/* The date sits on the same colour as its circle on the calendar. */}
+              <Text accessibilityRole="header" style={[styles.title, dayColor(data.mine)]}>
                 {shortDate(day)}
               </Text>
               <Tap accessibilityRole="button" accessibilityLabel={t('close')} onPress={onClose} style={styles.close}>
@@ -147,6 +148,7 @@ export function DayPopup({ day, people, data, onClose, onPlan, onOpenMeal, onOpe
                         styles.tripName,
                         !mineTrip && styles.tripNameTheirs,
                         trips.length > 2 && styles.tripNameSmall,
+                        cjkText(name),
                       ]}
                     >
                       {name}
@@ -200,7 +202,7 @@ function MealCard({ person, meal, big, onPress }: { person: Person; meal: Meal; 
       style={big ? styles.stretch : styles.alignStart}
     >
       <Ring person={person} big={big}>
-        <Text numberOfLines={2} style={[styles.mealTitle, !big && styles.mealTitleSmall]}>
+        <Text numberOfLines={2} style={[styles.mealTitle, !big && styles.mealTitleSmall, cjkText(title)]}>
           {title}
         </Text>
       </Ring>
@@ -262,6 +264,9 @@ const shadow = {
   elevation: 12,
 };
 
+// Your meal's colour, as the date's circle shows it (white by default, which blends into the card).
+const dayColor = (meal?: Meal) => ({ backgroundColor: meal ? mealColorFill[meal.backgroundColor] : colors.card });
+
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10, elevation: 10 },
   overlay: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -291,6 +296,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
+    marginLeft: -12,
+    paddingTop: 4,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    overflow: 'hidden',
     fontFamily: fonts.displayBold,
     fontSize: 25,
     lineHeight: 30,

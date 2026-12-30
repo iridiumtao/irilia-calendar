@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Item } from '../../model/mealPlan';
@@ -16,7 +7,7 @@ import { Tap } from '../components/Tap';
 import { t } from '../i18n';
 import { CheckIcon, ChevronIcon, CloseIcon } from '../icons';
 import type { Person } from '../people';
-import { colors, fonts, press } from '../theme';
+import { cjkText, colors, fonts, press } from '../theme';
 
 // The parts a meal's list and a shopping trip's list share: the page, its checklist and add bar,
 // the back button, the title card and its name box.
@@ -143,7 +134,7 @@ export function TitleCard(props: { owner: Person; mine: boolean; badge: React.Re
 
 export function Title({ text }: { text: string }) {
   return (
-    <Text accessibilityRole="header" numberOfLines={2} style={styles.name}>
+    <Text accessibilityRole="header" numberOfLines={2} style={[styles.name, cjkText(text)]}>
       {text}
     </Text>
   );
@@ -200,7 +191,7 @@ export function NameInput(props: {
       onFocus={() => (focused.current = true)}
       onBlur={() => (focused.current = false)}
       returnKeyType="done"
-      style={[styles.name, styles.nameInput]}
+      style={[styles.name, styles.nameInput, cjkText(text)]}
     />
   );
 }
@@ -230,7 +221,7 @@ function ItemRow(props: { item: Item; canEdit: boolean; onToggle: () => void; on
               {pressed && <View style={styles.shade} />}
               {item.done && <CheckIcon size={18} color={colors.onDark} />}
             </View>
-            <Text style={[styles.itemText, item.done && styles.itemDone]}>{item.text}</Text>
+            <Text style={[styles.itemText, item.done && styles.itemDone, cjkText(item.text)]}>{item.text}</Text>
           </>
         )}
       </Tap>

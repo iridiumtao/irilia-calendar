@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { AuthUser } from '../auth/useAuthUser';
@@ -25,11 +25,11 @@ import { Tap } from './components/Tap';
 import { DayPopup } from './calendar/DayPopup';
 import { MealListScreen } from './list/MealListScreen';
 import { ShoppingScreen } from './shopping/ShoppingScreen';
+import { NewTripButton } from './shopping/NewTripButton';
 import { TripListScreen } from './shopping/TripListScreen';
 import { useDayData } from './calendar/useDayData';
-import { dateKey, parseKey, shortDate, todayKey } from './dates';
+import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
-import { PlusIcon } from './icons';
 import { buildPeople, type Person } from './people';
 import { colors, fonts } from './theme';
 import { useCalendarMembers } from './useCalendarMembers';
@@ -82,6 +82,17 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const closeTrip = useCallback(() => setOpenTripId(null), []);
   const openTripById = useCallback((trip: { id: string }) => setOpenTripId(trip.id), []);
 
+  // Android's back from the Shopping tab goes to the Calendar, as tabs do, instead of leaving the
+  // app. Open pages and pop-ups handle back themselves first; returning false passes it on.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (tab !== 'shopping' || openDay || openList || openTripId) return false;
+      setTab('calendar');
+      return true;
+    });
+    return () => sub.remove();
+  }, [tab, openDay, openList, openTripId]);
+
   // Every write is left to finish on its own, also offline; only a refusal interrupts (ADR-0003).
   const notSaved = () => Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
 
@@ -97,12 +108,11 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     setOpenList(mealId(day, owner.uid));
   };
 
-  // The + button: the first day from today that you have not planned yet.
-  const nextFreeDay = () => {
-    const mealIds = new Set(meals.docs.map((m) => m.id));
-    const day = parseKey(todayKey());
-    for (let i = 0; i < 366 && mealIds.has(mealId(dateKey(day), user.uid)); i++) day.setDate(day.getDate() + 1);
-    return dateKey(day);
+  // A new trip opens at once to fill in; it has no date until one is added.
+  const newTrip = (owner: Person) => {
+    const trip = startTrip(ctx, { ownerUid: owner.uid });
+    trip.saved.catch(notSaved);
+    setOpenTripId(trip.id);
   };
 
   return (
@@ -126,32 +136,18 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             trips={trips.docs}
             bottomSpace={navSpace}
             onOpenTrip={openTripById}
+            onDeleteTrip={(trip) => deleteTrip(ctx, trip.id).catch(notSaved)}
             onSignOut={onSignOut}
           />
         )}
       </View>
       <View {...behind} style={[styles.nav, { height: navSpace, paddingBottom: Math.max(insets.bottom, 20) }]}>
         <TabButton label={t('calendarTab')} selected={tab === 'calendar'} onPress={() => setTab('calendar')} />
-        {people.canEdit && (
-          <Tap
-            accessibilityRole="button"
-            accessibilityLabel={tab === 'calendar' ? t('planNextFreeDay') : t('newShoppingTrip')}
-            onPress={() => {
-              if (tab === 'calendar') setOpenDay(nextFreeDay());
-              // A new trip opens at once to fill in; it has no date until you add one.
-              else {
-                const trip = startTrip(ctx);
-                trip.saved.catch(notSaved);
-                setOpenTripId(trip.id);
-              }
-            }}
-            style={styles.add}
-          >
-            <PlusIcon size={26} color={colors.onDark} />
-          </Tap>
-        )}
         <TabButton label={t('shoppingTab')} selected={tab === 'shopping'} onPress={() => setTab('shopping')} />
       </View>
+      {tab === 'shopping' && people.canEdit && !openTripId && (
+        <NewTripButton people={people} bottom={navSpace + 16} onStart={newTrip} />
+      )}
       {openDay && !openMeal && !openTrip && (
         <DayPopup
           day={openDay}
@@ -238,7 +234,7 @@ const styles = StyleSheet.create({
     borderTopColor: '#D9E5E2',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'space-evenly',
   },
   tab: {
     width: 104,
@@ -249,12 +245,4 @@ const styles = StyleSheet.create({
   },
   tabSelected: { backgroundColor: colors.selected },
   tabText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
-  add: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.inkSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });

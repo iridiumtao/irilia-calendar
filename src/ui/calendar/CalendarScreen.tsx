@@ -1,5 +1,5 @@
 import { memo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../components/Tap';
 

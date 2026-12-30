@@ -41,7 +41,6 @@ const en = {
   noMealName: 'No meal name yet',
   notSureYet: 'Not sure yet',
   newTripName: 'New trip',
-  planNextFreeDay: 'Plan your next free day',
   newShoppingTrip: 'New shopping trip',
   sharingWith: 'Sharing: {names}',
   typeCook: 'Self cook',
@@ -92,6 +91,10 @@ const en = {
   emptyTrip: 'Nothing to buy yet.',
   addToBuy: 'Add something to buy',
   deleteTrip: 'Delete trip',
+  delete: 'Delete',
+  whoseTrip: 'Whose trip?',
+  yourTrip: 'Your trip',
+  theirTrip: '{name}’s trip',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -133,7 +136,6 @@ const zhHant: Record<TextKey, string> = {
   noMealName: '還沒取名字',
   notSureYet: '還不確定',
   newTripName: '新的行程',
-  planNextFreeDay: '安排下一個空白的日子',
   newShoppingTrip: '新增購物行程',
   sharingWith: '共用：{names}',
   typeCook: '自己煮',
@@ -184,6 +186,10 @@ const zhHant: Record<TextKey, string> = {
   emptyTrip: '還沒有要買的。',
   addToBuy: '加上要買的東西',
   deleteTrip: '刪除這趟購物',
+  delete: '刪除',
+  whoseTrip: '誰的購物？',
+  yourTrip: '你的購物',
+  theirTrip: '{name} 的購物',
 };
 
 // The sign-in checks and error messages from src/auth come only in Chinese. Until they return

@@ -6,7 +6,7 @@ import { shortDate } from '../dates';
 import { t } from '../i18n';
 import { MealTypeIcon } from '../icons';
 import { mealTitle, typeLabel, type People, type Person } from '../people';
-import { colors, fonts, mealTypeLook } from '../theme';
+import { cjkText, colors, fonts, mealTypeLook } from '../theme';
 
 type TodayCardProps = {
   today: string;
@@ -58,19 +58,26 @@ function Entry({ person, meal, emptyText, onPress }: EntryProps) {
       onPress={onPress}
       style={styles.entry}
     >
-      <View style={[styles.dot, { backgroundColor: person.dot }]}>
-        <Text style={[styles.initial, { color: person.dotInk }]}>{person.initial}</Text>
+      <View style={styles.dots}>
+        <View style={[styles.dot, { backgroundColor: person.dot }]}>
+          <Text style={[styles.initial, { color: person.dotInk }]}>{person.initial}</Text>
+        </View>
+        {/* A planned meal's type sits beside the initial, the same size; its name is in the type chooser. */}
+        {meal && (
+          <View style={[styles.dot, styles.typeDot]}>
+            <MealTypeIcon type={meal.type} size={15} color={mealTypeLook[meal.type].line} strokeWidth={2.2} />
+          </View>
+        )}
       </View>
       <View style={styles.text}>
-        <Text style={styles.entryTitle} numberOfLines={1}>
+        <Text style={[styles.entryTitle, cjkText(title)]} numberOfLines={1}>
           {title}
         </Text>
-        <View style={styles.noteRow}>
-          {meal && <MealTypeIcon type={meal.type} size={16} color={mealTypeLook[meal.type].line} strokeWidth={2} />}
+        {!meal && (
           <Text style={styles.note} numberOfLines={1}>
             {note}
           </Text>
-        </View>
+        )}
       </View>
     </Tap>
   );
@@ -90,11 +97,20 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 24, color: colors.ink },
   date: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
   columns: { flexDirection: 'row', gap: 12 },
-  entry: { borderRadius: 12, flex: 1, minWidth: 0, height: 48, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  entry: { borderRadius: 12, flex: 1, minWidth: 0, height: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
   dot: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   initial: { fontFamily: fonts.bodyBold, fontSize: 12 },
+  dots: { flexDirection: 'row', alignItems: 'center' },
+  typeDot: {
+    marginLeft: -5,
+    borderWidth: 2,
+    borderColor: colors.card,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: colors.page,
+  },
   text: { flex: 1, minWidth: 0 },
   entryTitle: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 19, color: colors.ink },
-  noteRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   note: { flexShrink: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.inkSoft },
 });
