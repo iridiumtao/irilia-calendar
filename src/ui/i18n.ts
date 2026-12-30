@@ -77,6 +77,21 @@ const en = {
   add: 'Add',
   removeItem: 'Remove {text}',
   deleteList: 'Delete list',
+  yourTrips: 'Your trips',
+  theirTrips: '{name}’s trips',
+  noTripsYet: 'Nothing to shop for. Tap + to start a trip.',
+  noDateYet: 'No date yet',
+  nothingToBuyYet: 'Nothing to buy yet',
+  toBuy: '{count} to buy: {items}',
+  allBought: 'All bought',
+  tripName: 'Trip name',
+  tripNamePlaceholder: 'Name this trip',
+  addDate: 'Add a date',
+  tripDate: 'Trip date: {date}',
+  chooseDate: 'Choose a date',
+  emptyTrip: 'Nothing to buy yet.',
+  addToBuy: 'Add something to buy',
+  deleteTrip: 'Delete trip',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -154,6 +169,21 @@ const zhHant: Record<TextKey, string> = {
   add: '新增',
   removeItem: '移除{text}',
   deleteList: '刪除清單',
+  yourTrips: '你的購物',
+  theirTrips: '{name} 的購物',
+  noTripsYet: '目前沒有要買的。點 + 開始一趟購物。',
+  noDateYet: '還沒有日期',
+  nothingToBuyYet: '還沒有要買的',
+  toBuy: '要買 {count} 樣：{items}',
+  allBought: '都買好了',
+  tripName: '購物名稱',
+  tripNamePlaceholder: '幫這趟購物取個名字',
+  addDate: '加上日期',
+  tripDate: '購物日期：{date}',
+  chooseDate: '選一個日期',
+  emptyTrip: '還沒有要買的。',
+  addToBuy: '加上要買的東西',
+  deleteTrip: '刪除這趟購物',
 };
 
 // The sign-in checks and error messages from src/auth come only in Chinese. Until they return
@@ -194,5 +224,5 @@ export function t(key: TextKey, vars: Record<string, string> = {}): string {
 
 // Shows a message from src/auth in the user's language.
 export function authText(message: string): string {
-  return language === 'zh-Hant' ? message : authMessagesEn[message] ?? message;
+  return language === 'zh-Hant' ? message : (authMessagesEn[message] ?? message);
 }

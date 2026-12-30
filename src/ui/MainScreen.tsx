@@ -6,13 +6,16 @@ import type { AuthUser } from '../auth/useAuthUser';
 import {
   addItem,
   deleteMeal,
+  deleteTrip,
   editMeal,
+  editTrip,
   listenMeals,
   listenTrips,
   mealId,
   planMeal,
   removeItem,
   setItemDone,
+  startTrip,
   type CalendarContext,
 } from '../data';
 import type { MealType } from '../model/mealPlan';
@@ -21,6 +24,8 @@ import { CalendarScreen } from './calendar/CalendarScreen';
 import { Tap } from './components/Tap';
 import { DayPopup } from './calendar/DayPopup';
 import { MealListScreen } from './list/MealListScreen';
+import { ShoppingScreen } from './shopping/ShoppingScreen';
+import { TripListScreen } from './shopping/TripListScreen';
 import { useDayData } from './calendar/useDayData';
 import { dateKey, parseKey, shortDate, todayKey } from './dates';
 import { t } from './i18n';
@@ -67,16 +72,24 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const closeDay = useCallback(() => {
     setOpenDay(null);
     setOpenList(null);
+    setOpenTripId(null);
   }, []);
   const closeList = useCallback(() => setOpenList(null), []);
+
+  // The trip whose list is open, by document id: from the shopping tab, or from a day.
+  const [openTripId, setOpenTripId] = useState<string | null>(null);
+  const openTrip = openTripId ? trips.docs.find((trip) => trip.id === openTripId) : undefined;
+  const closeTrip = useCallback(() => setOpenTripId(null), []);
+  const openTripById = useCallback((trip: { id: string }) => setOpenTripId(trip.id), []);
 
   // Every write is left to finish on its own, also offline; only a refusal interrupts (ADR-0003).
   const notSaved = () => Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
 
-  // While the day is open, screen readers stay inside it.
-  const behind = openDay
-    ? ({ importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const)
-    : {};
+  // While a day or a trip is open, screen readers stay inside it.
+  const behind =
+    openDay || openTripId
+      ? ({ importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const)
+      : {};
 
   // The meal shows at once from the local copy, and its list opens to fill in, as in the design.
   const plan = (day: string, owner: Person, type: MealType) => {
@@ -108,11 +121,13 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             header={null}
           />
         ) : (
-          <View style={styles.placeholder}>
-            <Text accessibilityRole="header" style={styles.title}>
-              {t('shoppingTab')}
-            </Text>
-          </View>
+          <ShoppingScreen
+            people={people}
+            trips={trips.docs}
+            bottomSpace={navSpace}
+            onOpenTrip={openTripById}
+            onSignOut={onSignOut}
+          />
         )}
       </View>
       <View {...behind} style={[styles.nav, { height: navSpace, paddingBottom: Math.max(insets.bottom, 20) }]}>
@@ -122,8 +137,13 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             accessibilityRole="button"
             accessibilityLabel={tab === 'calendar' ? t('planNextFreeDay') : t('newShoppingTrip')}
             onPress={() => {
-              // A new shopping trip comes with the shopping screen.
               if (tab === 'calendar') setOpenDay(nextFreeDay());
+              // A new trip opens at once to fill in; it has no date until you add one.
+              else {
+                const trip = startTrip(ctx);
+                trip.saved.catch(notSaved);
+                setOpenTripId(trip.id);
+              }
             }}
             style={styles.add}
           >
@@ -132,7 +152,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
         )}
         <TabButton label={t('shoppingTab')} selected={tab === 'shopping'} onPress={() => setTab('shopping')} />
       </View>
-      {openDay && !openMeal && (
+      {openDay && !openMeal && !openTrip && (
         <DayPopup
           day={openDay}
           people={people}
@@ -140,8 +160,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           onClose={closeDay}
           onPlan={(owner, type) => plan(openDay, owner, type)}
           onOpenMeal={(meal) => setOpenList(meal.id)}
-          // A trip's list comes with the shopping screen.
-          onOpenTrip={() => {}}
+          onOpenTrip={openTripById}
         />
       )}
       {openMeal && (
@@ -166,6 +185,27 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           }}
         />
       )}
+      {openTrip && (
+        <TripListScreen
+          trip={openTrip}
+          owner={openTrip.ownerUid === people.me.uid || !people.partner ? people.me : people.partner}
+          mine={openTrip.ownerUid === people.me.uid}
+          canEdit={people.canEdit}
+          backLabel={openDay ? shortDate(openDay) : t('shoppingTab')}
+          onBack={closeTrip}
+          onRename={(name) => editTrip(ctx, openTrip.id, { name }).catch(notSaved)}
+          onDate={(date) => editTrip(ctx, openTrip.id, { date }).catch(notSaved)}
+          onAdd={(text) => addItem(ctx, { kind: 'trips', id: openTrip.id }, text).saved.catch(notSaved)}
+          onToggle={(itemId, done) =>
+            setItemDone(ctx, { kind: 'trips', id: openTrip.id }, itemId, done).catch(notSaved)
+          }
+          onRemove={(itemId) => removeItem(ctx, { kind: 'trips', id: openTrip.id }, itemId).catch(notSaved)}
+          onDelete={() => {
+            deleteTrip(ctx, openTrip.id).catch(notSaved);
+            setOpenTripId(null);
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -186,13 +226,6 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.page },
   body: { flex: 1 },
-  placeholder: { flex: 1, paddingHorizontal: 20 },
-  title: {
-    fontFamily: fonts.displayBold,
-    fontSize: 32,
-    lineHeight: 36,
-    color: colors.ink,
-  },
   nav: {
     position: 'absolute',
     left: 0,

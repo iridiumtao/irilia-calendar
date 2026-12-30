@@ -111,3 +111,12 @@ export function CheckIcon(props: IconProps) {
     </Frame>
   );
 }
+
+export function CalendarIcon(props: IconProps) {
+  return (
+    <Frame {...props}>
+      <Rect x={3.5} y={5} width={17} height={15.5} rx={3} />
+      <Path d="M3.5 10h17M8 2.8V7M16 2.8V7" />
+    </Frame>
+  );
+}
