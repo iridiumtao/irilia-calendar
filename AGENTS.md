@@ -23,6 +23,9 @@ Users are couples and families sharing a calendar. Design from what they experie
 ## Commands
 
 - `npm run ios` / `npm run android`: build and run the development build
+- `npm run ios:fresh`: regenerate `ios/` and install the development build. Use it after changing `app.json`, icons or native packages, which `npm run ios` does not pick up once `ios/` exists. Hand edits in Xcode are lost
+- `npm run ios:release`: install a Release build that runs without Metro. It does not regenerate `ios/`, so run `ios:fresh` first after native changes
+- Both install on the device whose UDID is in `.ios-device` at the repo root (gitignored, one line; UDIDs come from `xcrun devicectl list devices`), and show a device list when the file is missing
 - `npm start`: start Metro for an installed development build
 - `npm run typecheck`: TypeScript check
 - `npm test`: unit tests (Jest, jest-expo)
