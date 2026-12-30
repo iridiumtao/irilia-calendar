@@ -57,7 +57,8 @@ export class ChoiceInProgressError extends Error {
   }
 }
 
-// Accepting an invite needs a verified email (Security Rules check the sign-in token).
+// Accepting an invite needs a verified email (Security Rules check the sign-in token), unless it was
+// found by its code.
 export class EmailNotVerifiedError extends Error {
   constructor() {
     super('Verify your email before accepting an invite');
@@ -234,7 +235,7 @@ export function watchMyCalendar(
     if (!active || invited === null || choosing) throw new ChoiceInProgressError();
     choosing = true;
     try {
-      if (!(await deps.ensureVerifiedEmail())) throw new EmailNotVerifiedError();
+      if (!invite.code && !(await deps.ensureVerifiedEmail())) throw new EmailNotVerifiedError();
       await deps.accept(uid, nameOf(), invite);
     } catch (error) {
       choosing = false;

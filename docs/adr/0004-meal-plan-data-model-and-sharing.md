@@ -28,6 +28,7 @@ calendars/{calendarId}/meals/{date}_{ownerUid}
 calendars/{calendarId}/trips/{autoId}
 calendars/{calendarId}/settings/look
 invites/{calendarId}_{email}
+inviteCodes/{code}                       // 邀請的邀請碼，見 ADR-0010
 users/{uid}/settings/personal            // 個人設定，只有本人能讀寫
 ```
 
@@ -152,6 +153,9 @@ type Invite = {
   acceptedBy?: string;                   // 接受邀請的 uid
   createdAt: Timestamp;
 };
+
+// createdAt 和邀請的相同時才有效
+type InviteCode = Pick<Invite, 'calendarId' | 'email' | 'role' | 'invitedByEmail' | 'createdAt'>;
 ```
 
 - Firestore 存的是 enum 的字串值。Security Rules 只接受列出的值，所以新增 enum 值時，要先部署 Security Rules，再發布會寫入新值的 App。

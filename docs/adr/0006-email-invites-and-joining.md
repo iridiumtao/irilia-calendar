@@ -12,6 +12,8 @@ Owner 要讓另一半或家人加入自己的行事曆，UI 設計是輸入對�
 
 Owner 用 email 建立邀請，受邀者的 email 驗證後，由本人明確按下接受才加入。App 不寄邀請信。
 
+2026-12-30 起，每份邀請另附一組邀請碼，不靠 email 也能接受，見 [ADR-0010](0010-invite-codes.md)。下面說的是用 email 接受。
+
 ### 邀請與加入
 1. 第一次登入時，先查有沒有寄給自己 email 的邀請；沒有才建立自己的行事曆，自己是 Owner。
    - 只在伺服器確認沒有行事曆後，向伺服器查一次 `pending` 的邀請（不用快取，免得漏掉而多建一本）。有邀請時等使用者選：接受其中一份，或建立自己的行事曆。查詢失敗時顯示錯誤，可以重試，不會直接建立。
@@ -36,7 +38,7 @@ Owner 用 email 建立邀請，受邀者的 email 驗證後，由本人明確按
 
 Owner 這邊：未驗證時，邀請表單先說「先到 {email} 收信驗證，才能邀請別人」，不等送出才跳錯誤；送出後提醒「請告訴 {email}，用這個 email 註冊 Irilia 就能加入」，因為 App 不會替他寄信。
 
-不做：合併兩本行事曆、寄邀請信、邀請連結或邀請碼（見 Alternatives）、Apple、Google 與訪客登入（排在 [Phase 3](../roadmap.md#phase-3--product-features)）。
+不做：合併兩本行事曆、寄邀請信、邀請連結（見 Alternatives）、Apple、Google 與訪客登入（排在 [Phase 3](../roadmap.md#phase-3--product-features)）。
 
 ### email 驗證
 Security Rules 要求邀請者與受邀者的 email 都已驗證（`email_verified`）。驗證信由 Firebase 寄出，常被分到垃圾郵件。
@@ -47,10 +49,10 @@ Security Rules 要求邀請者與受邀者的 email 都已驗證（`email_verifi
 
 ## Alternatives Considered
 
-### 邀請連結或邀請碼
+### 只用邀請連結或邀請碼
 - **Pros**: 不依賴 email 相符，Apple「隱藏我的電子郵件」的使用者也能加入
 - **Cons**: 要處理連結分享、過期與 deep link
-- **Why not**: UI 設計是用 email 邀請；先接受下面的風險
+- **Why not**: UI 設計是用 email 邀請；email 不相符的情況後來由 [ADR-0010](0010-invite-codes.md) 的邀請碼處理
 
 ## Consequences
 
@@ -61,7 +63,7 @@ Security Rules 要求邀請者與受邀者的 email 都已驗證（`email_verifi
 - Owner 要自己告訴對方用哪個 email 註冊
 
 ### Risks
-- **Apple 隱藏 email**：用 Apple 登入並隱藏 email 的人，登入的 email 是轉寄地址，和邀請的 email 不同，會無法接受邀請。Apple 登入排在 Phase 3（見[路線圖](../roadmap.md#phase-3--product-features)），實作前要先決定怎麼處理，例如改用邀請碼。
-- **訪客沒有 email**：訪客不能邀請別人，也查不到或接受邀請，要先建立帳號（見 [ADR-0011](0011-guest-accounts.md)）。
-- **未驗證的 email**：email／密碼登入時，必須先完成 email 驗證才能邀請別人或接受邀請。驗證信可能被當成垃圾郵件，畫面提醒去找（見「email 驗證」）。
-- **用錯 email 註冊**：受邀者用另一個 email 註冊，就查不到邀請，會自動建立自己的行事曆。之後對方改邀請新的 email，可以換過去（見 [ADR-0007](0007-switching-calendars-without-merging.md)）；畫面提醒用被邀請的 email 註冊，盡量避免發生。
+- **Apple 隱藏 email**：用 Apple 登入並隱藏 email 的人，登入的 email 是轉寄地址，和邀請的 email 不同，無法用 email 接受邀請。已解決：輸入邀請碼（[ADR-0010](0010-invite-codes.md)）。
+- **訪客沒有 email**：訪客不能邀請別人，要先建立帳號（見 [ADR-0011](0011-guest-accounts.md)）；加入別人的行事曆可以用邀請碼。
+- **未驗證的 email**：email／密碼登入時，必須先完成 email 驗證才能邀請別人，或用 email 接受邀請；受邀者可以改用邀請碼。驗證信可能被當成垃圾郵件，畫面提醒去找（見「email 驗證」）。
+- **用錯 email 註冊**：受邀者用另一個 email 註冊，就查不到邀請，會自動建立自己的行事曆。輸入邀請碼就可以換過去，不必請對方重新邀請（見 [ADR-0007](0007-switching-calendars-without-merging.md)）；畫面提醒用被邀請的 email 註冊，盡量避免發生。

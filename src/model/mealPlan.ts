@@ -125,4 +125,9 @@ export type Invite = {
 };
 
 // An invite as the app reads it, with its document id.
-export type InviteEntry = Invite & { id: string };
+// code is set only on one found by its code, and then joining uses the code instead of the email.
+export type InviteEntry = Invite & { id: string; code?: string };
+
+// inviteCodes/{code} (ADR-0010): what someone who only knows the code may see of its invite.
+// createdAt equals the invite's; once they differ, the invite was sent again and the code is dead.
+export type InviteCode = Pick<Invite, 'calendarId' | 'email' | 'role' | 'invitedByEmail' | 'createdAt'>;

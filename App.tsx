@@ -19,6 +19,7 @@ import {
 import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
 import { useMyCalendar } from './src/calendar/useMyCalendar';
 import { firestoreCalendarDeps } from './src/data/calendars';
+import { findInviteByCode } from './src/data/invites';
 import { firebaseReady, firestore } from './src/firebase';
 import { MainScreen } from './src/ui/MainScreen';
 import { CalendarErrorScreen, CalendarLoadingScreen, InviteScreen } from './src/ui/screens/CalendarGateScreens';
@@ -30,6 +31,7 @@ import { useSignOut } from './src/ui/useSignOut';
 
 const signOutDeps = { checkUnsyncedChanges, signOut: signOutOfAccount };
 const calendarDeps = firestoreCalendarDeps(firestore, refreshEmailVerified);
+const findByCode = (code: string) => findInviteByCode(firestore, code);
 const verifyLink = { resend: resendVerification, retryAfterMs: verificationRetryAfterMs };
 
 // Two gates, once Firebase has started: who is signed in (useAuthUser), then which calendar is
@@ -125,6 +127,7 @@ function CalendarGate({ user, signOut, busy, onCreateAccount }: CalendarGateProp
         invites={calendar.invites}
         onAccept={calendar.accept}
         onStartOwnCalendar={calendar.startOwnCalendar}
+        findInviteByCode={findByCode}
         verifyLink={verifyLink}
         onSignOut={signOut}
         signingOut={busy}

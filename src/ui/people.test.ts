@@ -1,6 +1,7 @@
 import { MealType, Role } from '../model/mealPlan';
 import { setLanguageForTests } from './i18n';
-import { buildPeople, mealLabel, mealTitle, typeName } from './people';
+import { DEFAULT_MEMBER_NAME } from '../calendar/myCalendar';
+import { buildPeople, mealLabel, mealTitle, nameForOthers, typeName } from './people';
 
 describe('mealTitle', () => {
   beforeEach(() => setLanguageForTests('en'));
@@ -39,5 +40,13 @@ describe('buildPeople', () => {
     };
     expect(buildPeople(calendar, guest).me.name).toBe('You');
     expect(buildPeople(calendar, { ...guest, isGuest: false }).me.name).toBe('成員');
+  });
+
+  // useMyNameInCalendar later replaces only the placeholder, so "You" would stay for good.
+  it('gives a guest the placeholder name when joining, and anyone else their own', () => {
+    const user = { uid: 'g', email: null, displayName: null, emailVerified: false, isGuest: true };
+    expect(nameForOthers(user, buildPeople(null, user))).toBe(DEFAULT_MEMBER_NAME);
+    const member = { ...user, displayName: 'Mia', isGuest: false };
+    expect(nameForOthers(member, buildPeople(null, member))).toBe('Mia');
   });
 });

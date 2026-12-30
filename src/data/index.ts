@@ -42,12 +42,15 @@ export {
 export {
   acceptInvite,
   cancelInvite,
+  findInviteByCode,
   findMyInvitesOnServer,
   inviteByEmail,
   inviteId,
   listenCalendarInvites,
   listenMyInvites,
+  listenPendingInvite,
   normalizeEmail,
+  type PendingInvite,
 } from './invites';
 export { changeMemberRole, leaveCalendar, renameMe, stopSharing } from './memberChanges';
 export {

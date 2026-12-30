@@ -1,3 +1,4 @@
+import { uuid } from 'expo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +13,7 @@ import {
   deleteTrip,
   editMeal,
   editTrip,
+  findInviteByCode,
   inviteByEmail,
   leaveCalendar,
   listenMeals,
@@ -25,11 +27,13 @@ import {
   stopSharing,
   firestoreListenCalendar,
   type CalendarContext,
+  type PendingInvite,
 } from '../data';
 import { replaceLook, resetLook, setListColor, setTypeName, setTypeColor, setTypeIcon, type Look } from '../data/look';
 import type { ThemeColors } from '../data/themeColors';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { LicensesScreen } from './settings/LicensesScreen';
+import { formatInviteCode, inviteCodeFrom } from '../model/inviteCode';
 import { Role, type InviteEntry, type MealType } from '../model/mealPlan';
 import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
@@ -45,7 +49,7 @@ import { TripListScreen } from './todos/TripListScreen';
 import { useDayData } from './calendar/useDayData';
 import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
-import { buildPeople, ShowTypeNames, typeName, type Person } from './people';
+import { buildPeople, nameForOthers, ShowTypeNames, typeName, type Person } from './people';
 import { applyBackground, applyLook, colors, fonts } from './theme';
 import { DEFAULT_BACKGROUND } from '../model/appearanceDefaults';
 import { typeIcon } from './icons';
@@ -66,6 +70,8 @@ const verifyLink: VerifyLink = {
   resend: () => resendVerification(),
   retryAfterMs: () => verificationRetryAfterMs(),
 };
+
+const findByCode = (code: string) => findInviteByCode(firestore, code);
 
 // One listen function for the app's lifetime, as useCalendar asks.
 const listenCalendar = firestoreListenCalendar(firestore);
@@ -159,7 +165,7 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
     calendarId,
     myRole: people.myRole,
     memberCount: info?.members.length ?? 0,
-    myName: people.me.name,
+    myName: nameForOthers(user, people),
   });
   const [laterIds, setLaterIds] = useState<string[]>([]);
   // The invite the dialog is about, kept while switching: the write shows locally first, so the invite
@@ -207,8 +213,11 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
 
   // Irilia sends no email (ADR-0006), so the owner passes the invite on through the phone's share
   // sheet, which also offers Copy. Closing it without sharing is fine; the invite is saved either way.
-  const shareInvite = (email: string) => {
-    Share.share({ message: inviteShareText(t('inviteMessage', { email })) }).catch(() => {});
+  const shareInvite = ({ email, code }: PendingInvite) => {
+    const message = code
+      ? t('inviteMessageCode', { email, code: formatInviteCode(code) })
+      : t('inviteMessage', { email });
+    Share.share({ message: inviteShareText(message) }).catch(() => {});
   };
 
   // While a day, a trip or the sharing page is open, screen readers stay inside it.
@@ -366,12 +375,13 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
             onInvite={(email) => {
               const ownerEmail = user.email;
               if (!ownerEmail) return;
+              const code = inviteCodeFrom(uuid.v4());
               void sendInvite({
                 ensureVerifiedEmail: refreshEmailVerified,
-                invite: () => inviteByEmail(ctx, ownerEmail, email, Role.Editor),
+                invite: () => inviteByEmail(ctx, ownerEmail, email, Role.Editor, code),
               }).then((result) => {
                 if (result === 'sent') {
-                  shareInvite(email);
+                  shareInvite({ email, code });
                 } else if (result === 'notVerified') {
                   // The form's own verify box (with resend and its countdown) shows now too, as the
                   // refresh updated the signed-in user.
@@ -385,6 +395,8 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
             }}
             onCancelInvite={(email) => cancelInvite(firestore, calendarId, email).catch(notSaved)}
             onShareInvite={shareInvite}
+            findInviteByCode={findByCode}
+            onJoin={setSwitchInvite}
             onRole={(role) => people.partner && changeMemberRole(ctx, people.partner.uid, role).catch(notSaved)}
             onStopSharing={() => people.partner && stopSharing(ctx, people.partner.uid).catch(notSaved)}
             // Once the server confirms, the calendar gate opens your own calendar (or an invite).
@@ -438,7 +450,8 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
             myEmail={user.email}
             verifyLink={verifyLink}
             onSwitch={() => switchInvites.accept(switchInvite)}
-            withdrawn={!switchInvites.invites.some((invite) => invite.id === switchInvite.id)}
+            // One found by its code is not in the list of invites to this email.
+            withdrawn={!switchInvite.code && !switchInvites.invites.some((invite) => invite.id === switchInvite.id)}
             onClose={closeSwitch}
           />
         )}

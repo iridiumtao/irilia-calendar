@@ -86,6 +86,12 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] 已有行事曆的使用者收到新邀請時的提示，接受後關閉自己那本、不合併（#20）
     - [x] 資料層：`useInvitesForMe` 列出寄給自己的待接受邀請；`switchToInvitedCalendar` 一個 batch 加入對方、關閉只有自己一人的那本（或退出別人的那本）、取消那本的待接受邀請；自己那本還有其他成員時拒絕；退出後重新打開自己那本；Security Rules 允許 Owner 關閉、重新打開，已關閉的不能加入（`test/switchCalendar.test.ts`）
     - [x] 提示卡與加入前的確認（UI）：月曆上方的提示卡、「之後再說」、確認對話框與各種失敗的說明；換過去還沒得到伺服器回覆時，`watchMyCalendar` 保留目前這本（`src/calendar/switchTracker.ts`）。已在 Android Emulator 實際換過一次：邀請改成 accepted、自己那本 `closedAt`、對方那本多一位成員
+  - [ ] 邀請碼：用其他 email 或沒驗證 email 也能接受邀請（[ADR-0010](adr/0010-invite-codes.md)）
+    - [x] Security Rules 與資料層：`inviteCodes`、`findInviteByCode`，用過、取消或重新邀請後失效（`test/inviteCodes.test.ts`）
+    - [x] 畫面：成員頁顯示與輸入邀請碼、受邀畫面「改用邀請碼」、分享訊息附上邀請碼
+    - [x] 已在 iOS 模擬器（Firebase Emulator）實際加入一次：沒驗證、email 也不相符的帳號貼上全形邀請碼，換到對方的行事曆
+    - [x] 訪客用邀請碼加入，之後建立帳號：仍在同一本行事曆，邀請者看到註冊的名字（iOS 模擬器）
+    - [ ] 發布前先部署 `firestore.rules`
 - [x] Owner / Editor / Viewer 權限
   - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 [ADR-0004](adr/0004-meal-plan-data-model-and-sharing.md) 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
   - [x] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）：單日彈窗、清單、待辦分頁與成員頁，Viewer 看得到但沒有修改的入口（`DayPopup`、`MealListScreen`、`todos`、`MembersScreen` 測試）
@@ -105,12 +111,12 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] Security Rules Emulator 測試：Viewer 與非成員不能改 `settings/look`（`test/look.test.ts`）
 
 ## Phase 3 — Product Features
-- [ ] Apple 與 Google 登入（實作前先決定 Apple 隱藏 email 時怎麼接受邀請，見 [ADR-0006](adr/0006-email-invites-and-joining.md) 的風險）
+- [ ] Apple 與 Google 登入（隱藏 email 的人用邀請碼接受邀請，見 [ADR-0010](adr/0010-invite-codes.md)）
 - [x] 訪客登入（Firebase 匿名登入，不必先註冊就能用自己的行事曆，見 [ADR-0011](adr/0011-guest-accounts.md)）
   - [x] 之後可以綁定 email 變成正式帳號，原本的行事曆照舊（`linkWithCredential`）
   - [ ] 綁定 Apple 或 Google（等 Apple 與 Google 登入完成）
   - [x] 要綁定的 email 已經有帳號時，請使用者換 email，或登出後改用那個帳號
-  - [x] 訪客沒有 email，不能邀請別人或接受邀請；想共用時引導先綁定帳號
+  - [x] 訪客沒有 email，不能邀請別人，想邀請時引導先綁定帳號；可以用邀請碼加入別人的行事曆（[ADR-0010](adr/0010-invite-codes.md)）
   - [x] 訪客沒綁定就登出或換手機，會回不去原本的行事曆；登出前要提醒
 - [ ] [服務條款](legal/terms-of-service.md)與[隱私權政策](legal/privacy-policy.md)定稿，並在註冊與設定頁放連結。匯出資料、刪除行事曆但保留帳號不做在 App 裡，政策寫明請來信處理
 - [ ] 在 App 內刪除帳號（上架必要條件）

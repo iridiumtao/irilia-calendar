@@ -11,9 +11,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { can } from '../../calendar/permissions';
-import { Role } from '../../model/mealPlan';
+import type { PendingInvite } from '../../data';
+import { formatInviteCode } from '../../model/inviteCode';
+import { Role, type InviteEntry } from '../../model/mealPlan';
 import { Button } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { InviteCodeForm } from '../components/InviteCodeForm';
 import { Notice } from '../components/Notice';
 import { VerifyNotice, type VerifyLink } from '../components/VerifyNotice';
 import { EdgeSwipeBack } from '../components/gestures';
@@ -29,11 +32,13 @@ type MembersScreenProps = {
   myEmail: string | null;
   emailVerified: boolean;
   verifyLink: VerifyLink;
-  pendingInvite: string | null; // the email of the invite waiting to be accepted
+  pendingInvite: PendingInvite | null; // the invite waiting to be accepted
   onBack: () => void;
   onInvite: (email: string) => void;
   onCancelInvite: (email: string) => void;
-  onShareInvite: (email: string) => void;
+  onShareInvite: (invite: PendingInvite) => void;
+  findInviteByCode: (code: string) => Promise<InviteEntry | null>;
+  onJoin: (invite: InviteEntry) => void; // found by its code; asks before switching
   onRole: (role: Role.Editor | Role.Viewer) => void;
   onStopSharing: () => void;
   onLeave: () => void;
@@ -66,8 +71,9 @@ export function MembersScreen(props: MembersScreenProps) {
   }, [asking, onBack]);
 
   const guest = !!props.onCreateAccount;
+  const myRoleName = owner || !myRole ? '' : t(roleKey[myRole]);
   // A guest's name is already "You".
-  const mySubtitle = guest ? '' : owner || !myRole ? t('you') : t('youWithRole', { role: t(roleKey[myRole]) });
+  const mySubtitle = guest ? myRoleName : myRoleName ? t('youWithRole', { role: myRoleName }) : t('you');
 
   return (
     <EdgeSwipeBack style={styles.page} onBack={onBack}>
@@ -145,7 +151,7 @@ export function MembersScreen(props: MembersScreenProps) {
           {owner && !partner && !guest && (
             <InviteForm
               // A fresh form once an invite is sent or cancelled, without the last note.
-              key={pendingInvite ?? ''}
+              key={pendingInvite?.email ?? ''}
               myEmail={props.myEmail}
               emailVerified={props.emailVerified}
               verifyLink={props.verifyLink}
@@ -154,6 +160,21 @@ export function MembersScreen(props: MembersScreenProps) {
               onCancelInvite={props.onCancelInvite}
               onShareInvite={props.onShareInvite}
             />
+          )}
+
+          {/* Someone who signed up first, with another email than the invited one, or not at all. */}
+          {owner && !partner && !pendingInvite && (
+            <View style={styles.section}>
+              <View style={styles.inviteIntro}>
+                <Text accessibilityRole="header" style={styles.heading}>
+                  {t('joinSomeoneTitle')}
+                </Text>
+                <Text style={styles.line}>
+                  {props.myEmail ? t('joinSomeoneLine', { email: props.myEmail }) : t('joinSomeoneCodeLine')}
+                </Text>
+              </View>
+              <InviteCodeForm findInvite={props.findInviteByCode} onFound={props.onJoin} />
+            </View>
           )}
 
           {can(myRole, 'leave') && (
@@ -266,25 +287,36 @@ function InviteForm(props: {
   myEmail: string | null;
   emailVerified: boolean;
   verifyLink: VerifyLink;
-  pendingInvite: string | null;
+  pendingInvite: PendingInvite | null;
   onInvite: (email: string) => void;
   onCancelInvite: (email: string) => void;
-  onShareInvite: (email: string) => void;
+  onShareInvite: (invite: PendingInvite) => void;
 }) {
   const { myEmail, pendingInvite } = props;
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
 
   if (pendingInvite) {
+    const { email: invitee, code } = pendingInvite;
     return (
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.heading}>
           {t('inviteSent')}
         </Text>
-        <Text style={styles.line}>{t('waitingFor', { email: pendingInvite })}</Text>
+        {/* An invite made before codes existed has none. */}
+        <Text style={styles.line}>{t(code ? 'waitingShare' : 'waitingFor', { email: invitee })}</Text>
+        {code && (
+          <View style={[styles.code, { backgroundColor: colors.page }]}>
+            <Text style={styles.label}>{t('inviteCode')}</Text>
+            <Text selectable style={styles.codeText}>
+              {formatInviteCode(code)}
+            </Text>
+            <Text style={[styles.line, styles.codeLine]}>{t('inviteCodeLine', { email: invitee })}</Text>
+          </View>
+        )}
         {/* The app sends no email, so the owner passes the invite on through any app. */}
         <Button label={t('shareInvite')} variant="outline" onPress={() => props.onShareInvite(pendingInvite)} />
-        <Button label={t('cancelInvite')} variant="text" onPress={() => props.onCancelInvite(pendingInvite)} />
+        <Button label={t('cancelInvite')} variant="text" onPress={() => props.onCancelInvite(invitee)} />
       </View>
     );
   }
@@ -339,15 +371,6 @@ function InviteForm(props: {
           {note}
         </Text>
       ) : null}
-      {/* Someone who signed up first can't join until the other person invites the right email. */}
-      {myEmail && (
-        <View style={styles.joinSomeone}>
-          <Text accessibilityRole="header" style={styles.heading}>
-            {t('joinSomeoneTitle')}
-          </Text>
-          <Text style={styles.line}>{t('joinSomeoneLine', { email: myEmail })}</Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -463,7 +486,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   inviteIntro: { gap: 4 },
-  joinSomeone: { marginTop: 16, gap: 4 },
+  code: { paddingVertical: 16, paddingHorizontal: 18, borderRadius: 28, alignItems: 'center', gap: 4 },
+  codeText: { fontFamily: fonts.bodyBold, fontSize: 28, lineHeight: 36, letterSpacing: 2, color: colors.ink },
+  codeLine: { textAlign: 'center' },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.ink },
   input: {
     height: 52,

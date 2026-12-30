@@ -8,7 +8,8 @@ import { EmailNotVerifiedError } from './myCalendar';
 // everyone else, e.g. two people who each signed up before one invited the other.
 //
 // accept joins the invited calendar and gives up the current one (switchToInvitedCalendar in
-// src/data/switchCalendar.ts). It rejects with EmailNotVerifiedError until the email is verified,
+// src/data/switchCalendar.ts). It rejects with EmailNotVerifiedError until the email is verified
+// (an invite found by its code needs no verified email),
 // with OwnCalendarSharedError when the user's own calendar has other members, or with the server's
 // error, e.g. the invite was cancelled meanwhile. Once the server confirms, watchMyCalendar opens the
 // new calendar, as the one joined last. Ask before calling it: the current calendar is given up and
@@ -43,7 +44,7 @@ export function useInvitesForMe(
 
   const accept = useCallback(
     async (invite: InviteEntry) => {
-      if (!(await deps.ensureVerifiedEmail())) throw new EmailNotVerifiedError();
+      if (!invite.code && !(await deps.ensureVerifiedEmail())) throw new EmailNotVerifiedError();
       await deps.switchTo(invite);
     },
     [deps],
