@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { Role, type Trip } from '../../model/mealPlan';
+import { Role, type Trip, MemberPicture } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
 import { NewTripButton } from './NewTripButton';
@@ -11,8 +11,8 @@ import type { Doc } from './trips';
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 const at = (ms: number) => ({ toMillis: () => ms }) as never;
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' };
 const people: People = { me: mia, partner: leo, myRole: Role.Owner, partnerRole: Role.Editor, canEdit: true };
 
 const trip = (id: string, fields: Partial<Trip>): Doc<Trip> => ({

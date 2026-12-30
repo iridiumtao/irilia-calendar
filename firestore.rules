@@ -2,7 +2,7 @@ rules_version = '2';
 
 // Product rules (ADR-0004). Until Phase 4 hardening they check only what keeps data safe:
 // membership, role, the authorship stamp, ownerUid being a member, no hard delete, enum values
-// (meal types, colors, the shared look's icons), and a meal's id being '{date}_{ownerUid}'. Other
+// (meal types, colors, the shared look's icons, members' pictures), and a meal's id being '{date}_{ownerUid}'. Other
 // fields are not checked, so the schema can change without a rules change. Add a new enum value
 // here before shipping an app that writes it.
 // Not checked yet (Phase 4): an update that clears deletedAt, deletedBy naming someone else, and
@@ -118,6 +118,16 @@ service cloud.firestore {
         diff.changedKeys().size() == 1 && !(old.ownerUid in diff.changedKeys());
     }
 
+    // A member, whatever their role, changes the picture shown beside their plans (ADR-0010): only
+    // the picture in their own entry, and only to a MemberPicture value.
+    function changingMyPicture(old, d) {
+      let uid = request.auth.uid;
+      return uid in old.memberUids && d.diff(old).affectedKeys().hasOnly(['members']) &&
+        d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        d.members[uid].diff(old.members[uid]).affectedKeys().hasOnly(['picture']) &&
+        d.members[uid].picture in ['letter', 'komodo', 'plush komodo'];
+    }
+
     // The owner closes their calendar to join someone else's, or opens it again, while they are its
     // only member (ADR-0007). Only closedAt changes: from open to now, or from closed
     // back to null. Closing an already closed calendar is refused, so a second phone of the same
@@ -136,6 +146,7 @@ service cloud.firestore {
       allow update: if signedIn() && (joining(cid, resource.data, request.resource.data) ||
         removing(resource.data, request.resource.data) ||
         changingRole(resource.data, request.resource.data) ||
+        changingMyPicture(resource.data, request.resource.data) ||
         closingOrReopening(resource.data, request.resource.data));
       allow delete: if false;
 

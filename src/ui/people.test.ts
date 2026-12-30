@@ -1,6 +1,6 @@
-import { MealType } from '../model/mealPlan';
+import { MealType, MemberPicture } from '../model/mealPlan';
 import { setLanguageForTests } from './i18n';
-import { mealLabel, mealTitle, typeName } from './people';
+import { faceBgOf, mealLabel, mealTitle, typeName } from './people';
 
 describe('mealTitle', () => {
   beforeEach(() => setLanguageForTests('en'));
@@ -25,5 +25,12 @@ describe('mealTitle', () => {
     expect(mealLabel('', 'Self cook')).toBe('Self cook');
     expect(mealLabel('Self cook', 'Self cook')).toBe('Self cook');
     expect(mealLabel('Curry', 'Self cook')).toBe('Curry, Self cook');
+  });
+});
+
+describe('faceBgOf', () => {
+  it('puts the initial on the colour and a picture on a pale tint of it', () => {
+    expect(faceBgOf('#4B635F', MemberPicture.Letter)).toBe('#4B635F');
+    expect(faceBgOf('#4B635F', MemberPicture.Komodo)).toBe('#C9D0CF');
   });
 });

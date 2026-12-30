@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { Role } from '../model/mealPlan';
+import { Role, MemberPicture } from '../model/mealPlan';
 import type { CalendarListing, ListenCalendar } from './calendarInfo';
 import { useCalendar } from './useCalendar';
 
@@ -23,7 +23,7 @@ function fakeListen() {
 const listing = (myRole: Role | null): CalendarListing => ({
   ownerUid: 'o',
   myRole,
-  members: myRole ? [{ uid: 'me', role: myRole, name: 'Me', joinedAt: 1 }] : [],
+  members: myRole ? [{ uid: 'me', role: myRole, name: 'Me', joinedAt: 1, picture: MemberPicture.Letter }] : [],
   fromServer: true,
 });
 

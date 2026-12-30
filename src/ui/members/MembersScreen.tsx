@@ -18,6 +18,7 @@ import { VerifyNotice, type VerifyLink } from '../components/VerifyNotice';
 import { EdgeSwipeBack } from '../components/gestures';
 import { Paws } from '../components/Paws';
 import { Tap } from '../components/Tap';
+import { Face } from '../components/Face';
 import { t, type TextKey } from '../i18n';
 import { CheckIcon, ChevronIcon, SlidersIcon } from '../icons';
 import type { People, Person } from '../people';
@@ -193,9 +194,7 @@ function Seat({ person, subtitle, style }: { person: Person; subtitle: string; s
           {subtitle ? <Text style={styles.seatSub}>{subtitle}</Text> : null}
         </View>
       </View>
-      <View style={[styles.seatInitial, { backgroundColor: person.dot }]}>
-        <Text style={[styles.seatInitialText, { color: person.dotInk }]}>{person.initial}</Text>
-      </View>
+      <Face person={person} style={styles.seatInitial} textStyle={styles.seatInitialText} />
     </View>
   );
 }

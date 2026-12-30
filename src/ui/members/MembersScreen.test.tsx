@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { Role } from '../../model/mealPlan';
+import { Role, MemberPicture } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
 import { MembersScreen } from './MembersScreen';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' };
 
 const setup = async (people: Partial<People>, overrides: Partial<React.ComponentProps<typeof MembersScreen>> = {}) => {
   const props = {

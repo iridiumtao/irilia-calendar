@@ -9,10 +9,19 @@ export enum Role {
   Viewer = 'viewer',
 }
 
+// The picture a member shows beside their plans, chosen in Settings (ADR-0010). Every member sees it.
+// Letter is the first letter of their name, on their colour; it is also what a missing value means.
+export enum MemberPicture {
+  Letter = 'letter',
+  Komodo = 'komodo',
+  PlushKomodo = 'plush komodo',
+}
+
 export type Member = {
   role: Role;
   name: string; // shown to other members
   joinedAt: Timestamp;
+  picture?: MemberPicture; // missing until they choose one: Letter
 };
 
 export type Calendar = {

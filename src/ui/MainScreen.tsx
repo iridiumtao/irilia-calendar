@@ -21,6 +21,7 @@ import {
   removeItem,
   setItemDone,
   startTrip,
+  setMyPicture,
   stopSharing,
   firestoreListenCalendar,
   type CalendarContext,
@@ -29,6 +30,7 @@ import { replaceLook, resetLook, setListColor, setTypeName, setTypeColor, setTyp
 import type { ThemeColors } from '../data/themeColors';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { LicensesScreen } from './settings/LicensesScreen';
+import { SupportScreen } from './settings/SupportScreen';
 import { Role, type InviteEntry, type MealType } from '../model/mealPlan';
 import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
@@ -140,6 +142,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const openMembers = useCallback(() => setMembersOpen(true), []);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [licensesOpen, setLicensesOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   // What “Back to the original look” replaced, for Undo.
   const beforeReset = useRef<{ ctx: CalendarContext; shared: Look | null; saved: ThemeColors } | null>(null);
   const canEditLook = can(people.myRole, 'editLook');
@@ -390,6 +393,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             background={look.background}
             onBackground={(color) => look.setBackground(color).catch(notSaved)}
             onMemberColor={(uid, color) => look.setMemberColor(uid, color).catch(notSaved)}
+            onPicture={(picture) => setMyPicture(ctx, picture).catch(notSaved)}
             onTypeColor={(type, color) => setTypeColor(ctx, type, color).catch(notSaved)}
             onTypeIcon={(type, icon) => setTypeIcon(ctx, look.look, type, icon).catch(notSaved)}
             onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
@@ -409,11 +413,13 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
               if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
             }}
             onOpenLicenses={() => setLicensesOpen(true)}
+            onOpenSupport={() => setSupportOpen(true)}
             onSignOut={onSignOut}
             onBack={() => setSettingsOpen(false)}
           />
         )}
         {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}
+        {supportOpen && <SupportScreen background={look.background} onBack={() => setSupportOpen(false)} />}
         {toast && !openMeal && !openTrip && (
           <UndoToast
             text={t(undoable.text!)}

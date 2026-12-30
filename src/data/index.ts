@@ -49,7 +49,7 @@ export {
   listenMyInvites,
   normalizeEmail,
 } from './invites';
-export { changeMemberRole, leaveCalendar, stopSharing } from './memberChanges';
+export { changeMemberRole, leaveCalendar, setMyPicture, stopSharing } from './memberChanges';
 export {
   clearRemovedCalendars,
   readRemovedCalendar,

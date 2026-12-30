@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { t } from '../i18n';
 import type { People } from '../people';
 import { colors, fonts } from '../theme';
+import { Face } from './Face';
 import { Tap } from './Tap';
 
 // The people sharing the calendar; opens "Who's at the table".
@@ -12,16 +13,12 @@ export function Avatars({ people: { me, partner }, onPress }: { people: People; 
   return (
     <Tap style={styles.avatars} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
       {list.map((p, i) => (
-        <View
+        <Face
           key={p.uid}
-          style={[
-            styles.avatar,
-            { backgroundColor: p.dot },
-            i > 0 && [styles.avatarStacked, { borderColor: colors.page }],
-          ]}
-        >
-          <Text style={[styles.avatarText, { color: p.dotInk }]}>{p.initial}</Text>
-        </View>
+          person={p}
+          style={[styles.avatar, i > 0 && [styles.avatarStacked, { borderColor: colors.page }]]}
+          textStyle={styles.avatarText}
+        />
       ))}
     </Tap>
   );

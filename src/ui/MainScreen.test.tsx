@@ -3,7 +3,7 @@ import { setDoc } from '@react-native-firebase/firestore';
 
 import { useCalendar } from '../calendar/useCalendar';
 import { DEFAULT_LOOK } from '../model/appearanceDefaults';
-import { MealColor, MealIcon, MealType, Role } from '../model/mealPlan';
+import { MealColor, MealIcon, MealType, Role, MemberPicture } from '../model/mealPlan';
 import { setLanguageForTests } from './i18n';
 import { MainScreen } from './MainScreen';
 import { useLook } from './settings/useLook';
@@ -42,8 +42,8 @@ function setRole(role: Role) {
       fromServer: true,
       myRole: role,
       members: [
-        { uid: 'leo', role: Role.Owner, name: 'Leo', joinedAt: 1 },
-        { uid: 'mia', role, name: 'Mia', joinedAt: 2 },
+        { uid: 'leo', role: Role.Owner, name: 'Leo', joinedAt: 1, picture: MemberPicture.Letter },
+        { uid: 'mia', role, name: 'Mia', joinedAt: 2, picture: MemberPicture.Letter },
       ],
     },
   });

@@ -9,7 +9,7 @@ import {
   where,
   writeBatch,
 } from '@react-native-firebase/firestore';
-import { InviteStatus, Role } from '../model/mealPlan';
+import { InviteStatus, MemberPicture, Role } from '../model/mealPlan';
 import type { CalendarContext } from './context';
 import { removedCalendarsFor } from './removedCalendars';
 
@@ -38,6 +38,13 @@ export function changeMemberRole(
   // Security Rules do not check the value yet (ADR-0004 已知缺口), so check it here.
   if (role !== Role.Editor && role !== Role.Viewer) return Promise.reject(new Error(`Not a member role: ${role}`));
   return notTheOwner(owner, memberUid) ?? updateDoc(calendarRef(owner), { [`members.${memberUid}.role`]: role });
+}
+
+// Any member, viewers too, chooses the picture everyone sees beside their plans (ADR-0010). Only
+// their own entry's picture is written; Security Rules allow nothing else (changingMyPicture).
+export function setMyPicture(ctx: CalendarContext, picture: MemberPicture): Promise<void> {
+  if (!Object.values(MemberPicture).includes(picture)) return Promise.reject(new Error(`Not a picture: ${picture}`));
+  return updateDoc(calendarRef(ctx), { [`members.${ctx.uid}.picture`]: picture });
 }
 
 // The owner stops sharing with a member: removes them and marks the invite they accepted cancelled,

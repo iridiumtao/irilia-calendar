@@ -6,13 +6,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { Firestore } from '@react-native-firebase/firestore';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { watchMyCalendar, type CalendarState } from '../src/calendar/myCalendar';
 import { firestoreCalendarDeps } from '../src/data/calendars';
 import { acceptInvite, findMyInvitesOnServer, inviteByEmail } from '../src/data/invites';
 import { planMeal } from '../src/data/meals';
-import { changeMemberRole, leaveCalendar, stopSharing } from '../src/data/memberChanges';
-import { MealType, Role } from '../src/model/mealPlan';
+import { changeMemberRole, leaveCalendar, setMyPicture, stopSharing } from '../src/data/memberChanges';
+import { MealType, MemberPicture, Role } from '../src/model/mealPlan';
 
 const OWNER = 'owner';
 const OWNER_EMAIL = 'owner@example.com';
@@ -225,5 +225,48 @@ describe('leaving', () => {
       status: 'ready',
       calendarId: ANN,
     });
+  });
+});
+
+describe('choosing a picture', () => {
+  // A raw write from Ann's phone, for what the app never sends.
+  const annWrites = (fields: Record<string, unknown>) =>
+    updateDoc(doc(phone(ANN, ANN_EMAIL) as never, 'calendars', CAL), fields);
+
+  test('a viewer chooses their picture; their name, role and joinedAt stay', async () => {
+    await annJoins(Role.Viewer);
+    const before = (await adminRead(`calendars/${CAL}`)) as { members: Record<string, object> };
+
+    await setMyPicture(ann(), MemberPicture.PlushKomodo);
+    const after = (await adminRead(`calendars/${CAL}`)) as { members: Record<string, object> };
+    expect(after.members[ANN]).toEqual({ ...before.members[ANN], picture: 'plush komodo' });
+    expect(after.members[OWNER]).toEqual(before.members[OWNER]);
+  });
+
+  test('the owner chooses their own picture, and can change it again', async () => {
+    await setMyPicture(owner(), MemberPicture.Komodo);
+    await setMyPicture(owner(), MemberPicture.Letter);
+    expect(await adminRead(`calendars/${CAL}`)).toMatchObject({ members: { [OWNER]: { picture: 'letter' } } });
+  });
+
+  test("nobody can change someone else's picture", async () => {
+    await annJoins(Role.Editor);
+    await expect(annWrites({ [`members.${OWNER}.picture`]: 'komodo' })).rejects.toThrow();
+  });
+
+  test('only known pictures are accepted', async () => {
+    await annJoins(Role.Editor);
+    await expect(annWrites({ [`members.${ANN}.picture`]: 'cat' })).rejects.toThrow();
+    await expect(setMyPicture(ann(), 'cat' as MemberPicture)).rejects.toThrow('Not a picture');
+  });
+
+  test('the picture cannot carry another change with it', async () => {
+    await annJoins(Role.Viewer);
+    await expect(annWrites({ [`members.${ANN}.picture`]: 'komodo', [`members.${ANN}.role`]: 'editor' })).rejects.toThrow();
+    await expect(annWrites({ [`members.${ANN}.picture`]: 'komodo', [`members.${ANN}.name`]: 'Annie' })).rejects.toThrow();
+  });
+
+  test('someone who is not a member cannot add a picture', async () => {
+    await expect(setMyPicture(ann(), MemberPicture.Komodo)).rejects.toThrow();
   });
 });

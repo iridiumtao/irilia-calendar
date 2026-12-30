@@ -1,15 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DEFAULT_LOOK } from '../../model/appearanceDefaults';
-import { MealColor, MealIcon, MealType, Role } from '../../model/mealPlan';
+import { MealColor, MealIcon, MealType, Role, MemberPicture } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
 import { SettingsScreen } from './SettingsScreen';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#4B635F', dotInk: '#fff' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#EACAEE', dotInk: '#000' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#4B635F', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#4B635F' };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#EACAEE', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#EACAEE' };
 
 const setup = async (people: Partial<People> = {}) => {
   const props = {
@@ -27,6 +27,8 @@ const setup = async (people: Partial<People> = {}) => {
     onReset: jest.fn(),
     onUndoReset: jest.fn(),
     onOpenLicenses: jest.fn(),
+    onOpenSupport: jest.fn(),
+    onPicture: jest.fn(),
     onSignOut: jest.fn(),
     onBack: jest.fn(),
   };
@@ -45,14 +47,16 @@ describe('SettingsScreen', () => {
 
   it('changes your colour from a suggested one', async () => {
     const { onMemberColor } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Change color: You' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change picture and color: You' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Color' }));
     await fireEvent.press(screen.getByRole('radio', { name: '#F2C230' }));
     expect(onMemberColor).toHaveBeenCalledWith('mia', '#F2C230');
   });
 
   it('saves the original color again when it is reselected in the same sheet', async () => {
     const { onMemberColor } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Change color: You' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Change picture and color: You' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Color' }));
     await fireEvent.press(screen.getByRole('radio', { name: '#F2C230' }));
     await fireEvent.press(screen.getByRole('radio', { name: '#4B635F' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
@@ -61,6 +65,15 @@ describe('SettingsScreen', () => {
       ['mia', '#F2C230'],
       ['mia', '#4B635F'],
     ]);
+  });
+
+  it('picks your picture, which opens first', async () => {
+    const { onPicture } = await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change picture and color: You' }));
+    expect(screen.getByRole('radio', { name: 'Letter M' }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText('It shows next to your plans, for you and Leo.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Komodo dragon' }));
+    expect(onPicture).toHaveBeenCalledWith('komodo');
   });
 
   it('picks a meal type’s icon, showing which type has each icon now', async () => {
@@ -105,7 +118,7 @@ describe('SettingsScreen', () => {
 
   it('lets a viewer change only their own phone’s colours', async () => {
     await setup({ myRole: Role.Viewer, canEdit: false });
-    expect(screen.getByRole('button', { name: 'Change color: You' }).props.accessibilityState).toMatchObject({
+    expect(screen.getByRole('button', { name: 'Change picture and color: You' }).props.accessibilityState).toMatchObject({
       disabled: false,
     });
     expect(screen.getByRole('button', { name: 'Change color: Eat out' }).props.accessibilityState).toMatchObject({
