@@ -37,11 +37,11 @@ INK = '#22302D'  # colors.ink
 
 LIGHT = dict(
     bg='#E8F3F1',                       # colors.page, also app.json's adaptive background
-    unsure='#CBE3F9', day='#FFD6BC',    # meal list tints (MonthGrid circles)
-    todo='#C384C9',                     # a deeper partner pink, as in the to-do list
+    unsure='#A8D4F7', day='#FFBE94',    # the blue and peach meal tints, made brighter for the icon
+    todo='#B866C0',                     # the to-do list's partner pink, made richer
     plate='#FFFFFF', plate_line='#CFDCD9', plate_ring='#4B635F',  # DayPopup ring, in your colour
     heart='#DB4C93',                    # the leftovers pink
-    partner='#EACAEE',                  # partner's default colour
+    partner='#E6A9EC',                  # partner's default colour, made richer
     me='#4B635F',                       # your default member colour
 )
 DARK = dict(
