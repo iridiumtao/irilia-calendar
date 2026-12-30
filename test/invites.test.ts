@@ -135,6 +135,32 @@ describe('invite data functions', () => {
     expect((await adminRead(`calendars/${CAL}`))?.memberUids).toEqual([OWNER]);
   });
 
+  test('the invitee list reports the server even when it matches what the cache already had', async () => {
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    const annDb = phone(ANN, ANN_EMAIL);
+    // A first listener puts the invite in the cache; the second gets it from the cache first.
+    const stopFirst = listenMyInvites(annDb, ANN_EMAIL, () => {}, () => {});
+    await firstMatch<{ invites: InviteEntry[]; fromServer: boolean }>(
+      (onChange, onError) => listenMyInvites(annDb, ANN_EMAIL, onChange, onError),
+      (s) => s.fromServer,
+    );
+    const second: boolean[] = [];
+    const confirmed = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 3000);
+      const stop = listenMyInvites(annDb, ANN_EMAIL, (s) => {
+        second.push(s.fromServer);
+        if (s.fromServer) {
+          clearTimeout(timer);
+          stop();
+          resolve(true);
+        }
+      }, () => {});
+    });
+    stopFirst();
+    expect(second[0]).toBe(false);
+    expect(confirmed).toBe(true);
+  });
+
   test('inviting again after a cancel makes a fresh pending invite with the new role', async () => {
     await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
     await cancelInvite(phone(OWNER, OWNER_EMAIL), CAL, ANN_EMAIL);
@@ -183,5 +209,24 @@ describe('first sign-in with an invite waiting', () => {
     expect(await w.until((s) => s.status === 'ready')).toEqual({ status: 'ready', calendarId: ANN });
     w.stop();
     expect((await adminRead(`invites/${CAL}_${ANN_EMAIL}`))?.status).toBe(InviteStatus.Pending);
+  });
+
+  test('after the owner resends with another role, a rejected accept shows the current invite, which works', async () => {
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    const w = watch(firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true));
+    const invited = await w.until((s) => s.status === 'invited');
+    if (invited.status !== 'invited') throw new Error('not invited');
+
+    await cancelInvite(phone(OWNER, OWNER_EMAIL), CAL, ANN_EMAIL);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    await expect(invited.accept(invited.invites[0])).rejects.toBeDefined();
+
+    const refreshed = await w.until((s) => s.status === 'invited' && s !== invited);
+    if (refreshed.status !== 'invited') throw new Error('not invited');
+    expect(refreshed.invites).toMatchObject([{ role: 'viewer' }]);
+    await refreshed.accept(refreshed.invites[0]);
+    expect(await w.until((s) => s.status === 'ready')).toEqual({ status: 'ready', calendarId: CAL });
+    w.stop();
+    expect((await adminRead(`calendars/${CAL}`))?.members).toMatchObject({ [ANN]: { role: 'viewer' } });
   });
 });
