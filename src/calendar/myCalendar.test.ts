@@ -344,3 +344,36 @@ describe('watchMyCalendar with invites', () => {
     expect(t.states).toHaveLength(count);
   });
 });
+
+describe('watchMyCalendar after leaving or being removed', () => {
+  // Joins 'partner' through an invite at first sign-in, then the shared calendar opens.
+  async function joined() {
+    const s = setup({ email: EMAIL, invites: [anInvite()] });
+    s.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const invited = s.last();
+    if (invited.status !== 'invited') throw new Error('not invited');
+    await invited.accept(invited.invites[0]);
+    s.snapshot({ calendars: [entry('partner')], fromServer: true });
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'partner' });
+    (s.deps.findInvites as jest.Mock).mockResolvedValue([]);
+    return s;
+  }
+
+  test('when the server no longer lists the open calendar, checks invites again and creates their own', async () => {
+    const s = await joined();
+    s.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    expect(s.deps.findInvites).toHaveBeenCalledTimes(2);
+    expect(s.creates).toHaveLength(1);
+    expect(s.last()).toEqual({ status: 'loading' });
+  });
+
+  test('a cached list without the open calendar changes nothing until the server confirms', async () => {
+    const s = await joined();
+    s.snapshot({ calendars: [], fromServer: false });
+    await flush();
+    expect(s.deps.findInvites).toHaveBeenCalledTimes(1);
+    expect(s.creates).toHaveLength(0);
+  });
+});

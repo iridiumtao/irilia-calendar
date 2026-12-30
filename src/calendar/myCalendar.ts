@@ -178,6 +178,12 @@ export function watchMyCalendar(
       return;
     }
     if (failed) return;
+    // The server no longer lists the open calendar: the user left or was removed. Start over as on a
+    // first sign-in, so they get an invite waiting for them or their own calendar (ADR-0004).
+    if (readyId !== null && !picked && snapshot.fromServer) {
+      created = false;
+      checkedInvites = false;
+    }
     readyId = null;
     if (invited !== null) return; // the user is choosing; a later snapshot does not change that
     if (!picked && snapshot.fromServer && !created && !checkedInvites) void checkInvitesThenCreate();
