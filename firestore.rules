@@ -125,7 +125,7 @@ service cloud.firestore {
       return uid in old.memberUids && d.diff(old).affectedKeys().hasOnly(['members']) &&
         d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
         d.members[uid].diff(old.members[uid]).affectedKeys().hasOnly(['picture']) &&
-        d.members[uid].picture in ['letter', 'komodo', 'plush komodo'];
+        d.members[uid].picture in ['letter', 'komodo', 'plush komodo', 'iri'];
     }
 
     // The owner closes their calendar to join someone else's, or opens it again, while they are its

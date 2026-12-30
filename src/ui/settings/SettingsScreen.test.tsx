@@ -74,6 +74,8 @@ describe('SettingsScreen', () => {
     expect(screen.getByText('It shows next to your plans, for you and Leo.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('radio', { name: 'Komodo dragon' }));
     expect(onPicture).toHaveBeenCalledWith('komodo');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Iri' }));
+    expect(onPicture).toHaveBeenLastCalledWith('iri');
   });
 
   it('picks a meal type’s icon, showing which type has each icon now', async () => {

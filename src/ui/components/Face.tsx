@@ -6,6 +6,7 @@ import type { Person } from '../people';
 export const PICTURE_SOURCES = {
   [MemberPicture.Komodo]: require('../../../assets/pictures/komodo.png'),
   [MemberPicture.PlushKomodo]: require('../../../assets/pictures/plush-komodo.png'),
+  [MemberPicture.Iri]: require('../../../assets/pictures/iri.png'),
 };
 
 type FaceProps = {

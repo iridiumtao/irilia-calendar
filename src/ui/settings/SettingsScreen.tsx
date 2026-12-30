@@ -53,6 +53,7 @@ const PICTURES: { picture: MemberPicture; label: TextKey }[] = [
   { picture: MemberPicture.Letter, label: 'pictureLetter' },
   { picture: MemberPicture.Komodo, label: 'pictureKomodo' },
   { picture: MemberPicture.PlushKomodo, label: 'picturePlushKomodo' },
+  { picture: MemberPicture.Iri, label: 'pictureIri' },
 ];
 const isHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s);
 
@@ -539,7 +540,7 @@ function ColorSheet({ editing, look, me, partnerName, onIcon, onName, onPicture,
                         letterBg={value}
                       />
                     </View>
-                    <Text numberOfLines={1} style={[styles.pictureName, on && styles.pictureNameOn]}>
+                    <Text style={[styles.pictureName, on && styles.pictureNameOn]}>
                       {name}
                     </Text>
                   </Tap>
@@ -787,12 +788,12 @@ const styles = StyleSheet.create({
   iconCell: { width: '25%', alignItems: 'center', gap: 2 },
   iconPick: { width: 52, height: 52, borderRadius: 26, ...ring, alignItems: 'center', justifyContent: 'center' },
   pictures: { marginTop: 20, flexDirection: 'row' },
-  pictureCell: { flex: 1, alignItems: 'center', gap: 10, paddingVertical: 6 },
-  pictureRing: { padding: 3, borderRadius: 50, borderWidth: 3, borderColor: 'transparent' },
+  pictureCell: { flex: 1, alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 2 },
+  pictureRing: { width: '100%', maxWidth: 80, aspectRatio: 1, padding: 3, borderRadius: 40, borderWidth: 3, borderColor: 'transparent' },
   pictureRingOn: { borderColor: colors.ink },
-  picturePick: { width: 82, height: 82, borderRadius: 41 },
-  pictureInitial: { fontFamily: fonts.displayBold, fontSize: 38, lineHeight: 46, paddingTop: 6 },
-  pictureName: { fontFamily: fonts.body, fontSize: 14, lineHeight: 18, color: colors.ink },
+  picturePick: { flex: 1, borderRadius: 34 },
+  pictureInitial: { fontFamily: fonts.displayBold, fontSize: 32, lineHeight: 38, paddingTop: 5 },
+  pictureName: { width: '100%', textAlign: 'center', fontFamily: fonts.body, fontSize: 14, lineHeight: 18, color: colors.ink },
   pictureNameOn: { fontFamily: fonts.bodyBold },
   pictureNote: { marginTop: 18, marginHorizontal: 4, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   usedBy: { height: 15, fontFamily: fonts.body, fontSize: 12, lineHeight: 15, color: colors.inkSoft },

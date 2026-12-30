@@ -15,6 +15,7 @@ export enum MemberPicture {
   Letter = 'letter',
   Komodo = 'komodo',
   PlushKomodo = 'plush komodo',
+  Iri = 'iri',
 }
 
 export type Member = {

@@ -69,7 +69,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
     - [x] 按鈕與 Undo（UI）
   - [ ] 設定頁（UI）
   - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）
-  - [ ] 成員頭像：名字的第一個字、科摩多龍、科摩多龍玩偶，存在 `members[uid].picture`，所有成員都看得到（見 [ADR-0010](adr/0010-member-pictures.md)）。資料層、Security Rules 與 Emulator 測試已完成（`setMyPicture`、`test/memberChanges.test.ts`），待實機確認
+  - [ ] 成員頭像：名字的第一個字、科摩多龍、科摩多龍玩偶、Iri，存在 `members[uid].picture`，所有成員都看得到（見 [ADR-0010](adr/0010-member-pictures.md)）。資料層、Security Rules 與 Emulator 測試已完成（`setMyPicture`、`test/memberChanges.test.ts`），待實機確認
   - [ ] 設定頁的「支援」連到 https://calendar.irilia.app/about（頁面還沒上線）
 
 ## Phase 2 — Sharing

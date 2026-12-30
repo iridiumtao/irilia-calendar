@@ -233,13 +233,13 @@ describe('choosing a picture', () => {
   const annWrites = (fields: Record<string, unknown>) =>
     updateDoc(doc(phone(ANN, ANN_EMAIL) as never, 'calendars', CAL), fields);
 
-  test('a viewer chooses their picture; their name, role and joinedAt stay', async () => {
+  test.each([MemberPicture.PlushKomodo, MemberPicture.Iri])('a viewer chooses %s; their name, role and joinedAt stay', async (picture) => {
     await annJoins(Role.Viewer);
     const before = (await adminRead(`calendars/${CAL}`)) as { members: Record<string, object> };
 
-    await setMyPicture(ann(), MemberPicture.PlushKomodo);
+    await setMyPicture(ann(), picture);
     const after = (await adminRead(`calendars/${CAL}`)) as { members: Record<string, object> };
-    expect(after.members[ANN]).toEqual({ ...before.members[ANN], picture: 'plush komodo' });
+    expect(after.members[ANN]).toEqual({ ...before.members[ANN], picture });
     expect(after.members[OWNER]).toEqual(before.members[OWNER]);
   });
 
