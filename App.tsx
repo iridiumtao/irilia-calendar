@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
   checkUnsyncedChanges,
+  refreshEmailVerified,
   signInWithEmail,
   signOutOfAccount,
   signUpWithEmail,
@@ -23,7 +24,7 @@ import { colors, fontFiles, fonts } from './src/ui/theme';
 import { useSignOut } from './src/ui/useSignOut';
 
 const signOutDeps = { checkUnsyncedChanges, signOut: signOutOfAccount };
-const calendarDeps = firestoreCalendarDeps(firestore);
+const calendarDeps = firestoreCalendarDeps(firestore, refreshEmailVerified);
 
 // Two gates, once Firebase has started: who is signed in (useAuthUser), then which calendar is
 // theirs (useMyCalendar).
@@ -69,6 +70,23 @@ function SignedIn({ user }: { user: AuthUser }) {
   if (calendar.status === 'loading') return <CalendarLoadingScreen onSignOut={signOut} signingOut={busy} />;
   if (calendar.status === 'error') {
     return <CalendarErrorScreen onRetry={calendar.retry} onSignOut={signOut} signingOut={busy} />;
+  }
+  if (calendar.status === 'invited') {
+    // Placeholder until the invite screen lands: accept an invite or start an own calendar. Shows
+    // who each invite is from; failures (e.g. email not verified yet) are only logged here.
+    return (
+      <View style={[styles.blank, styles.center]}>
+        {calendar.invites.map((invite) => (
+          <Button
+            key={invite.id}
+            label={`Accept invite from ${invite.invitedByEmail}`}
+            onPress={() => calendar.accept(invite).catch((error: unknown) => console.warn('Accepting failed', error))}
+          />
+        ))}
+        <Button label="Start my own calendar" variant="text" onPress={calendar.startOwnCalendar} />
+        <Button label={t('signOut')} variant="text" onPress={signOut} busy={busy} />
+      </View>
+    );
   }
 
   // Placeholder until the calendar screen lands (next step).

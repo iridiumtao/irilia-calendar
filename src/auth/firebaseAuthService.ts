@@ -1,6 +1,8 @@
 import {
   createUserWithEmailAndPassword,
+  getIdToken,
   onAuthStateChanged,
+  reload,
   sendEmailVerification,
   signInWithEmailAndPassword,
   signOut,
@@ -82,4 +84,17 @@ export function checkUnsyncedChanges(): Promise<boolean> {
 // The cache is cleared by subscribeToAuth once the signed-out state arrives.
 export function signOutOfAccount(): Promise<void> {
   return signOut(firebaseAuth);
+}
+
+// Before accepting an invite: picks up an email verified since sign-in, and refreshes the sign-in
+// token Security Rules read, which otherwise keeps email_verified false for up to an hour. Needs a
+// connection; rejects offline.
+export async function refreshEmailVerified(): Promise<boolean> {
+  const user = firebaseAuth.currentUser;
+  if (!user) return false;
+  await reload(user);
+  const current = firebaseAuth.currentUser ?? user;
+  if (!current.emailVerified) return false;
+  await getIdToken(current, true);
+  return true;
 }

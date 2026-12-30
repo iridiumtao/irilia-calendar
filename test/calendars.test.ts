@@ -62,6 +62,9 @@ const adminRead = async (p: string) => {
   return data;
 };
 
+// These phones sign in without an email, so no invite is checked (that flow is in invites.test.ts).
+const verifiedEmail = async () => true;
+
 const member = (role = 'owner', name = 'Alex') => ({ role, name, joinedAt: serverTimestamp() });
 const ownCalendar = (uid: string, overrides: object = {}) => ({
   ownerUid: uid,
@@ -74,7 +77,7 @@ const ownCalendar = (uid: string, overrides: object = {}) => ({
 function watch(deps: MyCalendarDeps, uid: string, name: string) {
   const states: CalendarState[] = [];
   const waiters: Array<{ match: (s: CalendarState) => boolean; resolve: (s: CalendarState) => void }> = [];
-  const stop = watchMyCalendar(deps, uid, () => name, (state) => {
+  const stop = watchMyCalendar(deps, { uid, email: null }, () => name, (state) => {
     states.push(state);
     waiters.filter((w) => w.match(state)).forEach((w) => w.resolve(state));
   });
@@ -139,7 +142,7 @@ describe('calendar Security Rules', () => {
 
 describe('watchMyCalendar with Firestore', () => {
   test('first sign-in creates the calendar and opens it once the server confirms', async () => {
-    const w = watch(firestoreCalendarDeps(phone(ME)), ME, 'Alex');
+    const w = watch(firestoreCalendarDeps(phone(ME), verifiedEmail), ME, 'Alex');
     expect(await w.ready()).toEqual({ status: 'ready', calendarId: ME });
     w.stop();
     expect((await adminRead(`calendars/${ME}`))?.members).toMatchObject({ [ME]: { role: 'owner', name: 'Alex' } });
@@ -147,7 +150,7 @@ describe('watchMyCalendar with Firestore', () => {
 
   test('an existing calendar opens without being written again', async () => {
     await createMyCalendar(phone(ME), ME, 'Alex');
-    const deps = firestoreCalendarDeps(phone(ME));
+    const deps = firestoreCalendarDeps(phone(ME), verifiedEmail);
     const create = jest.spyOn(deps, 'create');
     const w = watch(deps, ME, 'Changed');
     expect(await w.ready()).toEqual({ status: 'ready', calendarId: ME });
@@ -162,7 +165,7 @@ describe('watchMyCalendar with Firestore', () => {
     let waiting = 0;
     const outcomes: Array<{ name: string; ok: boolean }> = [];
     const holdingPhone = (name: string): MyCalendarDeps => {
-      const deps = firestoreCalendarDeps(phone(ME));
+      const deps = firestoreCalendarDeps(phone(ME), verifiedEmail);
       return {
         ...deps,
         create: async (uid, n) => {
@@ -197,11 +200,11 @@ describe('watchMyCalendar with Firestore', () => {
   // first listener keeps the calendar in the in-memory cache.
   test('offline with the calendar in the cache, it opens at once', async () => {
     const db = phone(ME);
-    const first = watch(firestoreCalendarDeps(db), ME, 'Alex');
+    const first = watch(firestoreCalendarDeps(db, verifiedEmail), ME, 'Alex');
     await first.ready();
     await disableNetwork(raw(db));
     // A second watch on the same phone, as after reopening; the first keeps the cache warm.
-    const reopened = watch(firestoreCalendarDeps(db), ME, 'Alex');
+    const reopened = watch(firestoreCalendarDeps(db, verifiedEmail), ME, 'Alex');
     expect(await reopened.ready()).toEqual({ status: 'ready', calendarId: ME });
     first.stop();
     reopened.stop();
@@ -210,7 +213,7 @@ describe('watchMyCalendar with Firestore', () => {
   test('offline with an empty cache, it waits and creates nothing', async () => {
     const db = phone(ME);
     await disableNetwork(raw(db));
-    const firestoreDeps = firestoreCalendarDeps(db);
+    const firestoreDeps = firestoreCalendarDeps(db, verifiedEmail);
     const create = jest.spyOn(firestoreDeps, 'create');
     // Count snapshots, so the test cannot pass just because none arrived.
     const seen: boolean[] = [];

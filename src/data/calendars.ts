@@ -14,6 +14,7 @@ import {
 import { readCalendar, type ListenCalendar } from '../calendar/calendarInfo';
 import type { CalendarEntry, CalendarsSnapshot, MyCalendarDeps } from '../calendar/myCalendar';
 import { Role, type Calendar } from '../model/mealPlan';
+import { acceptInvite, findMyInvitesOnServer } from './invites';
 import { dropCutEmoji } from './text';
 
 // Firestore side of finding and creating the user's calendar (ADR-0004); the logic around it is
@@ -66,10 +67,17 @@ export function createMyCalendar(db: Firestore, uid: string, name: string): Prom
   });
 }
 
-export const firestoreCalendarDeps = (db: Firestore): MyCalendarDeps => ({
+// ensureVerifiedEmail comes from the auth side (refreshEmailVerified in src/auth/firebaseAuthService.ts).
+export const firestoreCalendarDeps = (
+  db: Firestore,
+  ensureVerifiedEmail: () => Promise<boolean>,
+): MyCalendarDeps => ({
   listen: (uid, onChange, onError) => listenMyCalendars(db, uid, onChange, onError),
   create: (uid, name) => createMyCalendar(db, uid, name),
   findOnServer: (uid) => findMyCalendarsOnServer(db, uid),
+  findInvites: (email) => findMyInvitesOnServer(db, email),
+  accept: (uid, name, invite) => acceptInvite(db, { uid, name }, invite),
+  ensureVerifiedEmail,
 });
 
 // Members and the signed-in user's role in one calendar (ADR-0004), following role changes. Someone
