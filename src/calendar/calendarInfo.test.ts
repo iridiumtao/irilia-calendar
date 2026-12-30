@@ -1,4 +1,4 @@
-import { Role } from '../model/mealPlan';
+import { Role, MemberPicture } from '../model/mealPlan';
 import { readCalendar } from './calendarInfo';
 import { DEFAULT_MEMBER_NAME } from './myCalendar';
 
@@ -20,9 +20,9 @@ describe('readCalendar', () => {
       ownerUid: 'o',
       myRole: Role.Editor,
       members: [
-        { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1 },
-        { uid: 'e', role: Role.Editor, name: 'Eve', joinedAt: 2 },
-        { uid: 'v', role: Role.Viewer, name: 'Vic', joinedAt: 3 },
+        { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1, picture: MemberPicture.Letter },
+        { uid: 'e', role: Role.Editor, name: 'Eve', joinedAt: 2, picture: MemberPicture.Letter },
+        { uid: 'v', role: Role.Viewer, name: 'Vic', joinedAt: 3, picture: MemberPicture.Letter },
       ],
     });
   });
@@ -40,8 +40,8 @@ describe('readCalendar', () => {
         memberUids: ['o', 'x', 'y', 'z', 'w', 'p'],
         members: {
           o: { role: 'viewer', name: 'Olly', joinedAt: at(1) }, // ownerUid is always the owner
-          x: { role: 'admin', name: 'Xan', joinedAt: at(2) }, // unknown role: can only look
-          p: { role: 'owner', name: 'Pat', joinedAt: at(3) }, // not ownerUid: an editor
+          x: { role: 'admin', name: 'Xan', joinedAt: at(2), picture: 'cat' }, // unknown role: can only look; unknown picture: the letter
+          p: { role: 'owner', name: 'Pat', joinedAt: at(3), picture: 'komodo' }, // not ownerUid: an editor
           y: 'not a map', // still a member: a viewer with the default name
           z: { role: 'editor' }, // no name or time
           // w is in memberUids but has no entry: a viewer with the default name
@@ -52,12 +52,12 @@ describe('readCalendar', () => {
     );
     expect(info.myRole).toBe(Role.Viewer);
     expect(info.members).toEqual([
-      { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1 },
-      { uid: 'x', role: Role.Viewer, name: 'Xan', joinedAt: 2 },
-      { uid: 'p', role: Role.Editor, name: 'Pat', joinedAt: 3 },
-      { uid: 'y', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null },
-      { uid: 'z', role: Role.Editor, name: DEFAULT_MEMBER_NAME, joinedAt: null },
-      { uid: 'w', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null },
+      { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1, picture: MemberPicture.Letter },
+      { uid: 'x', role: Role.Viewer, name: 'Xan', joinedAt: 2, picture: MemberPicture.Letter },
+      { uid: 'p', role: Role.Editor, name: 'Pat', joinedAt: 3, picture: MemberPicture.Komodo },
+      { uid: 'y', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter },
+      { uid: 'z', role: Role.Editor, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter },
+      { uid: 'w', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter },
     ]);
   });
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../components/Tap';
+import { Face } from '../components/Face';
 import { t } from '../i18n';
 import { PlusIcon } from '../icons';
 import { softOf, type People, type Person } from '../people';
@@ -61,12 +62,14 @@ export function NewTripButton({ people, bottom, onStart }: NewTripButtonProps) {
           </Text>
           {/* Each person's own colour, as chosen in Settings. */}
           <Tap accessibilityRole="button" onPress={() => start(me)} style={[styles.mine, { backgroundColor: me.dot }]}>
-            <View style={[styles.dot, styles.dotOnDark]}>
-              {/* In your colour on white, or dark ink when your colour is too light to read on white. */}
-              <Text style={[styles.initial, { color: me.dotInk === colors.onDark ? me.dot : colors.ink }]}>
-                {me.initial}
-              </Text>
-            </View>
+            {/* Your initial in your colour on white, or dark ink when your colour is too light to read on white. */}
+            <Face
+              person={me}
+              style={[styles.dot, styles.dotOnDark]}
+              textStyle={styles.initial}
+              letterBg={colors.card}
+              letterInk={me.dotInk === colors.onDark ? me.dot : colors.ink}
+            />
             <Text style={[styles.mineText, { color: me.dotInk }]}>{t('yourTrip')}</Text>
           </Tap>
           <Tap
@@ -74,9 +77,7 @@ export function NewTripButton({ people, bottom, onStart }: NewTripButtonProps) {
             onPress={() => start(partner)}
             style={[styles.theirs, { backgroundColor: softOf(partner.dot) }]}
           >
-            <View style={[styles.dot, styles.dotSmall, { backgroundColor: partner.dot }]}>
-              <Text style={[styles.initial, styles.initialSmall, { color: partner.dotInk }]}>{partner.initial}</Text>
-            </View>
+            <Face person={partner} style={[styles.dot, styles.dotSmall]} textStyle={[styles.initial, styles.initialSmall]} />
             <Text style={styles.theirsText}>{t('theirTrip', { name: partner.name })}</Text>
           </Tap>
         </Animated.View>

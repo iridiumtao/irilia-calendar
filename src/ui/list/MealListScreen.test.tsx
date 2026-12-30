@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { MealColor, MealType, type Meal } from '../../model/mealPlan';
+import { MealColor, MealType, type Meal, MemberPicture } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import { ShowTypeNames, type Person } from '../people';
 import { MealListScreen } from './MealListScreen';
@@ -23,8 +23,8 @@ const meal: Meal = {
   updatedBy: 'mia',
   updatedAt: null as never,
 };
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' };
 
 const setup = async (overrides: Partial<React.ComponentProps<typeof MealListScreen>> = {}) => {
   const props = {

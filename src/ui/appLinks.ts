@@ -5,3 +5,6 @@ export const APP_DOWNLOAD_URL = '';
 // The text the phone's share sheet sends when the owner taps "Invite" or "Share invite".
 export const inviteShareText = (message: string, url: string = APP_DOWNLOAD_URL) =>
   url ? `${message}\n${url}` : message;
+
+// Help and contact, opened in the browser from Settings › Support.
+export const SUPPORT_URL = 'https://calendar.irilia.app/about';

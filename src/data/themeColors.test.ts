@@ -1,4 +1,4 @@
-import { Role } from '../model/mealPlan';
+import { Role, MemberPicture } from '../model/mealPlan';
 import type { MemberEntry } from '../calendar/calendarInfo';
 import {
   DEFAULT_BACKGROUND,
@@ -7,7 +7,7 @@ import {
   resolveThemeColors,
 } from './themeColors';
 
-const member = (uid: string, joinedAt: number | null): MemberEntry => ({ uid, role: Role.Editor, name: uid, joinedAt });
+const member = (uid: string, joinedAt: number | null): MemberEntry => ({ uid, role: Role.Editor, name: uid, joinedAt, picture: MemberPicture.Letter });
 
 describe('resolveThemeColors', () => {
   const none = { background: null, members: {} };

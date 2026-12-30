@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { Role, type InviteEntry } from '../../model/mealPlan';
+import { MemberPicture, Role, type InviteEntry } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
 import { MembersScreen } from './MembersScreen';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' };
 
 const sent = { email: 'leo@example.test', code: 'K7mQ29xRTb' };
 

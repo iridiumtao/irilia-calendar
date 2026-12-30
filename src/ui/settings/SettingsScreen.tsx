@@ -5,19 +5,20 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { can } from '../../calendar/permissions';
 import { DEFAULT_LOOK, LIST_COLORS, type Look } from '../../model/appearanceDefaults';
 import { DEFAULT_BACKGROUND, DEFAULT_MEMBER_COLORS, DEFAULT_MY_COLOR } from '../../model/appearanceDefaults';
-import { MealColor, MealIcon, MealType, type HexColor, type ListColor } from '../../model/mealPlan';
+import { MealColor, MealIcon, MealType, MemberPicture, type HexColor, type ListColor } from '../../model/mealPlan';
 import type { Meal, Trip } from '../../model/mealPlan';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fromHsl, toHsl } from './colorMath';
 import { DayCell, type DayData } from '../calendar/MonthGrid';
 import { Button } from '../components/Button';
+import { Face } from '../components/Face';
 import { EdgeSwipeBack } from '../components/gestures';
 import { weekdayNames } from '../dates';
 import { Notice } from '../components/Notice';
 import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
 import { ChevronIcon, MealIconShape, MealTypeIcon } from '../icons';
-import { defaultTypeLabel, typeLabel, type People } from '../people';
+import { defaultTypeLabel, faceBgOf, typeLabel, type People, type Person } from '../people';
 import { colors, fonts } from '../theme';
 
 const TYPES = [MealType.Cook, MealType.EatOut, MealType.Leftovers, MealType.NotSure];
@@ -50,6 +51,12 @@ const ICONS: { icon: MealIcon; label: TextKey }[] = [
   { icon: MealIcon.Nose, label: 'iconNose' },
   { icon: MealIcon.Paw, label: 'iconPaw' },
 ];
+const PICTURES: { picture: MemberPicture; label: TextKey }[] = [
+  { picture: MemberPicture.Letter, label: 'pictureLetter' },
+  { picture: MemberPicture.Komodo, label: 'pictureKomodo' },
+  { picture: MemberPicture.PlushKomodo, label: 'picturePlushKomodo' },
+  { picture: MemberPicture.Iri, label: 'pictureIri' },
+];
 const isHex = (s: string) => /^#[0-9a-fA-F]{6}$/.test(s);
 
 type SettingsScreenProps = {
@@ -58,6 +65,7 @@ type SettingsScreenProps = {
   background: HexColor;
   onBackground: (color: HexColor) => void;
   onMemberColor: (uid: string, color: HexColor) => void;
+  onPicture: (picture: MemberPicture) => void; // yours, shown to everyone in the calendar
   onTypeColor: (type: MealType, color: HexColor) => void;
   onTypeIcon: (type: MealType, icon: MealIcon) => void;
   onTypeName: (type: MealType, name: string) => void; // empty goes back to the built-in name // another type with this icon takes the old one // shared with everyone in the calendar
@@ -67,6 +75,7 @@ type SettingsScreenProps = {
   onReset: () => void; // the original look, shared and your own colours
   onUndoReset: () => void;
   onOpenLicenses: () => void;
+  onOpenSupport: () => void;
   onSignOut: () => void;
   onCreateAccount?: () => void; // only for a guest
   onBack: () => void;
@@ -77,6 +86,7 @@ type Editing = {
   value: HexColor;
   onPick: (color: HexColor) => void;
   type?: MealType; // a meal type also picks its icon
+  person?: Person; // you also pick your picture
 };
 
 // Settings: the colours of the app. Your background and the member colours are only for you;
@@ -95,11 +105,18 @@ export function SettingsScreen(props: SettingsScreenProps) {
     });
     return () => sub.remove();
   }, [onBack]);
-  const edit = (title: string, value: HexColor, onPick: (color: HexColor) => void, type?: MealType) =>
+  const edit = (
+    title: string,
+    value: HexColor,
+    onPick: (color: HexColor) => void,
+    type?: MealType,
+    person?: Person,
+  ) =>
     setEditing({
       title,
       value,
       type,
+      person,
       onPick: (color) => {
         setCanUndo(false);
         onPick(color);
@@ -142,7 +159,8 @@ export function SettingsScreen(props: SettingsScreenProps) {
           <Swatch
             label={t('youLabel')}
             value={me.dot}
-            onPress={() => edit(t('youLabel'), me.dot, (c) => props.onMemberColor(me.uid, c))}
+            face={me}
+            onPress={() => edit(t('youLabel'), me.dot, (c) => props.onMemberColor(me.uid, c), undefined, me)}
           />
           {partner && (
             <Swatch
@@ -224,6 +242,9 @@ export function SettingsScreen(props: SettingsScreenProps) {
           <Tap accessibilityRole="link" onPress={props.onOpenLicenses} style={styles.licenses}>
             <Text style={styles.licensesText}>{t('licenses')}</Text>
           </Tap>
+          <Tap accessibilityRole="link" onPress={props.onOpenSupport} style={styles.licenses}>
+            <Text style={styles.licensesText}>{t('support')}</Text>
+          </Tap>
           <Tap accessibilityRole="button" onPress={props.onSignOut} style={styles.licenses}>
             <Text style={styles.licensesText}>{t('signOut')}</Text>
           </Tap>
@@ -233,6 +254,9 @@ export function SettingsScreen(props: SettingsScreenProps) {
         <ColorSheet
           editing={editing}
           look={look}
+          me={me}
+          partnerName={partner?.name}
+          onPicture={props.onPicture}
           onName={(name) => {
             setCanUndo(false);
             if (editing.type) props.onTypeName(editing.type, name);
@@ -271,24 +295,34 @@ type SwatchProps = {
   icon?: MealType;
   disabled?: boolean;
   showLabel?: boolean;
+  face?: Person; // your initial or picture, on your colour
   onPress: () => void;
 };
 
 // A round colour with its name below, as in the design.
-function Swatch({ label, value, icon, disabled, showLabel = true, onPress }: SwatchProps) {
+function Swatch({ label, value, icon, disabled, showLabel = true, face, onPress }: SwatchProps) {
   return (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel={t('changeColorOf', { name: label })}
+      accessibilityLabel={t(face ? 'changePictureOf' : 'changeColorOf', { name: label })}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       shade={false}
       onPress={onPress}
       style={styles.swatchButton}
     >
-      <View style={[styles.swatch, icon ? styles.iconSwatch : { backgroundColor: value }]}>
-        {icon && <MealTypeIcon type={icon} size={26} color={value} />}
-      </View>
+      {face ? (
+        // A picture sits on a pale tint, so a ring in the colour itself shows which colour it is.
+        <Face
+          person={face}
+          style={[styles.swatch, face.picture !== MemberPicture.Letter && { borderWidth: 3, borderColor: value }]}
+          textStyle={styles.swatchInitial}
+        />
+      ) : (
+        <View style={[styles.swatch, icon ? styles.iconSwatch : { backgroundColor: value }]}>
+          {icon && <MealTypeIcon type={icon} size={26} color={value} />}
+        </View>
+      )}
       {showLabel && (
         <Text numberOfLines={1} style={styles.swatchLabel}>
           {label}
@@ -356,6 +390,7 @@ function Preview({ people, look, background }: { people: People; look: Look; bac
               <View key={p.uid} style={styles.plate}>
                 <View style={[styles.plateRing, { borderColor: p.dot }]}>
                   <View style={styles.plateLine}>
+                    <Face person={p} style={styles.plateFace} textStyle={styles.plateInitial} />
                     <Text style={styles.chipText}>{i === 0 ? t('youLabel') : p.name}</Text>
                   </View>
                 </View>
@@ -371,12 +406,15 @@ function Preview({ people, look, background }: { people: People; look: Look; bac
 type ColorSheetProps = {
   editing: Editing;
   look: Look;
+  me: Person;
+  partnerName?: string;
+  onPicture: (picture: MemberPicture) => void;
   onIcon: (icon: MealIcon) => void;
   onName: (name: string) => void;
   onClose: () => void;
 };
 
-function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps) {
+function ColorSheet({ editing, look, me, partnerName, onIcon, onName, onPicture, onClose }: ColorSheetProps) {
   // A meal type's name: tap the title to rename it. Saved after a pause in typing, and on Done.
   const type = editing.type;
   const [name, setName] = useState(type ? (look.types[type].name ?? '') : '');
@@ -391,7 +429,9 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
     const timer = setTimeout(() => saveName(name), 800);
     return () => clearTimeout(timer);
   });
-  const [tab, setTab] = useState<'icon' | 'color'>(editing.type ? 'icon' : 'color');
+  // The first tab is a meal type's icon, or your picture.
+  const firstTab = editing.type ? 'iconTab' : editing.person ? 'pictureTab' : null;
+  const [tab, setTab] = useState<'icon' | 'color'>(firstTab ? 'icon' : 'color');
   const insets = useSafeAreaInsets();
   const [value, setValue] = useState(editing.value.toUpperCase());
   const [code, setCode] = useState(editing.value.toUpperCase());
@@ -439,7 +479,7 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
             <Text style={styles.doneText}>{t('done')}</Text>
           </Tap>
         </View>
-        {editing.type && (
+        {firstTab && (
           <View style={styles.tabs}>
             {(['icon', 'color'] as const).map((k) => (
               <Tap
@@ -450,7 +490,7 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
                 style={[styles.tab, { backgroundColor: tab === k ? colors.primary : colors.selected }]}
               >
                 <Text style={[styles.tabText, tab === k && styles.tabTextOn]}>
-                  {t(k === 'icon' ? 'iconTab' : 'colorTab')}
+                  {t(k === 'icon' ? firstTab : 'colorTab')}
                 </Text>
               </Tap>
             ))}
@@ -485,6 +525,42 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
               );
             })}
           </View>
+        )}
+        {tab === 'icon' && editing.person && (
+          <>
+            <View style={styles.pictures} accessibilityLabel={t('pictureTab')}>
+              {PICTURES.map(({ picture, label }) => {
+                const on = me.picture === picture;
+                const name = t(label, { initial: me.initial });
+                return (
+                  <Tap
+                    key={picture}
+                    accessibilityRole="radio"
+                    accessibilityLabel={name}
+                    accessibilityState={{ selected: on }}
+                    shade={false}
+                    onPress={() => onPicture(picture)}
+                    style={styles.pictureCell}
+                  >
+                    <View style={[styles.pictureRing, on && styles.pictureRingOn]}>
+                      <Face
+                        person={{ ...me, picture, faceBg: faceBgOf(value, picture) }}
+                        style={styles.picturePick}
+                        textStyle={styles.pictureInitial}
+                        letterBg={value}
+                      />
+                    </View>
+                    <Text style={[styles.pictureName, on && styles.pictureNameOn]}>
+                      {name}
+                    </Text>
+                  </Tap>
+                );
+              })}
+            </View>
+            <Text style={styles.pictureNote}>
+              {partnerName ? t('pictureNoteShared', { name: partnerName }) : t('pictureNote')}
+            </Text>
+          </>
         )}
         {tab === 'color' && (
           <>
@@ -631,19 +707,26 @@ const styles = StyleSheet.create({
   plateLine: {
     margin: 2,
     height: 22,
-    paddingHorizontal: 10,
+    paddingLeft: 2,
+    paddingRight: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     borderRadius: 11,
     borderWidth: 1,
     borderColor: colors.line,
     justifyContent: 'center',
   },
   chipText: { fontFamily: fonts.bodySemiBold, fontSize: 13, color: colors.ink },
+  plateFace: { width: 18, height: 18, borderRadius: 9 },
+  plateInitial: { fontFamily: fonts.bodyBold, fontSize: 10 },
   section: { marginTop: 16, marginHorizontal: 8 },
   sectionTitle: { marginBottom: 8, fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 6 },
   swatchButton: { paddingVertical: 4, borderRadius: 16, alignItems: 'center', gap: 6 },
   swatch: { width: 48, height: 48, borderRadius: 24, ...ring, alignItems: 'center', justifyContent: 'center' },
   iconSwatch: { backgroundColor: colors.card },
+  swatchInitial: { fontFamily: fonts.bodyBold, fontSize: 20 },
   swatchLabel: { maxWidth: '100%', fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.ink },
   note: {
     marginTop: 14,
@@ -715,6 +798,15 @@ const styles = StyleSheet.create({
   icons: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
   iconCell: { width: '25%', alignItems: 'center', gap: 2 },
   iconPick: { width: 52, height: 52, borderRadius: 26, ...ring, alignItems: 'center', justifyContent: 'center' },
+  pictures: { marginTop: 20, flexDirection: 'row' },
+  pictureCell: { flex: 1, alignItems: 'center', gap: 10, paddingVertical: 6, paddingHorizontal: 2 },
+  pictureRing: { width: '100%', maxWidth: 80, aspectRatio: 1, padding: 3, borderRadius: 40, borderWidth: 3, borderColor: 'transparent' },
+  pictureRingOn: { borderColor: colors.ink },
+  picturePick: { flex: 1, borderRadius: 34 },
+  pictureInitial: { fontFamily: fonts.displayBold, fontSize: 32, lineHeight: 38, paddingTop: 5 },
+  pictureName: { width: '100%', textAlign: 'center', fontFamily: fonts.body, fontSize: 14, lineHeight: 18, color: colors.ink },
+  pictureNameOn: { fontFamily: fonts.bodyBold },
+  pictureNote: { marginTop: 18, marginHorizontal: 4, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   usedBy: { height: 15, fontFamily: fonts.body, fontSize: 12, lineHeight: 15, color: colors.inkSoft },
   light: { marginTop: 14, gap: 8 },
   lightLabel: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.ink },

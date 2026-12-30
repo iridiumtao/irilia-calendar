@@ -4,6 +4,7 @@ import type { Look } from '../../model/appearanceDefaults';
 import type { HexColor, Meal, Trip } from '../../model/mealPlan';
 import { useSwipePager } from '../components/gestures';
 import { Tap } from '../components/Tap';
+import { Face } from '../components/Face';
 import { addDays, shortDate, weekdayName } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, MealIconShape } from '../icons';
@@ -137,9 +138,7 @@ function Entry({ person, meal, look, background, emptyText, onPress }: EntryProp
       style={styles.entry}
     >
       <View style={styles.dots}>
-        <View style={[styles.dot, { backgroundColor: person.dot }]}>
-          <Text style={[styles.initial, { color: person.dotInk }]}>{person.initial}</Text>
-        </View>
+        <Face person={person} style={styles.dot} textStyle={styles.initial} />
         {/* A planned meal's type sits beside the initial, the same size; its name is in the type chooser. */}
         {type && (
           <View style={[styles.dot, styles.typeDot, { backgroundColor: background }]}>

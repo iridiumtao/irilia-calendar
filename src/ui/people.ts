@@ -4,13 +4,21 @@ import type { AuthUser } from '../auth/useAuthUser';
 import type { CalendarInfo } from '../calendar/calendarInfo';
 import { DEFAULT_MEMBER_NAME } from '../calendar/myCalendar';
 import { can } from '../calendar/permissions';
-import { MealType, Role, type Item, type Meal } from '../model/mealPlan';
+import { MealType, MemberPicture, Role, type Item, type Meal } from '../model/mealPlan';
 import { t, type TextKey } from './i18n';
 import { colors } from './theme';
 
 // The front end is designed for two people (ADR-0001): you and the first other member.
 
-export type Person = { uid: string; name: string; initial: string; dot: string; dotInk: string };
+export type Person = {
+  uid: string;
+  name: string;
+  initial: string;
+  dot: string; // their colour
+  dotInk: string; // text on their colour
+  picture: MemberPicture;
+  faceBg: string; // behind their initial or picture: see faceBgOf
+};
 
 export type People = {
   me: Person;
@@ -37,6 +45,16 @@ export const softOf = (hex: string) => {
   return `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
 };
 
+// A picture sits on a pale tint of the person's colour, so the grey Komodo dragons show on dark
+// colours too; the initial sits on the colour itself.
+export const faceBgOf = (dot: string, picture: MemberPicture) => {
+  if (picture === MemberPicture.Letter) return dot;
+  const n = parseInt(dot.slice(1), 16);
+  const mix = (c: number) => Math.round(c * 0.3 + 255 * 0.7);
+  const rgb = (mix((n >> 16) & 255) << 16) | (mix((n >> 8) & 255) << 8) | mix(n & 255);
+  return `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
+};
+
 // calendar is null while it is still loading. colorOf gives each member's colour as set in settings.
 export function buildPeople(
   calendar: CalendarInfo | null,
@@ -49,15 +67,27 @@ export function buildPeople(
   // A guest has not given a name yet; their calendar holds a placeholder (DEFAULT_MEMBER_NAME).
   const myName = user.isGuest ? t('you') : mine?.name || user.displayName || user.email || '';
   const myRole = calendar?.myRole ?? null;
+  const myPicture = mine?.picture ?? MemberPicture.Letter;
+  const theirDot = other ? (colorOf(other.uid) ?? colors.partner) : '';
   return {
-    me: { uid: user.uid, name: myName, initial: initialOf(myName), dot: myDot, dotInk: inkOn(myDot) },
+    me: {
+      uid: user.uid,
+      name: myName,
+      initial: initialOf(myName),
+      dot: myDot,
+      dotInk: inkOn(myDot),
+      picture: myPicture,
+      faceBg: faceBgOf(myDot, myPicture),
+    },
     partner: other
       ? {
           uid: other.uid,
           name: other.name,
           initial: initialOf(other.name),
-          dot: colorOf(other.uid) ?? colors.partner,
-          dotInk: inkOn(colorOf(other.uid) ?? colors.partner),
+          dot: theirDot,
+          dotInk: inkOn(theirDot),
+          picture: other.picture,
+          faceBg: faceBgOf(theirDot, other.picture),
         }
       : null,
     myRole,

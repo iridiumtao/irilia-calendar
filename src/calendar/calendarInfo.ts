@@ -1,4 +1,4 @@
-import { Role } from '../model/mealPlan';
+import { MemberPicture, Role } from '../model/mealPlan';
 import { DEFAULT_MEMBER_NAME } from './myCalendar';
 
 // The members of a calendar and the signed-in user's role, read from the calendar document
@@ -9,6 +9,7 @@ export type MemberEntry = {
   role: Role;
   name: string;
   joinedAt: number | null; // ms; null while unknown
+  picture: MemberPicture; // Letter when none is chosen or the stored value is unknown
 };
 
 export type CalendarInfo = {
@@ -32,6 +33,8 @@ const millis = (value: unknown): number | null =>
   typeof (value as { toMillis?: unknown })?.toMillis === 'function'
     ? (value as { toMillis: () => number }).toMillis()
     : null;
+
+const PICTURES = new Set<string>(Object.values(MemberPicture));
 
 const isMap = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,6 +66,10 @@ export function readCalendar(data: unknown, uid: string): CalendarInfo {
         role: roleOf(memberUid, entry.role),
         name: typeof entry.name === 'string' && entry.name !== '' ? entry.name : DEFAULT_MEMBER_NAME,
         joinedAt: millis(entry.joinedAt),
+        picture:
+          typeof entry.picture === 'string' && PICTURES.has(entry.picture)
+            ? (entry.picture as MemberPicture)
+            : MemberPicture.Letter,
       };
     })
     .sort((a, b) => (a.joinedAt ?? Infinity) - (b.joinedAt ?? Infinity));
