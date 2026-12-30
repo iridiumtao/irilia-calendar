@@ -87,3 +87,36 @@ export function ChevronIcon({ direction, ...props }: IconProps & { direction: 'l
     </Frame>
   );
 }
+
+export function PlusIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.5} {...props}>
+      <Path d="M12 5v14M5 12h14" />
+    </Frame>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.5} {...props}>
+      <Path d="M6 6l12 12M18 6L6 18" />
+    </Frame>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.5} {...props}>
+      <Path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Frame>
+  );
+}
+
+export function CalendarIcon(props: IconProps) {
+  return (
+    <Frame {...props}>
+      <Rect x={3.5} y={5} width={17} height={15.5} rx={3} />
+      <Path d="M3.5 10h17M8 2.8V7M16 2.8V7" />
+    </Frame>
+  );
+}

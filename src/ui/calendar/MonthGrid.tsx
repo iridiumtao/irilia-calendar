@@ -1,0 +1,195 @@
+import { memo } from 'react';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+
+import { MealColor, type Meal, type Trip } from '../../model/mealPlan';
+import { longDate, monthCells, weekdayNames, type Cell, type MonthIndex } from '../dates';
+import { t } from '../i18n';
+import { BagIcon, MealTypeIcon } from '../icons';
+import { allDone, mealTitle, typeLabel, type People } from '../people';
+import { colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
+
+type Doc<T> = T & { id: string };
+
+export type DayData = { mine?: Doc<Meal>; theirs?: Doc<Meal>; myTrips: Doc<Trip>[]; theirTrips: Doc<Trip>[] };
+
+type MonthGridProps = {
+  month: MonthIndex;
+  today: string;
+  people: People;
+  dayData: (key: string) => DayData;
+  onPickDay: (key: string) => void;
+};
+
+export function MonthGrid({ month, today, people, dayData, onPickDay }: MonthGridProps) {
+  const { width } = useWindowDimensions();
+  const cells = monthCells(month);
+  const cellWidth = (width - 4) / 7;
+  const rowHeight = cells.length > 35 ? 62 : 74;
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.row} accessible={false} importantForAccessibility="no-hide-descendants">
+        {weekdayNames().map((name) => (
+          <Text key={name} style={[styles.weekday, { width: cellWidth }]}>
+            {name}
+          </Text>
+        ))}
+      </View>
+      <View style={styles.grid}>
+        {cells.map((cell) => (
+          <DayCell
+            key={cell.key}
+            cell={cell}
+            isToday={cell.key === today}
+            data={dayData(cell.key)}
+            people={people}
+            width={cellWidth}
+            height={rowHeight}
+            onPress={onPickDay}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+type DayCellProps = {
+  cell: Cell;
+  isToday: boolean;
+  data: DayData;
+  people: People;
+  width: number;
+  height: number;
+  onPress: (key: string) => void;
+};
+
+const DayCell = memo(function DayCell({ cell, isToday, data, people, width, height, onPress }: DayCellProps) {
+  const { mine, theirs, myTrips, theirTrips } = data;
+  const iShop = myTrips.length > 0;
+  const theyShop = theirTrips.length > 0;
+  // The other person's type is left out when it matches yours (ADR-0004).
+  const showTheirs = !!theirs && !(mine && mine.type === theirs.type);
+  const fill = mine ? mealColorFill[mine.backgroundColor] : colors.card;
+  // Page colour, not 'transparent': on Android a circle that starts transparent and later gets a
+  // colour (a day from next month's row, once you move to that month) loses its rounded corners.
+  const background = cell.inMonth || (mine && mine.backgroundColor !== MealColor.Color1) ? fill : colors.page;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={cellLabel(cell.key, data, people)}
+      onPress={() => onPress(cell.key)}
+      style={[styles.cell, { width, height }]}
+    >
+      {({ pressed }) => (
+        <View
+          style={[styles.circle, { backgroundColor: background }, isToday && styles.today, pressed && styles.pressed]}
+        >
+          {/* Mounted only while pressed, so no circle's colour ever changes from transparent. */}
+          {pressed && <View style={styles.pressShade} />}
+          <Text style={[styles.number, !cell.inMonth && styles.numberOut]}>{cell.day}</Text>
+          <View style={styles.mineIcon}>
+            {mine && <MealTypeIcon type={mine.type} size={23} color={mealTypeLook[mine.type].line} />}
+          </View>
+          {showTheirs && theirs && (
+            <View style={styles.theirBadge}>
+              <MealTypeIcon type={theirs.type} size={13} color={colors.inkSoft} strokeWidth={2} />
+            </View>
+          )}
+          {theyShop && (
+            <View style={[styles.bag, styles.theirBag, iShop ? styles.theirBagShifted : null]}>
+              {!iShop && <BagIcon size={11} color={colors.inkSoft} />}
+            </View>
+          )}
+          {iShop && (
+            <View style={[styles.bag, styles.myBag]}>
+              <BagIcon size={11} color={colors.onDark} />
+            </View>
+          )}
+        </View>
+      )}
+    </Pressable>
+  );
+});
+
+function cellLabel(key: string, { mine, theirs, myTrips, theirTrips }: DayData, { me, partner }: People) {
+  const meal = (who: string, m: Meal) =>
+    t('cellMeal', { name: who, meal: mealTitle(m), type: typeLabel(m.type) }) +
+    (allDone(m.items) ? `, ${t('cellDone')}` : '');
+  const parts = [longDate(key)];
+  if (mine) parts.push(meal(me.name, mine));
+  if (theirs && partner) parts.push(meal(partner.name, theirs));
+  for (const trip of [...myTrips, ...theirTrips])
+    parts.push(t('cellShopping', { name: trip.name.trim() || t('newTripName') }));
+  return parts.join(', ');
+}
+
+const styles = StyleSheet.create({
+  wrap: { paddingHorizontal: 2, paddingTop: 40 },
+  row: { flexDirection: 'row' },
+  weekday: {
+    fontFamily: fonts.bodySemiBold,
+    fontSize: 12,
+    lineHeight: 22,
+    color: colors.inkSoft,
+    textAlign: 'center',
+  },
+  grid: { flexDirection: 'row', flexWrap: 'wrap' },
+  cell: { alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: 53,
+    height: 53,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  today: { borderWidth: 2, borderColor: colors.ink },
+  // Press feedback: the circle shrinks a little and darkens, whatever its colour.
+  pressed: { transform: [{ scale: press.scale }] },
+  pressShade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 27,
+    backgroundColor: press.shade,
+  },
+  number: {
+    height: 18,
+    fontFamily: fonts.display,
+    fontSize: 18,
+    lineHeight: 22,
+    color: colors.ink,
+    includeFontPadding: false,
+  },
+  numberOut: { color: colors.inkMuted },
+  mineIcon: { height: 23, marginBottom: -1, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
+  theirBadge: {
+    position: 'absolute',
+    bottom: -3,
+    right: 0,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.page,
+    backgroundColor: colors.partnerSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bag: {
+    position: 'absolute',
+    width: 17,
+    height: 17,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    borderColor: colors.page,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  theirBag: { top: 1.7, right: -2.9, backgroundColor: colors.partnerSoft },
+  myBag: { top: 1.7, right: -2.9, backgroundColor: colors.me },
+  // When you both shop that day, yours keeps the usual place and your partner's peeks out behind it.
+  theirBagShifted: { top: -4, right: 3.2 },
+});

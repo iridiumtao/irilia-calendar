@@ -12,7 +12,8 @@
     "test:phase0": "node e2e/phase0/run.mjs",
     "test": "jest",
     "test:rules": "firebase emulators:exec --config test/firebase.json --only firestore --project demo-irilia-test \"jest --config test/jest.config.js\"",
-    "emulators": "firebase emulators:start --only auth,firestore --project demo-irilia-dev"
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-irilia-dev",
+    "seed:emulators": "node dev/seed.mjs"
   },
   "dependencies": {
     "@react-native-firebase/app": "27.2.0",

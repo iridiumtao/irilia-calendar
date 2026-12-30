@@ -1,11 +1,13 @@
 import { getApp, getApps, initializeApp } from '@react-native-firebase/app';
 import { connectAuthEmulator, getAuth } from '@react-native-firebase/auth';
 import { connectFirestoreEmulator, getFirestore } from '@react-native-firebase/firestore';
+import { Platform } from 'react-native';
 import { emulatorFirebaseOptions } from './emulatorFirebaseOptions';
 
 // Local testing only: `npm run emulators`, then start Metro with EXPO_PUBLIC_FIREBASE_EMULATOR=1
 // (`npm run start:emulator`). __DEV__ keeps release builds off the emulators even if the variable
-// is set when bundling. Use it on simulators only: 127.0.0.1 is the Mac only from a simulator.
+// is set when bundling. 127.0.0.1 is the computer only from an iOS simulator; Android devices and
+// emulators reach it through `adb reverse` (see dev/seed.mjs).
 const USE_EMULATORS = __DEV__ && process.env.EXPO_PUBLIC_FIREBASE_EMULATOR === '1';
 
 // In emulator mode the app runs on its own Firebase app for a demo project, as the Phase 0 harness
@@ -14,7 +16,10 @@ const USE_EMULATORS = __DEV__ && process.env.EXPO_PUBLIC_FIREBASE_EMULATOR === '
 // firebase.json and the --project in package.json.
 const EMULATOR_APP = 'emulator';
 const EMULATOR_PROJECT = 'demo-irilia-dev';
-const EMULATOR_HOST = '127.0.0.1';
+// On Android, React Native Firebase rewrites 127.0.0.1 and localhost to 10.0.2.2, which only the
+// Android emulator can reach, so Android uses ip6-localhost (::1), which `adb reverse` serves on
+// phones and emulators alike. ([::1] itself is refused by the Auth emulator URL check.)
+const EMULATOR_HOST = Platform.OS === 'android' ? 'ip6-localhost' : '127.0.0.1';
 const DEMO_OPTIONS = emulatorFirebaseOptions(EMULATOR_PROJECT);
 
 // A fast refresh evaluates this module again; the app and its emulator settings then already exist.

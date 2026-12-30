@@ -1,4 +1,5 @@
 import { MealColor, MealType } from '../model/mealPlan';
+import { getLanguage } from './i18n';
 
 // Colors and type from the design canvas "Meal plan app design".
 
@@ -21,7 +22,7 @@ export const colors = {
 
 // Fonts are loaded in App.tsx. Each weight is its own family because custom fonts do not pick a
 // weight from fontWeight reliably on Android.
-export const fonts = {
+const latinFonts = {
   display: 'JosefinSans-Regular',
   displayBold: 'JosefinSans-Bold',
   body: 'Figtree-Regular',
@@ -30,14 +31,31 @@ export const fonts = {
   bodyBold: 'Figtree-Bold',
 };
 
+// Chinese text uses Huninn (jf open 粉圓), as the A Day site does. It has one weight. In the Chinese
+// interface every text uses it; in English only text someone typed in Chinese does (see cjkText).
+const HUNINN = 'Huninn';
+
+export const fonts: typeof latinFonts =
+  getLanguage() === 'zh-Hant'
+    ? { display: HUNINN, displayBold: HUNINN, body: HUNINN, bodyMedium: HUNINN, bodySemiBold: HUNINN, bodyBold: HUNINN }
+    : latinFonts;
+
 export const fontFiles = {
-  [fonts.display]: require('../../assets/fonts/JosefinSans-Regular.ttf'),
-  [fonts.displayBold]: require('../../assets/fonts/JosefinSans-Bold.ttf'),
-  [fonts.body]: require('../../assets/fonts/Figtree-Regular.ttf'),
-  [fonts.bodyMedium]: require('../../assets/fonts/Figtree-Medium.ttf'),
-  [fonts.bodySemiBold]: require('../../assets/fonts/Figtree-SemiBold.ttf'),
-  [fonts.bodyBold]: require('../../assets/fonts/Figtree-Bold.ttf'),
+  [latinFonts.display]: require('../../assets/fonts/JosefinSans-Regular.ttf'),
+  [latinFonts.displayBold]: require('../../assets/fonts/JosefinSans-Bold.ttf'),
+  [latinFonts.body]: require('../../assets/fonts/Figtree-Regular.ttf'),
+  [latinFonts.bodyMedium]: require('../../assets/fonts/Figtree-Medium.ttf'),
+  [latinFonts.bodySemiBold]: require('../../assets/fonts/Figtree-SemiBold.ttf'),
+  [latinFonts.bodyBold]: require('../../assets/fonts/Figtree-Bold.ttf'),
+  [HUNINN]: require('../../assets/fonts/Huninn-Regular.ttf'),
 };
+
+// Han characters, kana, bopomofo and full-width punctuation.
+const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+
+// For text people type (meal and trip names, list items): Huninn when it has Chinese in it,
+// since the Latin fonts have no Chinese and Android would fall back to its system font.
+export const cjkText = (text: string | undefined) => (text && CJK.test(text) ? { fontFamily: HUNINN } : null);
 
 // How each meal type looks: icon stroke on the calendar, and the badge fill and text.
 export const mealTypeLook: Record<MealType, { line: string; bg: string; fg: string }> = {
@@ -57,3 +75,6 @@ export const mealColorFill: Record<MealColor, string> = {
   [MealColor.Color4]: '#FFD6BC',
   [MealColor.Color5]: '#DFD5F8',
 };
+
+// Press feedback, shared by every button (components/Tap.tsx) and the date circles.
+export const press = { scale: 0.94, shade: 'rgba(10, 28, 22, 0.14)' };
