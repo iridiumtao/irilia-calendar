@@ -7,6 +7,11 @@
     "icon": "./assets/icon/icon.png",
     "ios": {
       "bundleIdentifier": "com.irilia.calendar",
+      "icon": {
+        "light": "./assets/icon/icon.png",
+        "dark": "./assets/icon/icon-dark.png",
+        "tinted": "./assets/icon/icon-tinted.png"
+      },
       "useCocoaPods": false,
       "googleServicesFile": "./GoogleService-Info.plist"
     },
