@@ -1,7 +1,10 @@
 import { getLocales } from 'expo-localization';
 
-// UI text in English and Traditional Chinese, following the phone's language. Read once at start:
-// both platforms restart the app when the system language changes.
+// UI text in English and Traditional Chinese. getLocales() reports the language chosen for this
+// app in system settings (Settings > Apps > Irilia Calendar > Language, offered because app.json
+// lists supportedLocales), or else the phone's language. Read once at start: iOS restarts the app
+// when either changes; Android keeps it running, so the new language shows after the app is
+// closed and opened again.
 
 const en = {
   appLoading: 'Loading…',
