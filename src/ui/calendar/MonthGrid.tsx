@@ -8,7 +8,7 @@ import { useSwipePager } from '../components/gestures';
 import { longDate, monthCells, weekdayNames, type Cell, type MonthIndex } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, MealIconShape } from '../icons';
-import { allDone, defaultTypeLabel, mealTitle, type People } from '../people';
+import { allDone, defaultTypeLabel, mealLabel, softOf, useMealTitle, type People } from '../people';
 import { colors, fonts, press } from '../theme';
 
 type Doc<T> = T & { id: string };
@@ -91,12 +91,13 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
   const fill = mine ? listColorHex(look, mine.backgroundColor) : colors.card;
   // Page colour, not 'transparent': on Android a circle that starts transparent and later gets a
   // colour (a day from next month's row, once you move to that month) loses its rounded corners.
+  const mealTitle = useMealTitle();
   const cellFill = cell.inMonth || (mine && mine.backgroundColor !== MealColor.Color1) ? fill : background;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={cellLabel(cell.key, data, people, look)}
+      accessibilityLabel={cellLabel(cell.key, data, people, look, mealTitle)}
       onPress={() => onPress(cell.key)}
       style={[styles.cell, { width, height }]}
     >
@@ -112,12 +113,20 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
         >
           {/* Mounted only while pressed, so no circle's colour ever changes from transparent. */}
           {pressed && <View style={styles.pressShade} />}
-          <Text style={[styles.number, !cell.inMonth && styles.numberOut]}>{cell.day}</Text>
+          {/* The day numbers fill a fixed circle, so they keep their size when the phone's text is larger. */}
+          <Text allowFontScaling={false} style={[styles.number, !cell.inMonth && styles.numberOut]}>
+            {cell.day}
+          </Text>
           <View style={styles.mineIcon}>
             {mine && <MealIconShape icon={look.types[mine.type].icon} size={23} color={look.types[mine.type].color} />}
           </View>
           {showTheirs && theirs && (
-            <View style={[styles.theirBadge, { borderColor: background }]}>
+            <View
+              style={[
+                styles.theirBadge,
+                { borderColor: background, backgroundColor: people.partner ? softOf(people.partner.dot) : colors.partnerSoft },
+              ]}
+            >
               <MealIconShape icon={look.types[theirs.type].icon} size={13} color={colors.inkSoft} strokeWidth={2} />
             </View>
           )}
@@ -145,9 +154,15 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
   );
 });
 
-function cellLabel(key: string, { mine, theirs, myTrips, theirTrips }: DayData, { me, partner }: People, look: Look) {
+function cellLabel(
+  key: string,
+  { mine, theirs, myTrips, theirTrips }: DayData,
+  { me, partner }: People,
+  look: Look,
+  mealTitle: (meal: Meal) => string,
+) {
   const meal = (who: string, m: Meal) =>
-    t('cellMeal', { name: who, meal: mealTitle(m), type: look.types[m.type].name || defaultTypeLabel(m.type) }) +
+    t('cellMeal', { name: who, meal: mealLabel(mealTitle(m), look.types[m.type].name || defaultTypeLabel(m.type)) }) +
     (allDone(m.items) ? `, ${t('cellDone')}` : '');
   const parts = [longDate(key)];
   if (mine) parts.push(meal(me.name, mine));

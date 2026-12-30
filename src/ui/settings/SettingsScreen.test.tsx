@@ -22,6 +22,8 @@ const setup = async (people: Partial<People> = {}) => {
     onTypeIcon: jest.fn(),
     onTypeName: jest.fn(),
     onListColor: jest.fn(),
+    showTypeNames: false,
+    onShowTypeNames: jest.fn(),
     onReset: jest.fn(),
     onUndoReset: jest.fn(),
     onOpenLicenses: jest.fn(),
@@ -34,6 +36,12 @@ const setup = async (people: Partial<People> = {}) => {
 
 describe('SettingsScreen', () => {
   beforeEach(() => setLanguageForTests('en'));
+
+  it('turns on type names for plans with no name', async () => {
+    const { onShowTypeNames } = await setup();
+    await fireEvent(screen.getByRole('switch', { name: 'Show the type for plans with no name' }), 'valueChange', true);
+    expect(onShowTypeNames).toHaveBeenCalledWith(true);
+  });
 
   it('changes your colour from a suggested one', async () => {
     const { onMemberColor } = await setup();

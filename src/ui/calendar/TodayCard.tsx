@@ -7,7 +7,7 @@ import { Tap } from '../components/Tap';
 import { addDays, shortDate, weekdayName } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, MealIconShape } from '../icons';
-import { defaultTypeLabel, mealTitle, type People, type Person } from '../people';
+import { defaultTypeLabel, mealLabel, useMealTitle, type People, type Person } from '../people';
 import { cjkText, colors, fonts } from '../theme';
 import { tripLeft, tripTitle } from '../todos/trips';
 
@@ -125,13 +125,14 @@ type EntryProps = {
 };
 
 function Entry({ person, meal, look, background, emptyText, onPress }: EntryProps) {
+  const mealTitle = useMealTitle();
   const title = meal ? mealTitle(meal) : emptyText;
   const type = meal ? look.types[meal.type] : undefined;
   const note = meal ? type?.name || defaultTypeLabel(meal.type) : person.name;
   return (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel={`${person.name}: ${title}${meal ? `, ${note}` : ''}`}
+      accessibilityLabel={`${person.name}: ${meal ? mealLabel(title, note) : title}`}
       onPress={onPress}
       style={styles.entry}
     >

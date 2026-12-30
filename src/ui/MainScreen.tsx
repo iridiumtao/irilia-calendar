@@ -43,7 +43,7 @@ import { TripListScreen } from './todos/TripListScreen';
 import { useDayData } from './calendar/useDayData';
 import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
-import { buildPeople, typeName, type Person } from './people';
+import { buildPeople, ShowTypeNames, typeName, type Person } from './people';
 import { applyLook, colors, fonts } from './theme';
 import { typeIcon } from './icons';
 import { MembersScreen } from './members/MembersScreen';
@@ -210,182 +210,187 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   };
 
   return (
-    <View
-      style={[
-        styles.screen,
-        {
-          backgroundColor: look.background,
-          paddingTop: insets.top + 4,
-          paddingLeft: insets.left,
-          paddingRight: insets.right,
-        },
-      ]}
-    >
-      <View {...behind} style={styles.body}>
-        {tab === 'calendar' ? (
-          <CalendarScreen
-            today={todayKey()}
+    // Every plan title below reads whether unnamed plans show their type (Settings, this phone only).
+    <ShowTypeNames.Provider value={look.showTypeNames}>
+      <View
+        style={[
+          styles.screen,
+          {
+            backgroundColor: look.background,
+            paddingTop: insets.top + 4,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+      >
+        <View {...behind} style={styles.body}>
+          {tab === 'calendar' ? (
+            <CalendarScreen
+              today={todayKey()}
+              people={people}
+              look={look.look}
+              background={look.background}
+              meals={meals.docs}
+              trips={trips.docs}
+              bottomSpace={navSpace}
+              onPickDay={setOpenDay}
+              onOpenMeal={openMealDay}
+              onOpenTrip={openTripById}
+              onOpenMembers={openMembers}
+              header={null}
+              banner={inviteBanner}
+            />
+          ) : (
+            <TodosScreen
+              people={people}
+              trips={trips.docs}
+              bottomSpace={navSpace}
+              onOpenTrip={openTripById}
+              onDeleteTrip={(trip) => deleteTrip(ctx, trip.id).catch(notSaved)}
+              onOpenMembers={openMembers}
+            />
+          )}
+        </View>
+        <View {...behind} style={[styles.nav, { height: navSpace, paddingBottom: Math.max(insets.bottom, 20) }]}>
+          <TabButton label={t('calendarTab')} selected={tab === 'calendar'} onPress={() => setTab('calendar')} />
+          <TabButton label={t('todosTab')} selected={tab === 'todos'} onPress={() => setTab('todos')} />
+        </View>
+        {tab === 'todos' && people.canEdit && !openTripId && (
+          <NewTripButton people={people} bottom={navSpace + 16} onStart={newTrip} />
+        )}
+        {openDay && !openMeal && !openTrip && (
+          <DayPopup
+            day={openDay}
+            people={people}
+            data={dayData(openDay)}
+            onClose={closeDay}
+            onPlan={(owner, type) => plan(openDay, owner, type)}
+            onOpenMeal={(meal) => setOpenList(meal.id)}
+            onDeleteMeal={(meal) => deleteMeal(ctx, meal.id).catch(notSaved)}
+            onColor={(meal, backgroundColor) => editMeal(ctx, meal.id, { backgroundColor }).catch(notSaved)}
+            onOpenTrip={openTripById}
+          />
+        )}
+        {openMeal && (
+          <MealListScreen
+            meal={openMeal}
+            owner={openMeal.ownerUid === people.me.uid || !people.partner ? people.me : people.partner}
+            mine={openMeal.ownerUid === people.me.uid}
+            canEdit={people.canEdit}
+            backLabel={shortDate(openMeal.date)}
+            onBack={closeList}
+            onRename={(name) => editMeal(ctx, openMeal.id, { name }).catch(notSaved)}
+            onType={(type) => editMeal(ctx, openMeal.id, { type }).catch(notSaved)}
+            onColor={(backgroundColor) => editMeal(ctx, openMeal.id, { backgroundColor }).catch(notSaved)}
+            onAdd={(text) => addItem(ctx, { kind: 'meals', id: openMeal.id }, text).saved.catch(notSaved)}
+            onToggle={(itemId, done) =>
+              setItemDone(ctx, { kind: 'meals', id: openMeal.id }, itemId, done).catch(notSaved)
+            }
+            onRemove={(itemId) => removeItem(ctx, { kind: 'meals', id: openMeal.id }, itemId).catch(notSaved)}
+          />
+        )}
+        {openTrip && (
+          <TripListScreen
+            trip={openTrip}
+            owner={openTrip.ownerUid === people.me.uid || !people.partner ? people.me : people.partner}
+            mine={openTrip.ownerUid === people.me.uid}
+            canEdit={people.canEdit}
+            backLabel={openDay ? shortDate(openDay) : t('todosTab')}
+            onBack={closeTrip}
+            onRename={(name) => editTrip(ctx, openTrip.id, { name }).catch(notSaved)}
+            onDate={(date) => editTrip(ctx, openTrip.id, { date }).catch(notSaved)}
+            onAdd={(text) => addItem(ctx, { kind: 'trips', id: openTrip.id }, text).saved.catch(notSaved)}
+            onToggle={(itemId, done) =>
+              setItemDone(ctx, { kind: 'trips', id: openTrip.id }, itemId, done).catch(notSaved)
+            }
+            onRemove={(itemId) => removeItem(ctx, { kind: 'trips', id: openTrip.id }, itemId).catch(notSaved)}
+            onDelete={() => {
+              deleteTrip(ctx, openTrip.id).catch(notSaved);
+              setOpenTripId(null);
+            }}
+          />
+        )}
+        {membersOpen && (
+          <MembersScreen
+            people={people}
+            myEmail={user.email}
+            emailVerified={user.emailVerified}
+            verifyLink={verifyLink}
+            pendingInvite={pendingInvite}
+            onBack={closeMembers}
+            onOpenSettings={() => setSettingsOpen(true)}
+            onInvite={(email) => {
+              const ownerEmail = user.email;
+              if (!ownerEmail) return;
+              void sendInvite({
+                ensureVerifiedEmail: refreshEmailVerified,
+                invite: () => inviteByEmail(ctx, ownerEmail, email, Role.Editor),
+              }).then((result) => {
+                if (result === 'sent') {
+                  shareInvite(email);
+                } else if (result === 'notVerified') {
+                  // The form's own verify box (with resend and its countdown) shows now too, as the
+                  // refresh updated the signed-in user.
+                  Alert.alert(t('inviteVerifyFirst'), t('inviteVerifyFirstLine', { email: ownerEmail }), [
+                    { text: t('ok') },
+                  ]);
+                } else if (result === 'failed') {
+                  Alert.alert(t('inviteNotSent'), t('inviteNotSentLine'), [{ text: t('ok') }]);
+                }
+              });
+            }}
+            onCancelInvite={(email) => cancelInvite(firestore, calendarId, email).catch(notSaved)}
+            onShareInvite={shareInvite}
+            onRole={(role) => people.partner && changeMemberRole(ctx, people.partner.uid, role).catch(notSaved)}
+            onStopSharing={() => people.partner && stopSharing(ctx, people.partner.uid).catch(notSaved)}
+            // Once the server confirms, the calendar gate opens your own calendar (or an invite).
+            onLeave={() => leaveCalendar(ctx).catch(notSaved)}
+          />
+        )}
+        {settingsOpen && (
+          <SettingsScreen
             people={people}
             look={look.look}
             background={look.background}
-            meals={meals.docs}
-            trips={trips.docs}
-            bottomSpace={navSpace}
-            onPickDay={setOpenDay}
-            onOpenMeal={openMealDay}
-            onOpenTrip={openTripById}
-            onOpenMembers={openMembers}
-            header={null}
-            banner={inviteBanner}
+            onBackground={look.setBackground}
+            onMemberColor={look.setMemberColor}
+            onTypeColor={(type, color) => setTypeColor(ctx, type, color).catch(notSaved)}
+            onTypeIcon={(type, icon) => setTypeIcon(ctx, look.look, type, icon).catch(notSaved)}
+            onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
+            onListColor={(c, hex) => setListColor(ctx, c, hex).catch(notSaved)}
+            showTypeNames={look.showTypeNames}
+            onShowTypeNames={look.setShowTypeNames}
+            onReset={() => {
+              beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved };
+              if (canEditLook) resetLook(ctx).catch(notSaved);
+              look.clearPhoneColors();
+            }}
+            onUndoReset={() => {
+              const before = beforeReset.current;
+              if (!before || before.ctx !== ctx) return;
+              beforeReset.current = null;
+              look.restorePhoneColors(before.saved);
+              if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
+            }}
+            onOpenLicenses={() => setLicensesOpen(true)}
+            onSignOut={onSignOut}
+            onBack={() => setSettingsOpen(false)}
           />
-        ) : (
-          <TodosScreen
-            people={people}
-            trips={trips.docs}
-            bottomSpace={navSpace}
-            onOpenTrip={openTripById}
-            onDeleteTrip={(trip) => deleteTrip(ctx, trip.id).catch(notSaved)}
-            onOpenMembers={openMembers}
+        )}
+        {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}
+        {switchInvite && (
+          <SwitchDialog
+            invite={switchInvite}
+            from={switchFrom}
+            myEmail={user.email}
+            verifyLink={verifyLink}
+            onSwitch={() => switchInvites.accept(switchInvite)}
+            withdrawn={!switchInvites.invites.some((invite) => invite.id === switchInvite.id)}
+            onClose={closeSwitch}
           />
         )}
       </View>
-      <View {...behind} style={[styles.nav, { height: navSpace, paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <TabButton label={t('calendarTab')} selected={tab === 'calendar'} onPress={() => setTab('calendar')} />
-        <TabButton label={t('todosTab')} selected={tab === 'todos'} onPress={() => setTab('todos')} />
-      </View>
-      {tab === 'todos' && people.canEdit && !openTripId && (
-        <NewTripButton people={people} bottom={navSpace + 16} onStart={newTrip} />
-      )}
-      {openDay && !openMeal && !openTrip && (
-        <DayPopup
-          day={openDay}
-          people={people}
-          data={dayData(openDay)}
-          onClose={closeDay}
-          onPlan={(owner, type) => plan(openDay, owner, type)}
-          onOpenMeal={(meal) => setOpenList(meal.id)}
-          onDeleteMeal={(meal) => deleteMeal(ctx, meal.id).catch(notSaved)}
-          onColor={(meal, backgroundColor) => editMeal(ctx, meal.id, { backgroundColor }).catch(notSaved)}
-          onOpenTrip={openTripById}
-        />
-      )}
-      {openMeal && (
-        <MealListScreen
-          meal={openMeal}
-          owner={openMeal.ownerUid === people.me.uid || !people.partner ? people.me : people.partner}
-          mine={openMeal.ownerUid === people.me.uid}
-          canEdit={people.canEdit}
-          backLabel={shortDate(openMeal.date)}
-          onBack={closeList}
-          onRename={(name) => editMeal(ctx, openMeal.id, { name }).catch(notSaved)}
-          onType={(type) => editMeal(ctx, openMeal.id, { type }).catch(notSaved)}
-          onColor={(backgroundColor) => editMeal(ctx, openMeal.id, { backgroundColor }).catch(notSaved)}
-          onAdd={(text) => addItem(ctx, { kind: 'meals', id: openMeal.id }, text).saved.catch(notSaved)}
-          onToggle={(itemId, done) =>
-            setItemDone(ctx, { kind: 'meals', id: openMeal.id }, itemId, done).catch(notSaved)
-          }
-          onRemove={(itemId) => removeItem(ctx, { kind: 'meals', id: openMeal.id }, itemId).catch(notSaved)}
-        />
-      )}
-      {openTrip && (
-        <TripListScreen
-          trip={openTrip}
-          owner={openTrip.ownerUid === people.me.uid || !people.partner ? people.me : people.partner}
-          mine={openTrip.ownerUid === people.me.uid}
-          canEdit={people.canEdit}
-          backLabel={openDay ? shortDate(openDay) : t('todosTab')}
-          onBack={closeTrip}
-          onRename={(name) => editTrip(ctx, openTrip.id, { name }).catch(notSaved)}
-          onDate={(date) => editTrip(ctx, openTrip.id, { date }).catch(notSaved)}
-          onAdd={(text) => addItem(ctx, { kind: 'trips', id: openTrip.id }, text).saved.catch(notSaved)}
-          onToggle={(itemId, done) =>
-            setItemDone(ctx, { kind: 'trips', id: openTrip.id }, itemId, done).catch(notSaved)
-          }
-          onRemove={(itemId) => removeItem(ctx, { kind: 'trips', id: openTrip.id }, itemId).catch(notSaved)}
-          onDelete={() => {
-            deleteTrip(ctx, openTrip.id).catch(notSaved);
-            setOpenTripId(null);
-          }}
-        />
-      )}
-      {membersOpen && (
-        <MembersScreen
-          people={people}
-          myEmail={user.email}
-          emailVerified={user.emailVerified}
-          verifyLink={verifyLink}
-          pendingInvite={pendingInvite}
-          onBack={closeMembers}
-          onOpenSettings={() => setSettingsOpen(true)}
-          onInvite={(email) => {
-            const ownerEmail = user.email;
-            if (!ownerEmail) return;
-            void sendInvite({
-              ensureVerifiedEmail: refreshEmailVerified,
-              invite: () => inviteByEmail(ctx, ownerEmail, email, Role.Editor),
-            }).then((result) => {
-              if (result === 'sent') {
-                shareInvite(email);
-              } else if (result === 'notVerified') {
-                // The form's own verify box (with resend and its countdown) shows now too, as the
-                // refresh updated the signed-in user.
-                Alert.alert(t('inviteVerifyFirst'), t('inviteVerifyFirstLine', { email: ownerEmail }), [
-                  { text: t('ok') },
-                ]);
-              } else if (result === 'failed') {
-                Alert.alert(t('inviteNotSent'), t('inviteNotSentLine'), [{ text: t('ok') }]);
-              }
-            });
-          }}
-          onCancelInvite={(email) => cancelInvite(firestore, calendarId, email).catch(notSaved)}
-          onShareInvite={shareInvite}
-          onRole={(role) => people.partner && changeMemberRole(ctx, people.partner.uid, role).catch(notSaved)}
-          onStopSharing={() => people.partner && stopSharing(ctx, people.partner.uid).catch(notSaved)}
-          // Once the server confirms, the calendar gate opens your own calendar (or an invite).
-          onLeave={() => leaveCalendar(ctx).catch(notSaved)}
-        />
-      )}
-      {settingsOpen && (
-        <SettingsScreen
-          people={people}
-          look={look.look}
-          background={look.background}
-          onBackground={look.setBackground}
-          onMemberColor={look.setMemberColor}
-          onTypeColor={(type, color) => setTypeColor(ctx, type, color).catch(notSaved)}
-          onTypeIcon={(type, icon) => setTypeIcon(ctx, look.look, type, icon).catch(notSaved)}
-          onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
-          onListColor={(c, hex) => setListColor(ctx, c, hex).catch(notSaved)}
-          onReset={() => {
-            beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved };
-            if (canEditLook) resetLook(ctx).catch(notSaved);
-            look.clearPhoneColors();
-          }}
-          onUndoReset={() => {
-            const before = beforeReset.current;
-            if (!before || before.ctx !== ctx) return;
-            beforeReset.current = null;
-            look.restorePhoneColors(before.saved);
-            if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
-          }}
-          onOpenLicenses={() => setLicensesOpen(true)}
-          onSignOut={onSignOut}
-          onBack={() => setSettingsOpen(false)}
-        />
-      )}
-      {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}
-      {switchInvite && (
-        <SwitchDialog
-          invite={switchInvite}
-          from={switchFrom}
-          myEmail={user.email}
-          verifyLink={verifyLink}
-          onSwitch={() => switchInvites.accept(switchInvite)}
-          withdrawn={!switchInvites.invites.some((invite) => invite.id === switchInvite.id)}
-          onClose={closeSwitch}
-        />
-      )}
-    </View>
+    </ShowTypeNames.Provider>
   );
 }
 

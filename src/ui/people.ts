@@ -1,3 +1,5 @@
+import { createContext, useCallback, useContext } from 'react';
+
 import type { AuthUser } from '../auth/useAuthUser';
 import type { CalendarInfo } from '../calendar/calendarInfo';
 import { can } from '../calendar/permissions';
@@ -24,6 +26,14 @@ export const inkOn = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   const lum = (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   return lum > 0.6 ? colors.ink : colors.onDark;
+};
+
+// Half way to white: the design's partnerSoft (#F3E2F6) is about this tint of its partner colour.
+export const softOf = (hex: string) => {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = (c: number) => Math.round((c + 255) / 2);
+  const rgb = (mix((n >> 16) & 255) << 16) | (mix((n >> 8) & 255) << 8) | mix(n & 255);
+  return `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
 };
 
 // calendar is null while it is still loading. colorOf gives each member's colour as set in settings.
@@ -69,8 +79,20 @@ export const typeLabel = (type: MealType) => typeName[type] || t(typeKeys[type])
 // The built-in name, shown as the hint while renaming.
 export const defaultTypeLabel = (type: MealType) => t(typeKeys[type]);
 
-export const mealTitle = (meal: Pick<Meal, 'name' | 'type'>) =>
-  meal.name.trim() || (meal.type === MealType.NotSure ? t('notSureYet') : t('noMealName'));
+// A plan with no name shows its type's name when "Show the type for plans with no name" is on in
+// Settings, and nothing when it is off: the type icon is there either way.
+export const ShowTypeNames = createContext(false);
+
+export const mealTitle = (meal: Pick<Meal, 'name' | 'type'>, showTypeNames: boolean) =>
+  meal.name.trim() || (showTypeNames ? typeLabel(meal.type) : '');
+
+export function useMealTitle() {
+  const showTypeNames = useContext(ShowTypeNames);
+  return useCallback((meal: Pick<Meal, 'name' | 'type'>) => mealTitle(meal, showTypeNames), [showTypeNames]);
+}
+
+// For screen readers: the title, if any, then the type, without saying the type twice.
+export const mealLabel = (title: string, type: string) => (title && title !== type ? `${title}, ${type}` : type);
 
 export const allDone = (items: Record<string, Item>) => {
   const list = Object.values(items);

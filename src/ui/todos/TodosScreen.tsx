@@ -99,6 +99,8 @@ function TripRow(props: TripRowProps) {
       accessibilityActions={canEdit ? [{ name: 'delete', label: t('deleteTrip') }] : undefined}
       onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
       onPress={onPress}
+      // A row in your partner's group darkens without shrinking, so the box behind it never shows.
+      scale={big ? undefined : 1}
       style={[big ? styles.card : styles.row, props.corners]}
     >
       <View style={[big ? styles.bag : styles.bagSmall, { backgroundColor: owner.dot }]}>
