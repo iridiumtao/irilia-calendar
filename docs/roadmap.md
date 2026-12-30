@@ -57,7 +57,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] 刪除後可以復原：刪除餐點、購物行程、清單項目後顯示「復原」約 6 秒（UI，見 [ADR-0003](adr/0003-conflict-and-rejected-write-policy.md) 第 4 點）
 - [ ] 同步狀態列與未同步標示（UI）
   - [x] 資料層：監聽回傳 `upToDate`、`lastSyncedAt`（PR #4，用法見 [ADR-0009](adr/0009-sync-status-and-downloaded-state.md)）
-  - [ ] 狀態列本身（UI）
+  - [x] 狀態列本身（UI）：改成「對面坐誰？」標題下的一行灰色小字（見 [ADR-0013](adr/0013-last-sync-line-on-members-page.md)；2026-12-30 在 Android 模擬器接 Emulator 確認「已同步」與斷線後的「上次同步 HH:mm」）
 - [x] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒（`npm run test:rules`，餐點與購物行程）
 - [ ] 外觀設定（見 [ADR-0005](adr/0005-appearance-settings.md)）
   - [x] Schema 調整：`MealColor` 維持 5 個，`color1` 是白色；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`
