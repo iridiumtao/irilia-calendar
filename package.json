@@ -9,6 +9,7 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "test:phase0": "node e2e/phase0/run.mjs",
+    "dev:emulators": "node dev/emulators.mjs",
     "test": "jest",
     "test:rules": "firebase emulators:exec --config test/firebase.json --only firestore --project demo-irilia-test \"jest --config test/jest.config.js\""
   },
