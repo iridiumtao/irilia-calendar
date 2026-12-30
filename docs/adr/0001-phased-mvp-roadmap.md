@@ -81,6 +81,8 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 ### Phase 2 — Sharing
 - [ ] 用 email 邀請與接受邀請
 - [ ] Owner / Editor / Viewer 權限
+  - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 ADR-0004 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
+  - [ ] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）
 - [ ] 替其他成員安排餐點
 - [ ] 改變角色與停止共用
 - [x] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作（`test/sharing.test.ts`；規則已寫好，資料函式與畫面還沒做）
