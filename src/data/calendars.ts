@@ -11,6 +11,7 @@ import {
   type DocumentSnapshot,
   type Unsubscribe,
 } from '@react-native-firebase/firestore';
+import { readCalendar, type ListenCalendar } from '../calendar/calendarInfo';
 import type { CalendarEntry, CalendarsSnapshot, MyCalendarDeps } from '../calendar/myCalendar';
 import { Role, type Calendar } from '../model/mealPlan';
 import { dropCutEmoji } from './text';
@@ -70,3 +71,34 @@ export const firestoreCalendarDeps = (db: Firestore): MyCalendarDeps => ({
   create: (uid, name) => createMyCalendar(db, uid, name),
   findOnServer: (uid) => findMyCalendarsOnServer(db, uid),
 });
+
+// Members and the signed-in user's role in one calendar (ADR-0004), following role changes. Someone
+// who is not a member cannot read the calendar, so the listener ends with an error rather than
+// reporting an empty calendar; that is also what a removed member gets once the server knows.
+export function listenCalendar(
+  db: Firestore,
+  calendarId: string,
+  uid: string,
+  onChange: Parameters<ListenCalendar>[2],
+  onError: (error: unknown) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, 'calendars', calendarId),
+    // Includes metadata changes, so a cached calendar later confirmed by the server with the same
+    // data still reports fromServer.
+    { includeMetadataChanges: true },
+    (snapshot) => {
+      const fromServer = !snapshot.metadata.fromCache;
+      // Not in the cache yet: wait for the server, whose answer is the document or an error.
+      if (!snapshot.exists()) return;
+      onChange({ ...readCalendar(snapshot.data({ serverTimestamps: 'estimate' }), uid), fromServer });
+    },
+    onError,
+  );
+}
+
+// For useCalendar; create once, outside render.
+export const firestoreListenCalendar =
+  (db: Firestore): ListenCalendar =>
+  (calendarId, uid, onChange, onError) =>
+    listenCalendar(db, calendarId, uid, onChange, onError);

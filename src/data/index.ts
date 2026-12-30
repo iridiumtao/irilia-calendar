@@ -12,10 +12,20 @@
 // - downloaded: lastSyncedAt !== null. While false, show an empty day as "not downloaded yet",
 //   not "nothing planned".
 // - serverConfirmed: this listener has heard from the server since it started.
+//
+// listenCalendar reports the calendar's members and the signed-in user's role; pass the role to
+// can() in src/calendar/permissions.ts to decide what the UI offers (ADR-0004).
 export type { CalendarContext, ListKind } from './context';
 export { addItem, removeItem, setItemDone, type ListRef } from './items';
 export type { Listing } from './lists';
 export { deleteMeal, editMeal, listenMeals, mealId, planMeal, type MealEdit, type PlanMeal } from './meals';
 export { mealsByDay, type MealsByDay } from './mealsByDay';
 export { deleteTrip, editTrip, listenTrips, startTrip, type StartTrip, type TripEdit } from './trips';
-export { createMyCalendar, findMyCalendarsOnServer, firestoreCalendarDeps, listenMyCalendars } from './calendars';
+export {
+  createMyCalendar,
+  findMyCalendarsOnServer,
+  firestoreCalendarDeps,
+  firestoreListenCalendar,
+  listenCalendar,
+  listenMyCalendars,
+} from './calendars';

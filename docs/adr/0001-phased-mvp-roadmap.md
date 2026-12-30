@@ -81,6 +81,8 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 ### Phase 2 — Sharing
 - [ ] 用 email 邀請與接受邀請
 - [ ] Owner / Editor / Viewer 權限
+  - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 ADR-0004 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
+  - [ ] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）
 - [ ] 替其他成員安排餐點
   - [x] 資料層：`planMeal` 的 `ownerUid` 可以是其他現任成員；`mealsByDay` 把餐點整理成「每天 → 每位現任成員的那一餐」，被移出成員的餐點不給座位
   - [x] Security Rules Emulator 測試：Owner／Editor 替別人排餐、改、勾選、刪除；可以替 Viewer 排餐但 Viewer 不能改；餐點不能轉給別人；不能替被移出的成員新排餐點，也不能把他已刪除的餐點排回來（`test/arrangeMeals.test.ts`）
