@@ -369,6 +369,15 @@ describe('watchMyCalendar after leaving or being removed', () => {
     expect(s.last()).toEqual({ status: 'loading' });
   });
 
+  test('a cached empty list first, then the server confirming it, still starts over', async () => {
+    const s = await joined();
+    s.snapshot({ calendars: [], fromServer: false });
+    s.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    expect(s.deps.findInvites).toHaveBeenCalledTimes(2);
+    expect(s.creates).toHaveLength(1);
+  });
+
   test('a cached list without the open calendar changes nothing until the server confirms', async () => {
     const s = await joined();
     s.snapshot({ calendars: [], fromServer: false });
