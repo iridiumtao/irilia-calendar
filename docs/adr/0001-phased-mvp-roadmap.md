@@ -83,8 +83,8 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] 資料層：`src/data/invites.ts` 寄出、再次邀請、取消、Owner 的邀請列表、受邀者的待接受邀請、接受（`npm run test:rules`）
   - [x] 第一次登入先向伺服器查寄給自己的邀請；有邀請時 `useMyCalendar` 回傳 `invited`，等使用者選擇接受或建立自己的行事曆，不自動接受
   - [x] 接受前重新整理登入狀態，email 剛驗證過也能接受；未驗證時 `accept` 以 `EmailNotVerifiedError` 拒絕
-  - [ ] 邀請畫面、受邀畫面與「請先驗證 email」（UI；App.tsx 目前是佔位）
-  - [ ] 已有行事曆的使用者收到新邀請時的提示（UI，用 `listenMyInvites`）
+  - [ ] 邀請畫面、受邀畫面與「請先驗證 email」（UI；`src/sharing/` 是暫時測試介面，等 UI 整個換掉）
+  - [ ] 已有行事曆的使用者收到新邀請時的提示（UI，用 `listenMyInvites`；`src/sharing/` 有暫時版本）
 - [ ] Owner / Editor / Viewer 權限
 - [ ] 替其他成員安排餐點
 - [ ] 改變角色與停止共用

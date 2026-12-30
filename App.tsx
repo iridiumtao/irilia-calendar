@@ -22,6 +22,17 @@ import { CalendarErrorScreen, CalendarLoadingScreen } from './src/ui/screens/Cal
 import { SignInScreen } from './src/ui/screens/SignInScreen';
 import { colors, fontFiles, fonts } from './src/ui/theme';
 import { useSignOut } from './src/ui/useSignOut';
+// TEMPORARY (src/sharing): placeholder invite screens, to be replaced by the UI teammate.
+import { InvitedScreen } from './src/sharing/InvitedScreen';
+import { NewInviteNotice } from './src/sharing/NewInviteNotice';
+import { ShareCalendarScreen } from './src/sharing/ShareCalendarScreen';
+import {
+  acceptInviteNow,
+  cancelInviteNow,
+  inviteNow,
+  useCalendarInvites,
+  useMyPendingInvites,
+} from './src/sharing/connected';
 
 const signOutDeps = { checkUnsyncedChanges, signOut: signOutOfAccount };
 const calendarDeps = firestoreCalendarDeps(firestore, refreshEmailVerified);
@@ -72,21 +83,30 @@ function SignedIn({ user }: { user: AuthUser }) {
     return <CalendarErrorScreen onRetry={calendar.retry} onSignOut={signOut} signingOut={busy} />;
   }
   if (calendar.status === 'invited') {
-    // Placeholder until the invite screen lands: accept an invite or start an own calendar. Shows
-    // who each invite is from; failures (e.g. email not verified yet) are only logged here.
+    // TEMPORARY (src/sharing): replace with the real "you've been invited" screen.
     return (
-      <View style={[styles.blank, styles.center]}>
-        {calendar.invites.map((invite) => (
-          <Button
-            key={invite.id}
-            label={`Accept invite from ${invite.invitedByEmail}`}
-            onPress={() => calendar.accept(invite).catch((error: unknown) => console.warn('Accepting failed', error))}
-          />
-        ))}
-        <Button label="Start my own calendar" variant="text" onPress={calendar.startOwnCalendar} />
-      </View>
+      <InvitedScreen
+        invites={calendar.invites}
+        accept={calendar.accept}
+        startOwnCalendar={calendar.startOwnCalendar}
+        onSignOut={signOut}
+        signingOut={busy}
+      />
     );
   }
+
+  return <ReadyPlaceholder user={user} calendarId={calendar.calendarId} signOut={signOut} busy={busy} />;
+}
+
+type ReadyProps = { user: AuthUser; calendarId: string; signOut: () => void; busy: boolean };
+
+function ReadyPlaceholder({ user, calendarId, signOut, busy }: ReadyProps) {
+  // TEMPORARY (src/sharing): the invite prompt and the share screen are placeholders; the real UI
+  // decides where they live once the calendar screen exists.
+  const [sharing, setSharing] = useState(false);
+  const myInvites = useMyPendingInvites(user.email);
+
+  if (sharing) return <SharePlaceholder user={user} calendarId={calendarId} onClose={() => setSharing(false)} />;
 
   // Placeholder until the calendar screen lands (next step).
   return (
@@ -94,9 +114,25 @@ function SignedIn({ user }: { user: AuthUser }) {
       <Text accessibilityRole="header" style={styles.title}>
         {user.displayName ?? user.email}
       </Text>
-      <Text style={styles.line}>{calendar.calendarId}</Text>
+      <Text style={styles.line}>{calendarId}</Text>
+      {/* TEMPORARY (src/sharing) */}
+      <NewInviteNotice invites={myInvites} accept={(invite) => acceptInviteNow(user, invite)} />
+      <Button label="共用行事曆" variant="text" onPress={() => setSharing(true)} />
       <Button label={t('signOut')} variant="text" onPress={signOut} busy={busy} />
     </View>
+  );
+}
+
+// TEMPORARY (src/sharing): keeps the invites listener running only while the share screen is open.
+function SharePlaceholder({ user, calendarId, onClose }: { user: AuthUser; calendarId: string; onClose: () => void }) {
+  const invites = useCalendarInvites(calendarId);
+  return (
+    <ShareCalendarScreen
+      invites={invites}
+      invite={(email, role) => inviteNow(user, calendarId, email, role)}
+      cancel={(email) => cancelInviteNow(calendarId, email)}
+      onClose={onClose}
+    />
   );
 }
 

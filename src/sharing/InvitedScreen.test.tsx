@@ -3,6 +3,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { InvitedScreen } from './InvitedScreen';
 import { sampleInvite } from './testInvite';
 
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
 describe('InvitedScreen (placeholder)', () => {
   it('lists the invites and can start an own calendar instead', async () => {
     const startOwnCalendar = jest.fn();

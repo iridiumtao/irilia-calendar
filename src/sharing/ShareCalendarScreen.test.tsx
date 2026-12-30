@@ -17,6 +17,8 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof ShareCalenda
   return props;
 };
 
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
 describe('ShareCalendarScreen (placeholder)', () => {
   it('invites the trimmed email as an editor by default, or as a viewer', async () => {
     const { invite } = await setup();
