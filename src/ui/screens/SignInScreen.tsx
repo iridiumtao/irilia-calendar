@@ -48,7 +48,12 @@ function Welcome({ onEmail }: { onEmail: () => void }) {
           <MealTypeIcon type={MealType.Cook} size={78} color={mealTypeLook[MealType.Cook].line} strokeWidth={1.7} />
         </View>
         <View style={[styles.plate, styles.plateTheirs]}>
-          <MealTypeIcon type={MealType.Leftovers} size={60} color={mealTypeLook[MealType.Leftovers].line} strokeWidth={1.7} />
+          <MealTypeIcon
+            type={MealType.Leftovers}
+            size={60}
+            color={mealTypeLook[MealType.Leftovers].line}
+            strokeWidth={1.7}
+          />
         </View>
       </View>
       <View style={styles.headline}>
@@ -167,7 +172,12 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
           </Text>
         )}
         <Button label={isSignUp ? t('signUpButton') : t('signInButton')} onPress={submit} busy={submitting} />
-        <Button label={isSignUp ? t('toSignIn') : t('toSignUp')} variant="text" onPress={switchMode} disabled={submitting} />
+        <Button
+          label={isSignUp ? t('toSignIn') : t('toSignUp')}
+          variant="text"
+          onPress={switchMode}
+          disabled={submitting}
+        />
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -190,7 +200,7 @@ function Field({ label, error, ...inputProps }: TextInputProps & { label: string
 }
 
 const plateShadow = {
-  shadowColor: '#12241E',
+  shadowColor: colors.shadowCard,
   shadowOpacity: 0.2,
   shadowRadius: 11,
   shadowOffset: { width: 0, height: 10 },
@@ -209,7 +219,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.selected,
     borderTopWidth: 3,
     borderBottomWidth: 3,
-    borderColor: '#96B1AC',
+    borderColor: colors.clothLine,
   },
   plate: {
     position: 'absolute',
@@ -220,7 +230,15 @@ const styles = StyleSheet.create({
     ...plateShadow,
   },
   plateMine: { left: 28, top: 92, width: 246, height: 156, borderRadius: 42, borderWidth: 9, borderColor: colors.me },
-  plateTheirs: { right: 58, top: 290, width: 206, height: 128, borderRadius: 36, borderWidth: 9, borderColor: colors.partner },
+  plateTheirs: {
+    right: 58,
+    top: 290,
+    width: 206,
+    height: 128,
+    borderRadius: 36,
+    borderWidth: 9,
+    borderColor: colors.partner,
+  },
   headline: { gap: 10 },
   title: { fontFamily: fonts.displayBold, fontSize: 42, lineHeight: 46, color: colors.ink },
   subtitle: { fontFamily: fonts.body, fontSize: 17, lineHeight: 25, color: colors.inkSoft },

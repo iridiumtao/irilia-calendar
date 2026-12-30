@@ -107,6 +107,7 @@ export function TripListScreen(props: TripListScreenProps) {
       onToggle={props.onToggle}
       onRemove={props.onRemove}
       onDelete={props.onDelete}
+      onBack={props.onBack}
       onHardwareBack={hardwareBack}
     >
       {choosingDate && (
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    shadowColor: '#12241E',
+    shadowColor: colors.shadowCard,
     shadowOpacity: 0.18,
     shadowRadius: 7,
     shadowOffset: { width: 0, height: 6 },

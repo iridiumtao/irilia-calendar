@@ -13,6 +13,16 @@ export function parseKey(key: string): Date {
 
 export const todayKey = () => dateKey(new Date());
 
+// The day `n` days after `key` (before, when negative).
+export function addDays(key: string, n: number): string {
+  const d = parseKey(key);
+  d.setDate(d.getDate() + n);
+  return dateKey(d);
+}
+
+// "Tuesday" / "星期二"
+export const weekdayName = (key: string) => parseKey(key).toLocaleDateString(locale(), { weekday: 'long' });
+
 // A month as a single number, so moving months is +1 / -1.
 export type MonthIndex = number;
 export const monthOf = (key: string): MonthIndex => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;

@@ -50,7 +50,7 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
 
 const styles = StyleSheet.create({
   base: { minHeight: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  primary: { backgroundColor: colors.inkSoft },
+  primary: { backgroundColor: colors.primary },
   outline: { borderWidth: 1.5, borderColor: colors.outline },
   text: { minHeight: 44 },
   danger: { minHeight: 44 },
@@ -58,5 +58,5 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, textAlign: 'center' },
   labelOnDark: { color: colors.onDark },
   labelLink: { color: colors.inkSoft },
-  labelDanger: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: '#A3261B' },
+  labelDanger: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.dangerText },
 });

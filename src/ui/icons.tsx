@@ -31,11 +31,10 @@ export function MealTypeIcon({ type, ...props }: IconProps & { type: MealType })
     case MealType.Cook:
       return (
         <Frame {...props}>
-          <Path d="M12 3.5v2" />
-          <Path d="M5.5 9.5a6.5 4 0 0 1 13 0" />
-          <Path d="M3.5 9.5h17" />
-          <Path d="M5.5 9.5V17a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3V9.5" />
-          <Path d="M5.5 13.5H2.5M18.5 13.5h3" />
+          {/* A chef's hat: the pot it replaced looked like a bug at calendar size. */}
+          <Path d="M6.5 14.5a4 4 0 0 1-1.3-7.8 6 6 0 0 1 13.6 0 4 4 0 0 1-1.3 7.8" />
+          <Path d="M6.5 14.5V19a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-4.5" />
+          <Path d="M6.5 17.5h11" />
         </Frame>
       );
     case MealType.EatOut:

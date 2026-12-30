@@ -1,47 +1,72 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 
 import type { Meal } from '../../model/mealPlan';
+import { useSwipePager } from '../components/gestures';
 import { Tap } from '../components/Tap';
-import { shortDate } from '../dates';
+import { addDays, shortDate, weekdayName } from '../dates';
 import { t } from '../i18n';
 import { MealTypeIcon } from '../icons';
 import { mealTitle, typeLabel, type People, type Person } from '../people';
 import { cjkText, colors, fonts, mealTypeLook } from '../theme';
 
 type TodayCardProps = {
+  day: string; // the day shown: today unless swiped to another
   today: string;
   people: People;
   mine?: Meal;
   theirs?: Meal;
   onOpen: (person: Person) => void;
+  onStep: (step: 1 | -1) => void; // swipe left for the next day, right for the day before
 };
 
-export function TodayCard({ today, people, mine, theirs, onOpen }: TodayCardProps) {
+// "Today", "Tomorrow", "Yesterday", else the weekday.
+const dayTitle = (day: string, today: string) =>
+  day === today
+    ? t('today')
+    : day === addDays(today, 1)
+      ? t('tomorrow')
+      : day === addDays(today, -1)
+        ? t('yesterday')
+        : weekdayName(day);
+
+// The Today card. Swiped sideways it shows other days; the calendar marks that day with a glow.
+export function TodayCard({ day, today, people, mine, theirs, onOpen, onStep }: TodayCardProps) {
   const { me, partner, canEdit } = people;
+  const pager = useSwipePager(onStep);
+  const title = dayTitle(day, today);
   return (
-    <View style={styles.card} accessibilityLabel={t('today')}>
-      <View style={styles.heading}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {t('today')}
-        </Text>
-        <Text style={styles.date}>{shortDate(today)}</Text>
-      </View>
-      <View style={styles.columns}>
-        <Entry
-          person={me}
-          meal={mine}
-          emptyText={canEdit ? t('planYourMeal') : t('noPlanYet')}
-          onPress={() => onOpen(me)}
-        />
-        {partner && (
+    <View {...pager.panHandlers} style={styles.card}>
+      <Animated.View style={pager.style}>
+        {/* Screen readers move between days by swiping up or down on the heading. */}
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel={`${title}, ${shortDate(day)}`}
+          accessibilityHint={t('dayCardHint')}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) => onStep(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+          style={styles.heading}
+        >
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.date}>{shortDate(day)}</Text>
+        </View>
+        <View style={styles.columns}>
           <Entry
-            person={partner}
-            meal={theirs}
-            emptyText={canEdit ? t('planTheirMeal', { name: partner.name }) : t('noPlanYet')}
-            onPress={() => onOpen(partner)}
+            person={me}
+            meal={mine}
+            emptyText={canEdit ? t('planYourMeal') : t('noPlanYet')}
+            onPress={() => onOpen(me)}
           />
-        )}
-      </View>
+          {partner && (
+            <Entry
+              person={partner}
+              meal={theirs}
+              emptyText={canEdit ? t('planTheirMeal', { name: partner.name }) : t('noPlanYet')}
+              onPress={() => onOpen(partner)}
+            />
+          )}
+        </View>
+      </Animated.View>
     </View>
   );
 }
@@ -92,6 +117,7 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     borderRadius: 22,
     backgroundColor: colors.card,
+    overflow: 'hidden', // the days slide in and out inside the card
   },
   heading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   title: { fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 24, color: colors.ink },

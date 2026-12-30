@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { can } from '../../calendar/permissions';
 import { Role } from '../../model/mealPlan';
 import { Button } from '../components/Button';
+import { EdgeSwipeBack } from '../components/gestures';
 import { Paws } from '../components/Paws';
 import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
@@ -61,101 +62,104 @@ export function MembersScreen(props: MembersScreenProps) {
   const mySubtitle = owner || !myRole ? t('you') : t('youWithRole', { role: t(roleKey[myRole]) });
 
   return (
-    <KeyboardAvoidingView style={[styles.page, { paddingTop: insets.top }]} behavior="padding">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
-          <ChevronIcon direction="left" size={22} color={colors.ink} />
-          <Text style={styles.backText}>{t('backToCalendar')}</Text>
-        </Tap>
-        <Text accessibilityRole="header" style={styles.title}>
-          {t('whosAtTheTable')}
-        </Text>
+    <EdgeSwipeBack style={styles.page} onBack={onBack}>
+      <KeyboardAvoidingView style={[styles.fill, { paddingTop: insets.top }]} behavior="padding">
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
+          <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
+            <ChevronIcon direction="left" size={22} color={colors.ink} />
+            <Text style={styles.backText}>{t('backToCalendar')}</Text>
+          </Tap>
+          <Text accessibilityRole="header" style={styles.title}>
+            {t('whosAtTheTable')}
+          </Text>
 
-        <View style={styles.table}>
-          {/* The table cloth both of you sit at. */}
-          <View style={styles.cloth}>
-            <View style={[styles.clothLine, { top: 7 }]} />
-            <View style={[styles.clothLine, { top: 95 }]} />
+          <View style={styles.table}>
+            {/* The table cloth both of you sit at. */}
+            <View style={styles.cloth}>
+              <View style={[styles.clothLine, { top: 7 }]} />
+              <View style={[styles.clothLine, { top: 95 }]} />
+            </View>
+            <Seat person={me} subtitle={mySubtitle} style={styles.mySeat} />
+            {partner ? (
+              <>
+                <Seat person={partner} subtitle={partnerRole ? t(roleKey[partnerRole]) : ''} style={styles.theirSeat} />
+                <Paws top={142} width={58} />
+              </>
+            ) : (
+              <View style={styles.emptySeat}>
+                <Text style={styles.emptySeatText}>{pendingInvite ? t('inviteSent') : t('emptySeat')}</Text>
+              </View>
+            )}
           </View>
-          <Seat person={me} subtitle={mySubtitle} style={styles.mySeat} />
-          {partner ? (
-            <>
-              <Seat person={partner} subtitle={partnerRole ? t(roleKey[partnerRole]) : ''} style={styles.theirSeat} />
-              <Paws top={142} width={58} />
-            </>
-          ) : (
-            <View style={styles.emptySeat}>
-              <Text style={styles.emptySeatText}>{pendingInvite ? t('inviteSent') : t('emptySeat')}</Text>
+
+          {owner && partner && (
+            <View style={styles.section}>
+              <Text accessibilityRole="header" style={styles.heading}>
+                {t('whatCanTheyDo', { name: partner.name })}
+              </Text>
+              <RoleChoices role={partnerRole} onRole={props.onRole} />
+              <Button
+                label={t('stopSharing')}
+                variant="danger"
+                onPress={() => setAsking('stop')}
+                style={styles.endButton}
+              />
             </View>
           )}
-        </View>
 
-        {owner && partner && (
-          <View style={styles.section}>
-            <Text accessibilityRole="header" style={styles.heading}>
-              {t('whatCanTheyDo', { name: partner.name })}
-            </Text>
-            <View accessibilityRole="radiogroup" style={styles.roles}>
-              {([Role.Editor, Role.Viewer] as const).map((role) => (
-                <RoleChoice
-                  key={role}
-                  role={role}
-                  on={partnerRole === role}
-                  onPick={() => partnerRole !== role && props.onRole(role)}
-                />
-              ))}
+          {owner && !partner && (
+            <InviteForm
+              // A fresh form once an invite is sent or cancelled, without the last note.
+              key={pendingInvite ?? ''}
+              myEmail={props.myEmail}
+              pendingInvite={pendingInvite}
+              onInvite={props.onInvite}
+              onCancelInvite={props.onCancelInvite}
+            />
+          )}
+
+          {can(myRole, 'leave') && (
+            <View style={styles.section}>
+              <Button
+                label={t('leaveCalendar')}
+                variant="danger"
+                onPress={() => setAsking('leave')}
+                style={styles.endButton}
+              />
             </View>
-            <Button label={t('stopSharing')} variant="danger" onPress={() => setAsking('stop')} />
-          </View>
-        )}
+          )}
 
-        {owner && !partner && (
-          <InviteForm
-            // A fresh form once an invite is sent or cancelled, without the last note.
-            key={pendingInvite ?? ''}
-            myEmail={props.myEmail}
-            pendingInvite={pendingInvite}
-            onInvite={props.onInvite}
-            onCancelInvite={props.onCancelInvite}
+          <Button label={t('signOut')} variant="text" onPress={props.onSignOut} style={styles.signOut} />
+        </ScrollView>
+
+        {asking === 'stop' && partner && (
+          <Confirm
+            title={t('stopSharingTitle', { name: partner.name })}
+            line={t('stopSharingLine', { name: partner.name })}
+            keepLabel={t('keepSharing')}
+            goLabel={t('stopSharing')}
+            onKeep={() => setAsking(null)}
+            onGo={() => {
+              setAsking(null);
+              props.onStopSharing();
+            }}
           />
         )}
-
-        {can(myRole, 'leave') && (
-          <View style={styles.section}>
-            <Button label={t('leaveCalendar')} variant="danger" onPress={() => setAsking('leave')} />
-          </View>
+        {asking === 'leave' && (
+          <Confirm
+            title={t('leaveTitle')}
+            line={t('leaveLine')}
+            keepLabel={t('stay')}
+            goLabel={t('leave')}
+            onKeep={() => setAsking(null)}
+            onGo={() => {
+              setAsking(null);
+              props.onLeave();
+            }}
+          />
         )}
-
-        <Button label={t('signOut')} variant="text" onPress={props.onSignOut} style={styles.signOut} />
-      </ScrollView>
-
-      {asking === 'stop' && partner && (
-        <Confirm
-          title={t('stopSharingTitle', { name: partner.name })}
-          line={t('stopSharingLine', { name: partner.name })}
-          keepLabel={t('keepSharing')}
-          goLabel={t('stopSharing')}
-          onKeep={() => setAsking(null)}
-          onGo={() => {
-            setAsking(null);
-            props.onStopSharing();
-          }}
-        />
-      )}
-      {asking === 'leave' && (
-        <Confirm
-          title={t('leaveTitle')}
-          line={t('leaveLine')}
-          keepLabel={t('stay')}
-          goLabel={t('leave')}
-          onKeep={() => setAsking(null)}
-          onGo={() => {
-            setAsking(null);
-            props.onLeave();
-          }}
-        />
-      )}
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </EdgeSwipeBack>
   );
 }
 
@@ -178,12 +182,35 @@ function Seat({ person, subtitle, style }: { person: Person; subtitle: string; s
   );
 }
 
+// The choice moves at once; the saved role follows when the change comes back from the calendar.
+function RoleChoices({ role, onRole }: { role: Role | null; onRole: (role: Role.Editor | Role.Viewer) => void }) {
+  const [picked, setPicked] = useState(role);
+  useEffect(() => setPicked(role), [role]);
+  return (
+    <View accessibilityRole="radiogroup" style={styles.roles}>
+      {([Role.Editor, Role.Viewer] as const).map((choice) => (
+        <RoleChoice
+          key={choice}
+          role={choice}
+          on={picked === choice}
+          onPick={() => {
+            if (picked === choice) return;
+            setPicked(choice);
+            onRole(choice);
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
 function RoleChoice({ role, on, onPick }: { role: Role.Editor | Role.Viewer; on: boolean; onPick: () => void }) {
   return (
     <Tap
       accessibilityRole="radio"
       accessibilityState={{ selected: on }}
       onPress={onPick}
+      scale={0.98}
       style={[styles.role, on && styles.roleOn]}
     >
       <View style={styles.roleText}>
@@ -298,7 +325,7 @@ const card = {
   borderColor: colors.line,
   borderRadius: 28,
   backgroundColor: colors.card,
-  shadowColor: '#12241E',
+  shadowColor: colors.shadowCard,
   shadowOpacity: 0.2,
   shadowRadius: 7,
   shadowOffset: { width: 0, height: 6 },
@@ -307,6 +334,7 @@ const card = {
 
 const styles = StyleSheet.create({
   page: { ...StyleSheet.absoluteFill, zIndex: 20, elevation: 20, backgroundColor: colors.card },
+  fill: { flex: 1 },
   back: {
     alignSelf: 'flex-start',
     height: 44,
@@ -328,7 +356,7 @@ const styles = StyleSheet.create({
   },
   table: { height: 246, marginTop: 12 },
   cloth: { position: 'absolute', left: 0, right: 0, top: 72, height: 104, backgroundColor: colors.selected },
-  clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: '#96B1AC' },
+  clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.clothLine },
   seat: { ...card, position: 'absolute', height: 92, padding: 3 },
   mySeat: { left: 24, top: 20, width: 236 },
   theirSeat: { right: 44, top: 132, width: 210 },
@@ -387,7 +415,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 14,
   },
-  roleOn: { backgroundColor: colors.card, borderWidth: 2, borderColor: colors.inkSoft },
+  roleOn: { backgroundColor: colors.card, borderWidth: 2, borderColor: colors.primary },
   roleText: { flex: 1, gap: 2 },
   roleLabel: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 21, color: colors.ink },
   roleLine: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.inkSoft },
@@ -400,7 +428,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioOn: { borderColor: colors.inkSoft, backgroundColor: colors.inkSoft },
+  radioOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   inviteIntro: { gap: 4 },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.ink },
   input: {
@@ -414,9 +442,11 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   note: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
+  // Only as wide as its words, like Sign out, so a stray tap beside it does nothing.
+  endButton: { alignSelf: 'center' },
   signOut: { marginTop: 28, alignSelf: 'center' },
   layer: { ...StyleSheet.absoluteFill, zIndex: 5, alignItems: 'center', justifyContent: 'center' },
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10, 28, 22, 0.5)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   dialog: {
     width: 326,
     paddingTop: 24,

@@ -3,6 +3,7 @@ import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextIn
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Item } from '../../model/mealPlan';
+import { EdgeSwipeBack } from '../components/gestures';
 import { Tap } from '../components/Tap';
 import { t } from '../i18n';
 import { CheckIcon, ChevronIcon, CloseIcon } from '../icons';
@@ -23,11 +24,14 @@ type ListPageProps = {
   canEdit: boolean;
   emptyText: string;
   addText: string;
-  deleteText: string;
+  // A delete button at the end of the list; left out where deleting is a swipe instead.
+  deleteText?: string;
   onAdd: (text: string) => void;
   onToggle: (itemId: string, done: boolean) => void;
   onRemove: (itemId: string) => void;
-  onDelete: () => void;
+  onDelete?: () => void;
+  // The back button, and on iOS a swipe from the left edge.
+  onBack: () => void;
   // Android's back button: closes whatever is open on the page first, else goes back.
   onHardwareBack: () => void;
   children?: React.ReactNode; // layers over the page, such as a chooser
@@ -55,51 +59,49 @@ export function ListPage(props: ListPageProps) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={[styles.page, { backgroundColor: background }]}
-      behavior="padding"
-      accessibilityLabel={label}
-    >
-      <View style={[styles.top, { paddingTop: insets.top }]}>{header}</View>
+    <EdgeSwipeBack style={[styles.page, { backgroundColor: background }]} onBack={props.onBack}>
+      <KeyboardAvoidingView style={styles.fill} behavior="padding" accessibilityLabel={label}>
+        <View style={[styles.top, { paddingTop: insets.top }]}>{header}</View>
 
-      <ScrollView style={styles.list} contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled">
-        {rows.map(([id, item]) => (
-          <ItemRow
-            key={id}
-            item={item}
-            canEdit={canEdit}
-            onToggle={() => props.onToggle(id, !item.done)}
-            onRemove={() => props.onRemove(id)}
-          />
-        ))}
-        {rows.length === 0 && <Text style={styles.empty}>{emptyText}</Text>}
+        <ScrollView style={styles.list} contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled">
+          {rows.map(([id, item]) => (
+            <ItemRow
+              key={id}
+              item={item}
+              canEdit={canEdit}
+              onToggle={() => props.onToggle(id, !item.done)}
+              onRemove={() => props.onRemove(id)}
+            />
+          ))}
+          {rows.length === 0 && <Text style={styles.empty}>{emptyText}</Text>}
+          {canEdit && deleteText && props.onDelete && (
+            <Tap accessibilityRole="button" onPress={props.onDelete} style={styles.delete}>
+              <Text style={styles.deleteText}>{deleteText}</Text>
+            </Tap>
+          )}
+        </ScrollView>
+
         {canEdit && (
-          <Tap accessibilityRole="button" onPress={props.onDelete} style={styles.delete}>
-            <Text style={styles.deleteText}>{deleteText}</Text>
-          </Tap>
+          <View style={[styles.entryBar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+            <TextInput
+              accessibilityLabel={addText}
+              placeholder={addText}
+              placeholderTextColor={colors.inkMuted}
+              value={entry}
+              onChangeText={setEntry}
+              onSubmitEditing={add}
+              submitBehavior="submit"
+              returnKeyType="done"
+              style={styles.entry}
+            />
+            <Tap accessibilityRole="button" onPress={add} style={styles.addButton}>
+              <Text style={styles.addText}>{t('add')}</Text>
+            </Tap>
+          </View>
         )}
-      </ScrollView>
-
-      {canEdit && (
-        <View style={[styles.entryBar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
-          <TextInput
-            accessibilityLabel={addText}
-            placeholder={addText}
-            placeholderTextColor={colors.inkMuted}
-            value={entry}
-            onChangeText={setEntry}
-            onSubmitEditing={add}
-            submitBehavior="submit"
-            returnKeyType="done"
-            style={styles.entry}
-          />
-          <Tap accessibilityRole="button" onPress={add} style={styles.addButton}>
-            <Text style={styles.addText}>{t('add')}</Text>
-          </Tap>
-        </View>
-      )}
-      {props.children}
-    </KeyboardAvoidingView>
+        {props.children}
+      </KeyboardAvoidingView>
+    </EdgeSwipeBack>
   );
 }
 
@@ -241,6 +243,7 @@ function ItemRow(props: { item: Item; canEdit: boolean; onToggle: () => void; on
 
 const styles = StyleSheet.create({
   page: { ...StyleSheet.absoluteFill, zIndex: 20, elevation: 20 },
+  fill: { flex: 1 },
   top: { paddingBottom: 22 },
   back: {
     height: 44,
@@ -261,7 +264,7 @@ const styles = StyleSheet.create({
     borderColor: colors.line,
     borderRadius: 30,
     backgroundColor: colors.card,
-    shadowColor: '#0A1C16',
+    shadowColor: colors.shadowRaised,
     shadowOpacity: 0.2,
     shadowRadius: 7,
     shadowOffset: { width: 0, height: 6 },
@@ -292,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0A1C16',
+    shadowColor: colors.shadowRaised,
     shadowOpacity: 0.18,
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 2 },
@@ -305,7 +308,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#D9E5E2',
+    borderBottomColor: colors.divider,
   },
   check: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 14 },
   box: {
@@ -313,25 +316,25 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: colors.inkSoft,
+    borderColor: colors.primary,
     backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  boxDone: { backgroundColor: colors.inkSoft },
+  boxDone: { backgroundColor: colors.primary },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: press.shade },
   itemText: { flexShrink: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 23, color: colors.ink },
   itemDone: { textDecorationLine: 'line-through', color: colors.inkSoft },
   remove: { width: 44, height: 44, marginRight: -10, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   empty: { marginVertical: 16, fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.inkSoft },
   delete: { height: 48, marginTop: 16, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  deleteText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: '#A3261B' },
+  deleteText: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.dangerText },
   entryBar: {
     paddingTop: 12,
     paddingHorizontal: 16,
     borderTopWidth: 1,
-    borderTopColor: '#D9E5E2',
+    borderTopColor: colors.divider,
     flexDirection: 'row',
     gap: 8,
   },
@@ -352,7 +355,7 @@ const styles = StyleSheet.create({
     height: 52,
     paddingHorizontal: 22,
     borderRadius: 26,
-    backgroundColor: colors.inkSoft,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

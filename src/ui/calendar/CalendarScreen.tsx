@@ -1,10 +1,10 @@
-import { memo, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Tap } from '../components/Tap';
 
 import type { Meal, Trip } from '../../model/mealPlan';
-import { monthName, monthOf, yearOfMonth } from '../dates';
+import { addDays, monthName, monthOf, yearOfMonth } from '../dates';
 import { t } from '../i18n';
 import { Avatars } from '../components/Avatars';
 import { ChevronIcon } from '../icons';
@@ -32,23 +32,53 @@ type CalendarScreenProps = {
 export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreenProps) {
   const { today, people, meals, trips, bottomSpace, onPickDay, onOpenMeal, onOpenMembers, header } = props;
   const [month, setMonth] = useState(() => monthOf(today));
+  // The day the day card shows; it glows on the calendar when it isn't today.
+  const [selected, setSelected] = useState(today);
+  const pickDay = useCallback(
+    (key: string) => {
+      setSelected(key);
+      onPickDay(key);
+    },
+    [onPickDay],
+  );
+  const stepDay = (step: number) => {
+    const next = addDays(selected, step);
+    setSelected(next);
+    setMonth(monthOf(next));
+  };
+  const goToday = () => {
+    setSelected(today);
+    setMonth(monthOf(today));
+  };
+  const away = month !== monthOf(today) || selected !== today;
 
   const dayData = useDayData(meals, trips, people);
 
-  const todays = dayData(today);
+  const shown = dayData(selected);
   const yearNote = yearOfMonth(month) === yearOfMonth(monthOf(today)) ? '' : String(yearOfMonth(month));
 
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: bottomSpace + 16 }}>
       <View style={styles.header}>
         <View style={styles.titleBlock}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
             {monthName(month)}
             {yearNote ? <Text style={styles.year}>{`  ${yearNote}`}</Text> : null}
           </Text>
           {header}
         </View>
         <View style={styles.monthButtons}>
+          {/* Only when away from today, so the header stays quiet the rest of the time. */}
+          {away && (
+            <Tap
+              accessibilityRole="button"
+              accessibilityLabel={t('jumpToTodayLabel')}
+              onPress={goToday}
+              style={styles.todayButton}
+            >
+              <Text style={styles.todayText}>{t('jumpToToday')}</Text>
+            </Tap>
+          )}
           <RoundButton label={t('prevMonth')} onPress={() => setMonth(month - 1)}>
             <ChevronIcon direction="left" size={22} color={colors.ink} />
           </RoundButton>
@@ -58,13 +88,23 @@ export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreen
         </View>
         <Avatars people={people} onPress={onOpenMembers} />
       </View>
-      <MonthGrid month={month} today={today} people={people} dayData={dayData} onPickDay={onPickDay} />
+      <MonthGrid
+        month={month}
+        today={today}
+        selected={selected}
+        people={people}
+        dayData={dayData}
+        onPickDay={pickDay}
+        onStepMonth={(step) => setMonth(month + step)}
+      />
       <TodayCard
+        day={selected}
         today={today}
         people={people}
-        mine={todays.mine}
-        theirs={todays.theirs}
-        onOpen={(person) => onOpenMeal(today, person)}
+        mine={shown.mine}
+        theirs={shown.theirs}
+        onOpen={(person) => onOpenMeal(selected, person)}
+        onStep={stepDay}
       />
     </ScrollView>
   );
@@ -93,7 +133,18 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   year: { fontFamily: fonts.displayBold, fontSize: 17, color: colors.inkSoft },
-  monthButtons: { flexDirection: 'row', marginRight: 6 },
+  monthButtons: { flexDirection: 'row', alignItems: 'center', marginRight: 6 },
+  todayButton: {
+    height: 34,
+    marginRight: 2,
+    paddingHorizontal: 12,
+    borderRadius: 17,
+    borderWidth: 1.5,
+    borderColor: colors.outline,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  todayText: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.ink },
   round: {
     width: 44,
     height: 44,

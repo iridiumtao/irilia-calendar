@@ -94,4 +94,33 @@ describe('CalendarScreen', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
     expect(screen.getByRole('header', { name: 'February' })).toBeTruthy();
   });
+
+  it('offers a way back to today only when away from it', async () => {
+    await setup();
+    expect(screen.queryByRole('button', { name: 'Go to today' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Go to today' }));
+    expect(screen.getByRole('header', { name: 'January' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Go to today' })).toBeNull();
+  });
+
+  it('moves the day card between days, following into the next month', async () => {
+    const { onOpenMeal } = await setup({ today: '2027-01-31' });
+    const heading = () => screen.getByRole('adjustable');
+    await fireEvent(heading(), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(heading().props.accessibilityLabel).toBe('Tomorrow, Mon, Feb 1');
+    expect(screen.getByRole('header', { name: 'February' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mia: Plan your meal' }));
+    expect(onOpenMeal).toHaveBeenCalledWith('2027-02-01', expect.objectContaining({ uid: 'mia' }));
+    await fireEvent(heading(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    await fireEvent(heading(), 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    expect(heading().props.accessibilityLabel).toBe('Yesterday, Sat, Jan 30');
+  });
+
+  it('shows a tapped day on the day card', async () => {
+    await setup();
+    await fireEvent.press(screen.getByLabelText(/^Friday, January 1,/));
+    expect(screen.getByRole('adjustable').props.accessibilityLabel).toBe('Friday, Fri, Jan 1');
+    expect(screen.getByText('Tofu noodle soup')).toBeTruthy();
+  });
 });

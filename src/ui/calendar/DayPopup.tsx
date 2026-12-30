@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { MealType, type Meal, type Trip } from '../../model/mealPlan';
+import { SwipeOff } from '../components/gestures';
 import { Paws } from '../components/Paws';
 import { Tap } from '../components/Tap';
 import { longDate, shortDate } from '../dates';
@@ -26,10 +27,12 @@ type DayPopupProps = {
   onClose: () => void;
   onPlan: (owner: Person, type: MealType) => void;
   onOpenMeal: (meal: Doc<Meal>) => void;
+  onDeleteMeal: (meal: Doc<Meal>) => void;
   onOpenTrip: (trip: Doc<Trip>) => void;
 };
 
-export function DayPopup({ day, people, data, onClose, onPlan, onOpenMeal, onOpenTrip }: DayPopupProps) {
+export function DayPopup(props: DayPopupProps) {
+  const { day, people, data, onClose, onPlan, onOpenMeal, onDeleteMeal, onOpenTrip } = props;
   const { width } = useWindowDimensions();
   const { me, partner, canEdit } = people;
   const { mine, theirs } = data;
@@ -94,7 +97,15 @@ export function DayPopup({ day, people, data, onClose, onPlan, onOpenMeal, onOpe
                 {(mine || planMine) && (
                   <View style={[styles.mineSpot, { top: mineTop, width: cardWidth - 78 }]}>
                     {mine ? (
-                      <MealCard person={me} meal={mine} big onPress={() => onOpenMeal(mine)} />
+                      <MealCard
+                        key={mine.id}
+                        person={me}
+                        meal={mine}
+                        big
+                        canEdit={canEdit}
+                        onPress={() => onOpenMeal(mine)}
+                        onDelete={() => onDeleteMeal(mine)}
+                      />
                     ) : (
                       <PlanCard person={me} big onPlan={(type) => onPlan(me, type)} />
                     )}
@@ -103,7 +114,14 @@ export function DayPopup({ day, people, data, onClose, onPlan, onOpenMeal, onOpe
                 {partner && (theirs || planTheirs) && (
                   <View style={[styles.theirSpot, { top: theirTop, width: theirWidth }]}>
                     {theirs ? (
-                      <MealCard person={partner} meal={theirs} onPress={() => onOpenMeal(theirs)} />
+                      <MealCard
+                        key={theirs.id}
+                        person={partner}
+                        meal={theirs}
+                        canEdit={canEdit}
+                        onPress={() => onOpenMeal(theirs)}
+                        onDelete={() => onDeleteMeal(theirs)}
+                      />
                     ) : (
                       <PlanCard person={partner} onPlan={(type) => onPlan(partner, type)} />
                     )}
@@ -190,38 +208,52 @@ function Ring({
   );
 }
 
-function MealCard({ person, meal, big, onPress }: { person: Person; meal: Meal; big?: boolean; onPress: () => void }) {
+type MealCardProps = {
+  person: Person;
+  meal: Meal;
+  big?: boolean;
+  canEdit: boolean;
+  onPress: () => void;
+  onDelete: () => void;
+};
+
+// Push the card sideways off the table to delete the meal; screen readers get a Delete action.
+function MealCard({ person, meal, big, canEdit, onPress, onDelete }: MealCardProps) {
   const title = mealTitle(meal);
   const badge = big ? 40 : 30;
+  const deleteLabel = t('deleteMealOf', { name: person.name });
   return (
-    <Tap
-      shadeRadius={big ? 28 : 22}
-      accessibilityRole="button"
-      accessibilityLabel={`${person.name}: ${title}, ${typeLabel(meal.type)}`}
-      onPress={onPress}
-      style={big ? styles.stretch : styles.alignStart}
-    >
-      <Ring person={person} big={big}>
-        <Text numberOfLines={2} style={[styles.mealTitle, !big && styles.mealTitleSmall, cjkText(title)]}>
-          {title}
-        </Text>
-      </Ring>
-      <View
-        style={[
-          styles.badge,
-          {
-            width: badge,
-            height: badge,
-            borderRadius: badge / 2,
-            borderColor: person.dot,
-            left: big ? -10 : -9,
-            top: big ? -10 : -9,
-          },
-        ]}
+    <SwipeOff enabled={canEdit} onSwiped={onDelete} style={big ? styles.stretch : styles.alignStart}>
+      <Tap
+        shadeRadius={big ? 28 : 22}
+        accessibilityRole="button"
+        accessibilityLabel={`${person.name}: ${title}, ${typeLabel(meal.type)}`}
+        accessibilityActions={canEdit ? [{ name: 'delete', label: deleteLabel }] : undefined}
+        onAccessibilityAction={(e) => e.nativeEvent.actionName === 'delete' && onDelete()}
+        onPress={onPress}
       >
-        <MealTypeIcon type={meal.type} size={big ? 24 : 18} color={mealTypeLook[meal.type].line} strokeWidth={2} />
-      </View>
-    </Tap>
+        <Ring person={person} big={big}>
+          <Text numberOfLines={2} style={[styles.mealTitle, !big && styles.mealTitleSmall, cjkText(title)]}>
+            {title}
+          </Text>
+        </Ring>
+        <View
+          style={[
+            styles.badge,
+            {
+              width: badge,
+              height: badge,
+              borderRadius: badge / 2,
+              borderColor: person.dot,
+              left: big ? -10 : -9,
+              top: big ? -10 : -9,
+            },
+          ]}
+        >
+          <MealTypeIcon type={meal.type} size={big ? 24 : 18} color={mealTypeLook[meal.type].line} strokeWidth={2} />
+        </View>
+      </Tap>
+    </SwipeOff>
   );
 }
 
@@ -257,7 +289,7 @@ function PlanCard({ person, big, onPlan }: { person: Person; big?: boolean; onPl
 }
 
 const shadow = {
-  shadowColor: '#0A1C16',
+  shadowColor: colors.shadowRaised,
   shadowOpacity: 0.3,
   shadowRadius: 15,
   shadowOffset: { width: 0, height: 14 },
@@ -273,7 +305,7 @@ const styles = StyleSheet.create({
   content: { alignItems: 'center', gap: 10 },
   backdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(10, 28, 22, 0.5)',
+    backgroundColor: colors.scrim,
   },
   card: {
     position: 'absolute',
@@ -323,7 +355,7 @@ const styles = StyleSheet.create({
   notYet: { position: 'absolute', right: INSET + 28, bottom: 24, fontSize: 14, lineHeight: 20 },
   // The table cloth band the cards sit on.
   cloth: { position: 'absolute', left: 0, right: 0, top: 134, height: 92, backgroundColor: colors.selected },
-  clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: '#96B1AC' },
+  clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.clothLine },
   mineSpot: { position: 'absolute', zIndex: 2, left: INSET + 18 },
   theirSpot: { position: 'absolute', zIndex: 1, right: THEIR_RIGHT },
   alignStart: { alignSelf: 'flex-start' },

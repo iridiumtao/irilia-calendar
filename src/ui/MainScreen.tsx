@@ -175,6 +175,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           onClose={closeDay}
           onPlan={(owner, type) => plan(openDay, owner, type)}
           onOpenMeal={(meal) => setOpenList(meal.id)}
+          onDeleteMeal={(meal) => deleteMeal(ctx, meal.id).catch(notSaved)}
           onOpenTrip={openTripById}
         />
       )}
@@ -194,10 +195,6 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             setItemDone(ctx, { kind: 'meals', id: openMeal.id }, itemId, done).catch(notSaved)
           }
           onRemove={(itemId) => removeItem(ctx, { kind: 'meals', id: openMeal.id }, itemId).catch(notSaved)}
-          onDelete={() => {
-            deleteMeal(ctx, openMeal.id).catch(notSaved);
-            setOpenList(null);
-          }}
         />
       )}
       {openTrip && (
@@ -270,7 +267,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     backgroundColor: colors.card,
     borderTopWidth: 1,
-    borderTopColor: '#D9E5E2',
+    borderTopColor: colors.divider,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-evenly',
