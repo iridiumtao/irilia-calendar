@@ -3,6 +3,12 @@
 //
 // Firebase's verification mail often lands in spam. Every 'sent' result should be shown with a hint
 // to check the spam folder too, naming the address it went to.
+//
+// UI: BLOCK RAPID TAPS ON EVERY "SEND THE LINK AGAIN" BUTTON. Disable it while a send is in flight
+// and for RESEND_COOLDOWN_MS (60 s) after a 'sent' or 'tooSoon', showing a countdown from
+// retryAfterMs. When a screen opens, read retryAfterMs(signed-in uid) so the button starts disabled
+// if the last send (sign-up's counts) was under a minute ago. resend() refuses early sends anyway,
+// but a button that looks tappable and then says "too soon" is worse than one that waits visibly.
 
 // One minute between sends, counting the one sign-up sends. Firebase also limits resends on its side
 // (auth/too-many-requests); waiting here keeps users from hitting that limit by tapping again.
@@ -28,7 +34,6 @@ const codeOf = (error: unknown) =>
 
 export function createVerificationEmail(deps: VerificationEmailDeps) {
   const sentAt = new Map<string, number>(); // by uid, so one account's wait does not hold up another
-  let lastUid: string | null = null;
 
   const waitFor = (uid: string | null) => {
     const at = uid ? sentAt.get(uid) : undefined;
@@ -39,12 +44,12 @@ export function createVerificationEmail(deps: VerificationEmailDeps) {
     // Sign-up sends the first link itself; record it so the wait counts from then.
     markSent(uid: string) {
       sentAt.set(uid, deps.now());
-      lastUid = uid;
     },
 
-    // How long until the last checked account can send again; 0 when it can now.
-    retryAfterMs(): number {
-      return waitFor(lastUid);
+    // How long until this account can send again; 0 when it can now, or when nobody is signed in.
+    // Pass the uid signed in now, so another account's wait never shows after switching accounts.
+    retryAfterMs(uid: string | null): number {
+      return waitFor(uid);
     },
 
     async resend(): Promise<ResendResult> {
@@ -55,7 +60,6 @@ export function createVerificationEmail(deps: VerificationEmailDeps) {
         return codeOf(error) === 'auth/network-request-failed' ? { status: 'offline' } : { status: 'failed' };
       }
       if (!user) return { status: 'signedOut' };
-      lastUid = user.uid;
       if (user.verified) return { status: 'alreadyVerified' };
 
       const wait = waitFor(user.uid);

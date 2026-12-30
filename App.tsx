@@ -78,6 +78,8 @@ function SignedIn({ user }: { user: AuthUser }) {
         invites={calendar.invites}
         onAccept={calendar.accept}
         onStartOwnCalendar={calendar.startOwnCalendar}
+        // TODO(UI): switch to resendVerification() and disable the button for 60 s after each send,
+        // with a countdown from verificationRetryAfterMs() (src/auth/verificationEmail.ts).
         onResendVerification={resendVerificationEmail}
         onSignOut={signOut}
         signingOut={busy}

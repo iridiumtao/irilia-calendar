@@ -125,13 +125,14 @@ export function resendVerification(): Promise<ResendResult> {
   return verificationEmail.resend();
 }
 
-// Milliseconds until the signed-in account can send again, for a countdown; 0 when it can now.
+// Milliseconds until the account signed in now can send again, for a countdown; 0 when it can now.
+// UI: disable the resend button until this is 0 (see src/auth/verificationEmail.ts).
 export function verificationRetryAfterMs(): number {
-  return verificationEmail.retryAfterMs();
+  return verificationEmail.retryAfterMs(firebaseAuth.currentUser?.uid ?? null);
 }
 
 // The plain send the invite screen and the invite alert use today: no wait, and every failure looks
-// the same. New UI should use resendVerification.
+// the same. New UI should use resendVerification, and block rapid taps for 60 s.
 export async function resendVerificationEmail(): Promise<void> {
   const user = firebaseAuth.currentUser;
   if (!user) throw new Error('Not signed in');

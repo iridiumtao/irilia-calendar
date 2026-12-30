@@ -34,10 +34,10 @@ describe('verification email', () => {
     t.advance(20_000);
     await expect(t.email.resend()).resolves.toEqual({ status: 'tooSoon', retryAfterMs: RESEND_COOLDOWN_MS - 20_000 });
     expect(t.send).not.toHaveBeenCalled();
-    expect(t.email.retryAfterMs()).toBe(RESEND_COOLDOWN_MS - 20_000);
+    expect(t.email.retryAfterMs('u1')).toBe(RESEND_COOLDOWN_MS - 20_000);
 
     t.advance(RESEND_COOLDOWN_MS);
-    expect(t.email.retryAfterMs()).toBe(0);
+    expect(t.email.retryAfterMs('u1')).toBe(0);
     await expect(t.email.resend()).resolves.toMatchObject({ status: 'sent' });
   });
 
@@ -45,6 +45,10 @@ describe('verification email', () => {
     const t = setup();
     await t.email.resend();
     t.switchUser('u2');
+    // After switching accounts, the new one shows no countdown and can send at once.
+    expect(t.email.retryAfterMs('u2')).toBe(0);
+    expect(t.email.retryAfterMs('u1')).toBe(RESEND_COOLDOWN_MS);
+    expect(t.email.retryAfterMs(null)).toBe(0);
     await expect(t.email.resend()).resolves.toMatchObject({ status: 'sent' });
   });
 
@@ -69,7 +73,7 @@ describe('verification email', () => {
     const offline = setup({ send: failWith('auth/network-request-failed') });
     await expect(offline.email.resend()).resolves.toEqual({ status: 'offline' });
     // A failed send does not start the wait.
-    expect(offline.email.retryAfterMs()).toBe(0);
+    expect(offline.email.retryAfterMs('u1')).toBe(0);
 
     const other = setup({ send: failWith('auth/internal-error') });
     await expect(other.email.resend()).resolves.toEqual({ status: 'failed' });
