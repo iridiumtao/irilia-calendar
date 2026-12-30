@@ -1,9 +1,9 @@
 rules_version = '2';
 
 // Product rules (ADR-0004). Until Phase 4 hardening they check only what keeps data safe:
-// membership, role, the authorship stamp, ownerUid being a member, no hard delete, enum values,
-// and a meal's id being '{date}_{ownerUid}'. Other fields are not checked, so the schema can change
-// without a rules change. Add a new enum value here before shipping an app that writes it.
+// membership, role, the authorship stamp, ownerUid being a member, no hard delete, enum values
+// (meal types, colors, the shared look's icons), and a meal's id being '{date}_{ownerUid}'. Other
+// fields are not checked, so the schema can change without a rules change. Add a new enum value here before shipping an app that writes it.
 // Not checked yet (Phase 4): an update that clears deletedAt, deletedBy naming someone else, and
 // what a role change writes into the one member entry it may change (see changingRole).
 service cloud.firestore {
@@ -34,6 +34,21 @@ service cloud.firestore {
       return id == d.date + '_' + d.ownerUid &&
         d.type in ['self cook', 'eat out', 'leftovers', 'not sure'] &&
         d.backgroundColor in ['color1', 'color2', 'color3', 'color4', 'color5'];
+    }
+
+    // The shared look, calendars/{cid}/settings/look (ADR-0004 外觀設定). Colors may be any value
+    // (the app draws only #RRGGBB and falls back to its defaults); icons must be MealIcon values,
+    // and only meal types and list colors 2 to 5 may be keys (color1 is always white).
+    function lookIconOk(types, t) {
+      return !(t in types) || !('icon' in types[t]) || types[t].icon in ['pot', 'pan', 'hat', 'bowl',
+        'fork', 'pizza', 'burger', 'cup', 'box', 'fridge', 'takeout', 'apple', 'nose', 'paw', 'ask', 'heart'];
+    }
+    function validLook(d) {
+      let types = d.get('types', {});
+      return types.keys().hasOnly(['self cook', 'eat out', 'leftovers', 'not sure']) &&
+        lookIconOk(types, 'self cook') && lookIconOk(types, 'eat out') &&
+        lookIconOk(types, 'leftovers') && lookIconOk(types, 'not sure') &&
+        d.get('listColors', {}).keys().hasOnly(['color2', 'color3', 'color4', 'color5']);
     }
 
     // The calendar a user creates on first sign-in: its id is their uid and they are its only
@@ -114,6 +129,14 @@ service cloud.firestore {
       match /trips/{tripId} {
         allow read: if isMember(cid);
         allow create, update: if canEdit(cid) && stamped(request.resource.data) && ownedByMember(cid);
+        allow delete: if false;
+      }
+
+      // Owners and editors change the shared look for everyone; viewers only see it.
+      match /settings/{settingId} {
+        allow read: if isMember(cid);
+        allow create, update: if settingId == 'look' && canEdit(cid) &&
+          stamped(request.resource.data) && validLook(request.resource.data);
         allow delete: if false;
       }
     }

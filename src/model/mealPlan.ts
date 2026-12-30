@@ -28,7 +28,8 @@ export enum MealType {
   NotSure = 'not sure',
 }
 
-// Stored as a token; the UI maps each token to an actual color.
+// Stored as a token, so members can change the palette without migrating meals. Color1 is white
+// (no tint) and stays white; CalendarLook.listColors maps the other four to actual colors.
 export enum MealColor {
   Color1 = 'color1',
   Color2 = 'color2',
@@ -36,6 +37,40 @@ export enum MealColor {
   Color4 = 'color4',
   Color5 = 'color5',
 }
+
+// The list tints members can recolor in settings: every MealColor but Color1, which is white.
+export type ListColor = Exclude<MealColor, MealColor.Color1>;
+
+// The 16 icons in the design. Stored as an id; the app draws it.
+export enum MealIcon {
+  Pot = 'pot',
+  Pan = 'pan',
+  ChefHat = 'hat',
+  Bowl = 'bowl',
+  Fork = 'fork',
+  Pizza = 'pizza',
+  Burger = 'burger',
+  Drink = 'cup',
+  Container = 'box',
+  Fridge = 'fridge',
+  Takeout = 'takeout',
+  Apple = 'apple',
+  Nose = 'nose',
+  Paw = 'paw',
+  Question = 'ask',
+  Heart = 'heart',
+}
+
+export type HexColor = string; // '#RRGGBB'
+
+// calendars/{cid}/settings/look: the look every member sees (ADR-0004 外觀設定). Fields may be
+// missing; the app fills them from its built-in defaults (src/data/look.ts).
+export type CalendarLook = {
+  types: Record<MealType, { icon: MealIcon; color: HexColor }>;
+  listColors: Record<ListColor, HexColor>;
+  updatedBy: string;
+  updatedAt: Timestamp;
+};
 
 export type Item = {
   text: string; // items without text are not shown (ADR-0003)

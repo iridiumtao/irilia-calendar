@@ -13,6 +13,10 @@
 //   not "nothing planned".
 // - serverConfirmed: this listener has heard from the server since it started.
 //
+// listenLook reports the shared look (meal-type icons and colors, list tints) with the defaults
+// filled in; themeColorsFile keeps this phone's theme colors and resolveThemeColors turns them into
+// the colors to draw (ADR-0004 外觀設定).
+//
 // listenCalendar reports the calendar's members and the signed-in user's role; pass the role to
 // can() in src/calendar/permissions.ts to decide what the UI offers (ADR-0004).
 export type { CalendarContext, ListKind } from './context';
@@ -40,3 +44,26 @@ export {
   normalizeEmail,
 } from './invites';
 export { changeMemberRole, leaveCalendar, stopSharing } from './memberChanges';
+export {
+  DEFAULT_LOOK,
+  LIST_COLORS,
+  WHITE,
+  isHexColor,
+  listColorHex,
+  listenLook,
+  readLook,
+  resetLook,
+  setListColor,
+  setTypeColor,
+  setTypeIcon,
+  type Look,
+  type LookListing,
+} from './look';
+export {
+  DEFAULT_BACKGROUND,
+  DEFAULT_MEMBER_COLORS,
+  DEFAULT_MY_COLOR,
+  resolveThemeColors,
+  themeColorsFile,
+  type ThemeColors,
+} from './themeColors';

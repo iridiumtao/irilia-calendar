@@ -40,14 +40,17 @@ enum MealType {
   NotSure = 'not sure',
 }
 
-// Stored as a token; CalendarLook.listColors maps each token to an actual color,
-// so members can change the palette without migrating meals.
+// Stored as a token, so members can change the palette without migrating meals.
+// Color1 is white and stays white; CalendarLook.listColors maps the other four to actual colors.
 enum MealColor {
   Color1 = 'color1',
   Color2 = 'color2',
   Color3 = 'color3',
   Color4 = 'color4',
+  Color5 = 'color5',
 }
+
+type ListColor = Exclude<MealColor, MealColor.Color1>;
 
 // The 16 icons in the design. Stored as an id; the app draws it.
 enum MealIcon {
@@ -91,7 +94,7 @@ type Meal = {
   date: string;                          // 'YYYY-MM-DD'，當地日期，沒有時段與時區
   ownerUid: string;                      // 這一餐是誰的，不一定是建立者
   type: MealType;
-  backgroundColor: MealColor | null;     // null 是白色（沒有底色），建立時的預設值
+  backgroundColor: MealColor;            // color1 是白色（沒有底色），建立時的預設值
   name: string;                          // 可以是空字串
   items: Record<string, Item>;           // key 是客戶端產生的隨機 ID
   deletedAt: Timestamp | null;
@@ -120,7 +123,7 @@ type Item = {
 // 共用外觀，整個行事曆一份。文件不存在時用 App 內建的預設值。
 type CalendarLook = {
   types: Record<MealType, { icon: MealIcon; color: HexColor }>;
-  listColors: Record<MealColor, HexColor>;
+  listColors: Record<ListColor, HexColor>; // color1 固定白色，不存
   updatedBy: string;
   updatedAt: Timestamp;
 };
@@ -157,7 +160,9 @@ type Invite = {
 - **共用外觀**整個行事曆一份，誰改都是改給所有人。已經設定上去的餐點，在對方的手機上也顯示同樣的圖示與底色。修改時用 `update()` 逐欄位寫入（例如只寫「自己煮」的圖示），兩人同時改不同的類型都會保留；同一欄位後到的贏（ADR-0003）。
 - **圖示不重複**：選了另一個類型正在用的圖示時，兩個類型互換，兩個欄位在同一次 `update()` 寫入。兩人同時離線互換，可能有兩個類型用同一個圖示；畫面仍能顯示，再換一次即可，接受這個缺口。
 - 「恢復原本樣子」把共用外觀寫回預設值，主題顏色清掉；Undo 只在畫面上，不存。
-- 顏色可以是任意 `#RRGGBB`，Security Rules 只檢查圖示是 `MealIcon` 的值。
+- 顏色可以是任意 `#RRGGBB`，Security Rules 只檢查圖示是 `MealIcon` 的值，以及 key 只能是餐點類型與 `color2`～`color5`。App 讀到畫不出來的值時用預設值。
+- 寫入用 `set(..., { merge: true })`：效果和逐欄位 `update()` 相同，第一次寫入時文件還不存在也能建立。
+- 預設值取自設計稿：背景 `#E8F3F1`、自己 `#4B635F`，其他成員依 `joinedAt` 從 `#EACAEE` 開始依序取色；四種類型的圖示依序是鍋子、刀叉、保鮮盒、鼻子。主題顏色登出後保留，因為只有顏色而且已依 uid 分開。
 
 ### 讀取
 - 用 `calendars where memberUids array-contains uid` 找到自己的行事曆。目前只會有一個；若因接受邀請而有兩個，顯示 `joinedAt` 最新的那個。
