@@ -1,0 +1,95 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { MealColor, MealType, type Meal, type Trip } from '../../model/mealPlan';
+import { setLanguageForTests } from '../i18n';
+import type { People } from '../people';
+import { CalendarScreen } from './CalendarScreen';
+
+// Only mealId is used from the data layer here; the native module cannot load in Jest.
+jest.mock('@react-native-firebase/firestore', () => ({}));
+
+const stamp = { deletedAt: null, deletedBy: null, updatedBy: 'mia', updatedAt: null as never };
+const meal = (date: string, ownerUid: string, type: MealType, name: string, done = false): Meal & { id: string } => ({
+  id: `${date}_${ownerUid}`,
+  date,
+  ownerUid,
+  type,
+  name,
+  backgroundColor: MealColor.Color1,
+  items: { a: { text: 'Step', done, addedAt: null as never } },
+  ...stamp,
+});
+const trip = (id: string, ownerUid: string, name: string, date: string | null): Trip & { id: string } => ({
+  id,
+  ownerUid,
+  name,
+  date,
+  items: {},
+  ...stamp,
+});
+
+const people = (canEdit = true): People => ({
+  me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' },
+  partner: { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' },
+  canEdit,
+});
+
+const setup = async (overrides: Partial<React.ComponentProps<typeof CalendarScreen>> = {}) => {
+  const props = {
+    today: '2027-01-05',
+    people: people(),
+    meals: [
+      meal('2027-01-01', 'mia', MealType.Cook, 'Tofu noodle soup', true),
+      meal('2027-01-01', 'leo', MealType.Leftovers, 'Sunday curry'),
+      meal('2027-01-05', 'mia', MealType.EatOut, 'Thai place'),
+    ],
+    trips: [trip('t1', 'mia', 'Weekly shop', '2027-01-01'), trip('t2', 'leo', '', null)],
+    bottomSpace: 0,
+    onPickDay: jest.fn(),
+    onOpenMeal: jest.fn(),
+    onSignOut: jest.fn(),
+    header: null,
+    ...overrides,
+  };
+  await render(<CalendarScreen {...props} />);
+  return props;
+};
+
+describe('CalendarScreen', () => {
+  beforeEach(() => setLanguageForTests('en'));
+
+  it('describes each day for screen readers', async () => {
+    await setup();
+    expect(
+      screen.getByLabelText(
+        'Friday, January 1, Mia: Tofu noodle soup, Self cook, done, Leo: Sunday curry, Leftovers, shopping: Weekly shop',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('opens a day when it is tapped', async () => {
+    const { onPickDay } = await setup();
+    await fireEvent.press(screen.getByLabelText(/^Tuesday, January 12/));
+    expect(onPickDay).toHaveBeenCalledWith('2027-01-12');
+  });
+
+  it('shows today’s meals and invites planning the empty one', async () => {
+    const { onOpenMeal } = await setup();
+    expect(screen.getByText('Thai place')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Leo: Plan Leo’s meal' }));
+    expect(onOpenMeal).toHaveBeenCalledWith('2027-01-05', expect.objectContaining({ uid: 'leo' }));
+  });
+
+  it('does not invite viewers to plan', async () => {
+    await setup({ people: people(false) });
+    expect(screen.queryByText('Plan Leo’s meal')).toBeNull();
+    expect(screen.getByText('No plan yet')).toBeTruthy();
+  });
+
+  it('moves between months', async () => {
+    await setup();
+    expect(screen.getByRole('header', { name: 'January' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('header', { name: 'February' })).toBeTruthy();
+  });
+});

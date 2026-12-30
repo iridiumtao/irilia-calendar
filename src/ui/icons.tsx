@@ -87,3 +87,27 @@ export function ChevronIcon({ direction, ...props }: IconProps & { direction: 'l
     </Frame>
   );
 }
+
+export function PlusIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.5} {...props}>
+      <Path d="M12 5v14M5 12h14" />
+    </Frame>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.5} {...props}>
+      <Path d="M6 6l12 12M18 6L6 18" />
+    </Frame>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.5} {...props}>
+      <Path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Frame>
+  );
+}

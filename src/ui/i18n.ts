@@ -30,6 +30,53 @@ const en = {
   signOutAnyway: 'Sign out anyway',
   signOutFailedTitle: 'You’re still signed in',
   signOutFailedLine: 'Please try again.',
+  calendarTab: 'Calendar',
+  shoppingTab: 'Shopping',
+  today: 'Today',
+  prevMonth: 'Previous month',
+  nextMonth: 'Next month',
+  planYourMeal: 'Plan your meal',
+  planTheirMeal: 'Plan {name}’s meal',
+  noPlanYet: 'No plan yet',
+  noMealName: 'No meal name yet',
+  notSureYet: 'Not sure yet',
+  newTripName: 'New trip',
+  planNextFreeDay: 'Plan your next free day',
+  newShoppingTrip: 'New shopping trip',
+  sharingWith: 'Sharing: {names}',
+  typeCook: 'Self cook',
+  typeEatOut: 'Eat out',
+  typeLeftovers: 'Leftovers',
+  typeNotSure: 'Not sure',
+  cellMeal: '{name}: {meal}, {type}',
+  cellDone: 'done',
+  cellShopping: 'shopping: {name}',
+  viewOnly: 'View only',
+  cancel: 'Cancel',
+  close: 'Close',
+  closeDay: 'Close day',
+  nothingThisDay: 'Nothing planned for this day.',
+  theyHaventPlanned: '{name} hasn’t planned yet',
+  shoppingThisDay: 'Shopping on this day',
+  notSaved: 'This change wasn’t saved',
+  ok: 'OK',
+  backTo: 'Back to {date}',
+  mealName: 'Meal name',
+  mealNamePlaceholder: 'What’s the meal?',
+  changeType: 'Change type, now {type}',
+  keepType: 'Keep {type}',
+  closeTypes: 'Close types',
+  backgroundColor: 'Background color',
+  colorDefault: 'Default',
+  colorBlue: 'Blue',
+  colorMint: 'Mint',
+  colorPeach: 'Peach',
+  colorLilac: 'Lilac',
+  noSteps: 'No steps or ingredients yet.',
+  addStep: 'Add a step or ingredient',
+  add: 'Add',
+  removeItem: 'Remove {text}',
+  deleteList: 'Delete list',
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -60,6 +107,53 @@ const zhHant: Record<TextKey, string> = {
   signOutAnyway: '仍要登出',
   signOutFailedTitle: '沒有登出',
   signOutFailedLine: '請再試一次。',
+  calendarTab: '行事曆',
+  shoppingTab: '購物',
+  today: '今天',
+  prevMonth: '上個月',
+  nextMonth: '下個月',
+  planYourMeal: '安排你的餐點',
+  planTheirMeal: '安排{name}的餐點',
+  noPlanYet: '還沒安排',
+  noMealName: '還沒取名字',
+  notSureYet: '還不確定',
+  newTripName: '新的行程',
+  planNextFreeDay: '安排下一個空白的日子',
+  newShoppingTrip: '新增購物行程',
+  sharingWith: '共用：{names}',
+  typeCook: '自己煮',
+  typeEatOut: '外食',
+  typeLeftovers: '吃剩菜',
+  typeNotSure: '還不確定',
+  cellMeal: '{name}：{meal}，{type}',
+  cellDone: '已完成',
+  cellShopping: '購物：{name}',
+  viewOnly: '只能查看',
+  cancel: '取消',
+  close: '關閉',
+  closeDay: '關閉這一天',
+  nothingThisDay: '這天還沒有安排。',
+  theyHaventPlanned: '{name}還沒安排',
+  shoppingThisDay: '這天的購物',
+  notSaved: '這項變更沒有存成功',
+  ok: '好',
+  backTo: '回到{date}',
+  mealName: '餐點名稱',
+  mealNamePlaceholder: '要吃什麼？',
+  changeType: '更換類型，目前是{type}',
+  keepType: '維持{type}',
+  closeTypes: '關閉類型選單',
+  backgroundColor: '背景顏色',
+  colorDefault: '預設',
+  colorBlue: '藍色',
+  colorMint: '薄荷綠',
+  colorPeach: '蜜桃色',
+  colorLilac: '淡紫色',
+  noSteps: '還沒有步驟或食材。',
+  addStep: '新增步驟或食材',
+  add: '新增',
+  removeItem: '移除{text}',
+  deleteList: '刪除清單',
 };
 
 // The sign-in checks and error messages from src/auth come only in Chinese. Until they return
@@ -86,12 +180,16 @@ export function pickLanguage(languageCode: string | null | undefined): Language 
 
 let language: Language = pickLanguage(getLocales()[0]?.languageCode);
 
+export const getLanguage = () => language;
+
 export function setLanguageForTests(next: Language) {
   language = next;
 }
 
-export function t(key: TextKey): string {
-  return language === 'zh-Hant' ? zhHant[key] : en[key];
+// Fills {name}-style placeholders.
+export function t(key: TextKey, vars: Record<string, string> = {}): string {
+  const text = language === 'zh-Hant' ? zhHant[key] : en[key];
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => vars[name] ?? whole);
 }
 
 // Shows a message from src/auth in the user's language.

@@ -1,0 +1,107 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { MealColor, MealType, type Meal, type Trip } from '../../model/mealPlan';
+import { setLanguageForTests } from '../i18n';
+import type { People } from '../people';
+import { DayPopup } from './DayPopup';
+import type { DayData } from './MonthGrid';
+
+const stamp = {
+  deletedAt: null,
+  deletedBy: null,
+  updatedBy: 'mia',
+  updatedAt: null as never,
+};
+const meal = (ownerUid: string, type: MealType, name: string): Meal & { id: string } => ({
+  id: `2027-01-12_${ownerUid}`,
+  date: '2027-01-12',
+  ownerUid,
+  type,
+  name,
+  backgroundColor: MealColor.Color1,
+  items: {},
+  ...stamp,
+});
+const trip = (id: string, ownerUid: string, name: string): Trip & { id: string } => ({
+  id,
+  ownerUid,
+  name,
+  date: '2027-01-12',
+  items: {},
+  ...stamp,
+});
+
+const people = (canEdit = true): People => ({
+  me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' },
+  partner: {
+    uid: 'leo',
+    name: 'Leo',
+    initial: 'L',
+    dot: '#000',
+    dotInk: '#000',
+  },
+  canEdit,
+});
+
+const empty: DayData = { myTrips: [], theirTrips: [] };
+
+const setup = async (data: DayData, canEdit = true) => {
+  const props = {
+    day: '2027-01-12',
+    people: people(canEdit),
+    data,
+    onClose: jest.fn(),
+    onPlan: jest.fn(),
+    onOpenMeal: jest.fn(),
+    onOpenTrip: jest.fn(),
+  };
+  await render(<DayPopup {...props} />);
+  return props;
+};
+
+describe('DayPopup', () => {
+  beforeEach(() => setLanguageForTests('en'));
+
+  it('lets an editor plan both meals on an empty day', async () => {
+    const { onPlan } = await setup(empty);
+    expect(screen.getByRole('header', { name: /Jan 12/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Plan your meal: Self cook' }));
+    expect(onPlan).toHaveBeenCalledWith(expect.objectContaining({ uid: 'mia' }), MealType.Cook);
+    await fireEvent.press(screen.getByRole('button', { name: 'Plan Leo’s meal: Leftovers' }));
+    expect(onPlan).toHaveBeenCalledWith(expect.objectContaining({ uid: 'leo' }), MealType.Leftovers);
+  });
+
+  it('shows the day’s meals and trips and opens them', async () => {
+    const mine = meal('mia', MealType.EatOut, 'Thai place');
+    const shop = trip('t1', 'leo', 'Asian market');
+    const { onOpenMeal, onOpenTrip } = await setup({
+      mine,
+      theirs: meal('leo', MealType.Cook, ''),
+      myTrips: [],
+      theirTrips: [shop],
+    });
+    expect(screen.queryByText('Plan your meal')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Leo: No meal name yet, Self cook' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mia: Thai place, Eat out' }));
+    expect(onOpenMeal).toHaveBeenCalledWith(mine);
+    await fireEvent.press(screen.getByRole('button', { name: 'Leo: Asian market, Shopping' }));
+    expect(onOpenTrip).toHaveBeenCalledWith(shop);
+  });
+
+  it('offers viewers nothing to plan', async () => {
+    await setup(empty, false);
+    expect(screen.getByText('Nothing planned for this day.')).toBeTruthy();
+    expect(screen.queryByText('Plan your meal')).toBeNull();
+  });
+
+  it('tells a viewer when the partner has not planned', async () => {
+    await setup({ ...empty, mine: meal('mia', MealType.Cook, 'Mapo tofu') }, false);
+    expect(screen.getByText('Leo hasn’t planned yet')).toBeTruthy();
+  });
+
+  it('closes from the close button', async () => {
+    const { onClose } = await setup(empty);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+});

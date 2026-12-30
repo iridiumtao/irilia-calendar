@@ -1,6 +1,9 @@
+// Must come first: points Firebase at the local emulators in development when asked.
+import './src/ui/devEmulators';
+
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -11,11 +14,10 @@ import {
   subscribeToAuth,
 } from './src/auth/firebaseAuthService';
 import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
-import { Button } from './src/ui/components/Button';
-import { t } from './src/ui/i18n';
+import { MainScreen } from './src/ui/MainScreen';
 import { CalendarErrorScreen, CalendarLoadingScreen } from './src/ui/screens/CalendarGateScreens';
 import { SignInScreen } from './src/ui/screens/SignInScreen';
-import { colors, fontFiles, fonts } from './src/ui/theme';
+import { colors, fontFiles } from './src/ui/theme';
 import { useSignOut } from './src/ui/useSignOut';
 import { useTestCalendar } from './src/ui/useTestCalendar';
 
@@ -54,21 +56,9 @@ function SignedIn({ user }: { user: AuthUser }) {
     return <CalendarErrorScreen onRetry={calendar.retry} onSignOut={signOut} signingOut={busy} />;
   }
 
-  // Placeholder until the calendar screen lands (next step).
-  return (
-    <View style={[styles.blank, styles.center]}>
-      <Text accessibilityRole="header" style={styles.title}>
-        {user.displayName ?? user.email}
-      </Text>
-      <Text style={styles.line}>{calendar.calendarId}</Text>
-      <Button label={t('signOut')} variant="text" onPress={signOut} busy={busy} />
-    </View>
-  );
+  return <MainScreen user={user} calendarId={calendar.calendarId} onSignOut={signOut} />;
 }
 
 const styles = StyleSheet.create({
   blank: { flex: 1, backgroundColor: colors.page },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
-  title: { fontFamily: fonts.displayBold, fontSize: 28, color: colors.ink, textAlign: 'center' },
-  line: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
 });

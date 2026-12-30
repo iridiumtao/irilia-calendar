@@ -57,3 +57,6 @@ export const mealColorFill: Record<MealColor, string> = {
   [MealColor.Color4]: '#FFD6BC',
   [MealColor.Color5]: '#DFD5F8',
 };
+
+// Press feedback, shared by every button (components/Tap.tsx) and the date circles.
+export const press = { scale: 0.94, shade: 'rgba(10, 28, 22, 0.14)' };

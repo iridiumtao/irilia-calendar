@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, fonts } from '../theme';
+import { Tap } from './Tap';
 
 type Variant = 'primary' | 'outline' | 'text';
 
@@ -17,22 +18,27 @@ type ButtonProps = {
 export function Button({ label, onPress, variant = 'primary', busy = false, disabled = false, style }: ButtonProps) {
   const off = disabled || busy;
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={onPress}
-      style={({ pressed }) => [styles.base, styles[variant], (pressed || off) && styles.dimmed, style]}
+      style={[styles.base, styles[variant], off && styles.dimmed, style]}
     >
       {busy ? (
         <ActivityIndicator color={variant === 'primary' ? colors.onDark : colors.ink} />
       ) : (
-        <Text style={[styles.label, variant === 'primary' ? styles.labelOnDark : variant === 'text' ? styles.labelLink : null]}>
+        <Text
+          style={[
+            styles.label,
+            variant === 'primary' ? styles.labelOnDark : variant === 'text' ? styles.labelLink : null,
+          ]}
+        >
           {label}
         </Text>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 
