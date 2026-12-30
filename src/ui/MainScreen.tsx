@@ -135,7 +135,10 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   }, [tab, openDay, openList, openTripId, membersOpen]);
 
   // Every write is left to finish on its own, also offline; only a refusal interrupts (ADR-0003).
-  const notSaved = () => Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
+  const notSaved = (error?: unknown) => {
+    if (__DEV__) console.warn('not saved', (error as { code?: string })?.code ?? error);
+    Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
+  };
 
   // While a day, a trip or the sharing page is open, screen readers stay inside it.
   const behind =

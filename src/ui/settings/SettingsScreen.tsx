@@ -153,6 +153,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
               key={c}
               label={t(LIST_LABELS[c])}
               value={look.listColors[c]}
+              showLabel={false} // the colour says it; the names stay for screen readers
               disabled={!canEdit}
               onPress={() => edit(t(LIST_LABELS[c]), look.listColors[c], (hex) => props.onListColor(c, hex))}
             />
@@ -222,10 +223,17 @@ function Section({ title, columns, children }: { title: string; columns: number;
   );
 }
 
-type SwatchProps = { label: string; value: HexColor; icon?: MealType; disabled?: boolean; onPress: () => void };
+type SwatchProps = {
+  label: string; // also what screen readers say when the name isn't shown
+  value: HexColor;
+  icon?: MealType;
+  disabled?: boolean;
+  showLabel?: boolean;
+  onPress: () => void;
+};
 
 // A round colour with its name below, as in the design.
-function Swatch({ label, value, icon, disabled, onPress }: SwatchProps) {
+function Swatch({ label, value, icon, disabled, showLabel = true, onPress }: SwatchProps) {
   return (
     <Tap
       accessibilityRole="button"
@@ -239,9 +247,11 @@ function Swatch({ label, value, icon, disabled, onPress }: SwatchProps) {
       <View style={[styles.swatch, icon ? styles.iconSwatch : { backgroundColor: value }]}>
         {icon && <MealTypeIcon type={icon} size={26} color={value} />}
       </View>
-      <Text numberOfLines={1} style={styles.swatchLabel}>
-        {label}
-      </Text>
+      {showLabel && (
+        <Text numberOfLines={1} style={styles.swatchLabel}>
+          {label}
+        </Text>
+      )}
     </Tap>
   );
 }
