@@ -98,6 +98,7 @@ export function watchMyCalendar(
   let invited: CalendarState | null = null; // waiting for the user to choose
   let failed = false;
   let readyId: string | null = null;
+  let hadCalendar = false; // a calendar was open; kept while a cached list hides it, until the server answers
   let last: CalendarState | null = null;
 
   const emit = (state: CalendarState) => {
@@ -110,6 +111,7 @@ export function watchMyCalendar(
     failed = false;
     invited = null;
     readyId = calendarId;
+    hadCalendar = true;
     emit({ status: 'ready', calendarId });
   };
 
@@ -180,7 +182,9 @@ export function watchMyCalendar(
     if (failed) return;
     // The server no longer lists the open calendar: the user left or was removed. Start over as on a
     // first sign-in, so they get an invite waiting for them or their own calendar (ADR-0004).
-    if (readyId !== null && !picked && snapshot.fromServer) {
+    // A cached empty list may come first; hadCalendar remembers the open calendar until then.
+    if (hadCalendar && !picked && snapshot.fromServer) {
+      hadCalendar = false;
       created = false;
       checkedInvites = false;
     }
