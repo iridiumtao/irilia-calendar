@@ -84,6 +84,7 @@ function SignedIn({ user }: { user: AuthUser }) {
           />
         ))}
         <Button label="Start my own calendar" variant="text" onPress={calendar.startOwnCalendar} />
+        <Button label={t('signOut')} variant="text" onPress={signOut} busy={busy} />
       </View>
     );
   }

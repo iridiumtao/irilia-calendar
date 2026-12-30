@@ -1,5 +1,6 @@
 import { InviteStatus, Role, type InviteEntry } from '../model/mealPlan';
 import {
+  ChoiceInProgressError,
   EmailNotVerifiedError,
   pickCalendar,
   watchMyCalendar,
@@ -345,6 +346,84 @@ describe('watchMyCalendar with invites', () => {
   });
 });
 
+// Accept and start-own-calendar come from the same prompt, so only one choice may be in flight, and
+// a failed accept lets the user choose again from the current invites.
+describe('watchMyCalendar invite choices', () => {
+  async function invitedSetup(options: SetupOptions = {}) {
+    const t = setup({ email: EMAIL, invites: [anInvite('partner'), anInvite('friend')], ...options });
+    t.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const state = t.last();
+    if (state.status !== 'invited') throw new Error('not invited');
+    return { ...t, invited: state };
+  }
+
+  test('starting their own calendar while an accept is in flight does nothing', async () => {
+    const t = await invitedSetup();
+    let verify!: (v: boolean) => void;
+    (t.deps.ensureVerifiedEmail as jest.Mock).mockReturnValueOnce(new Promise<boolean>((r) => (verify = r)));
+    const accepting = t.invited.accept(t.invited.invites[0]);
+    t.invited.startOwnCalendar();
+    verify(true);
+    await accepting;
+    expect(t.deps.create).not.toHaveBeenCalled();
+    expect(t.deps.accept).toHaveBeenCalledTimes(1);
+  });
+
+  test('a second accept while one is in flight is rejected', async () => {
+    const t = await invitedSetup();
+    const first = t.invited.accept(t.invited.invites[0]);
+    await expect(t.invited.accept(t.invited.invites[1])).rejects.toBeInstanceOf(ChoiceInProgressError);
+    await first;
+    expect(t.deps.accept).toHaveBeenCalledTimes(1);
+  });
+
+  test('after starting their own calendar, accept is rejected', async () => {
+    const t = await invitedSetup();
+    t.invited.startOwnCalendar();
+    await expect(t.invited.accept(t.invited.invites[0])).rejects.toBeInstanceOf(ChoiceInProgressError);
+    expect(t.deps.accept).not.toHaveBeenCalled();
+  });
+
+  test('a rejected accept refreshes the invites and lets the user choose again', async () => {
+    const t = await invitedSetup();
+    const resent: InviteEntry = { ...anInvite('partner'), role: Role.Viewer };
+    (t.deps.accept as jest.Mock).mockRejectedValueOnce(new Error('permission-denied'));
+    (t.deps.findInvites as jest.Mock).mockResolvedValueOnce([resent]);
+    await expect(t.invited.accept(t.invited.invites[0])).rejects.toThrow('permission-denied');
+    await flush();
+    expect(t.deps.findInvites).toHaveBeenCalledTimes(2);
+    const again = t.last();
+    if (again.status !== 'invited') throw new Error('not invited');
+    expect(again.invites).toEqual([resent]);
+    await again.accept(resent);
+    expect(t.deps.accept).toHaveBeenLastCalledWith(UID, 'Alex', resent);
+  });
+
+  test('an unverified email lets the user choose again, including their own calendar', async () => {
+    const t = await invitedSetup({ verified: false });
+    await expect(t.invited.accept(t.invited.invites[0])).rejects.toBeInstanceOf(EmailNotVerifiedError);
+    await flush();
+    const again = t.last();
+    if (again.status !== 'invited') throw new Error('not invited');
+    again.startOwnCalendar();
+    expect(t.deps.create).toHaveBeenCalledTimes(1);
+  });
+
+  test('if refreshing fails after a rejected accept, the old invites stay and can be chosen again', async () => {
+    const t = await invitedSetup();
+    (t.deps.accept as jest.Mock).mockRejectedValueOnce(new Error('permission-denied'));
+    (t.deps.findInvites as jest.Mock).mockRejectedValueOnce(new Error('unavailable'));
+    await expect(t.invited.accept(t.invited.invites[0])).rejects.toThrow('permission-denied');
+    await flush();
+    const again = t.last();
+    if (again.status !== 'invited') throw new Error('not invited');
+    expect(again.invites).toHaveLength(2);
+    again.startOwnCalendar();
+    expect(t.deps.create).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('watchMyCalendar after leaving or being removed', () => {
   // Joins 'partner' through an invite at first sign-in, then the shared calendar opens.
   async function joined() {
@@ -376,6 +455,17 @@ describe('watchMyCalendar after leaving or being removed', () => {
     await flush();
     expect(s.deps.findInvites).toHaveBeenCalledTimes(2);
     expect(s.creates).toHaveLength(1);
+  });
+
+  test('after leaving, a new invite waiting for them can be accepted', async () => {
+    const s = await joined();
+    (s.deps.findInvites as jest.Mock).mockResolvedValue([anInvite('friend')]);
+    s.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    const again = s.last();
+    if (again.status !== 'invited') throw new Error('not invited');
+    await again.accept(again.invites[0]);
+    expect(s.deps.accept).toHaveBeenLastCalledWith(UID, 'Alex', anInvite('friend'));
   });
 
   test('a cached list without the open calendar changes nothing until the server confirms', async () => {

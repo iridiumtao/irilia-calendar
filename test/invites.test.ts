@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { Firestore } from '@react-native-firebase/firestore';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { disableNetwork, doc, enableNetwork, getDoc, setDoc } from 'firebase/firestore';
 import { watchMyCalendar, type CalendarState, type MyCalendarDeps } from '../src/calendar/myCalendar';
 import { firestoreCalendarDeps } from '../src/data/calendars';
 import {
@@ -135,6 +135,33 @@ describe('invite data functions', () => {
     expect((await adminRead(`calendars/${CAL}`))?.memberUids).toEqual([OWNER]);
   });
 
+  test('the invitee list reports the server even when it matches what the cache already had', async () => {
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    const annDb = phone(ANN, ANN_EMAIL);
+    // A first listener keeps the invite in the cache. Offline, a second listener gets it from the
+    // cache; back online the server's list is the same, so only metadata changes.
+    const stopFirst = listenMyInvites(annDb, ANN_EMAIL, () => {}, () => {});
+    await findMyInvitesOnServer(annDb, ANN_EMAIL);
+    await disableNetwork(annDb as never);
+    const seen: boolean[] = [];
+    const confirmed = new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 3000);
+      const stop = listenMyInvites(annDb, ANN_EMAIL, (s) => {
+        seen.push(s.fromServer);
+        if (!s.fromServer) return;
+        clearTimeout(timer);
+        stop();
+        resolve(true);
+      }, () => {});
+    });
+    await new Promise((r) => setTimeout(r, 200));
+    await enableNetwork(annDb as never);
+    const result = await confirmed;
+    stopFirst();
+    expect(seen[0]).toBe(false);
+    expect(result).toBe(true);
+  });
+
   test('inviting again after a cancel makes a fresh pending invite with the new role', async () => {
     await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
     await cancelInvite(phone(OWNER, OWNER_EMAIL), CAL, ANN_EMAIL);
@@ -183,5 +210,24 @@ describe('first sign-in with an invite waiting', () => {
     expect(await w.until((s) => s.status === 'ready')).toEqual({ status: 'ready', calendarId: ANN });
     w.stop();
     expect((await adminRead(`invites/${CAL}_${ANN_EMAIL}`))?.status).toBe(InviteStatus.Pending);
+  });
+
+  test('after the owner resends with another role, a rejected accept shows the current invite, which works', async () => {
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    const w = watch(firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true));
+    const invited = await w.until((s) => s.status === 'invited');
+    if (invited.status !== 'invited') throw new Error('not invited');
+
+    await cancelInvite(phone(OWNER, OWNER_EMAIL), CAL, ANN_EMAIL);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Viewer);
+    await expect(invited.accept(invited.invites[0])).rejects.toBeDefined();
+
+    const refreshed = await w.until((s) => s.status === 'invited' && s !== invited);
+    if (refreshed.status !== 'invited') throw new Error('not invited');
+    expect(refreshed.invites).toMatchObject([{ role: 'viewer' }]);
+    await refreshed.accept(refreshed.invites[0]);
+    expect(await w.until((s) => s.status === 'ready')).toEqual({ status: 'ready', calendarId: CAL });
+    w.stop();
+    expect((await adminRead(`calendars/${CAL}`))?.members).toMatchObject({ [ANN]: { role: 'viewer' } });
   });
 });

@@ -29,11 +29,22 @@ export type CalendarState =
       invites: InviteEntry[];
       // Joins the invite's calendar; it opens once the server confirms. Rejects with
       // EmailNotVerifiedError until the email is verified, or with the server's error, e.g. the
-      // owner cancelled the invite meanwhile.
+      // owner cancelled or resent the invite meanwhile; then a new 'invited' state follows with the
+      // current invites, and the user can choose again. Only one choice runs at a time: while an
+      // accept is in flight, or after startOwnCalendar, accept rejects with ChoiceInProgressError
+      // and startOwnCalendar does nothing.
       accept: (invite: InviteEntry) => Promise<void>;
       startOwnCalendar: () => void;
     }
   | { status: 'error'; retry: () => void };
+
+// The user already chose on this prompt: an accept is in flight, or they started their own calendar.
+export class ChoiceInProgressError extends Error {
+  constructor() {
+    super('Another choice on this invite prompt is already in progress');
+    this.name = 'ChoiceInProgressError';
+  }
+}
 
 // Accepting an invite needs a verified email (Security Rules check the sign-in token).
 export class EmailNotVerifiedError extends Error {
@@ -96,6 +107,7 @@ export function watchMyCalendar(
   let created = false; // tried in this session; only retry() tries again
   let checkedInvites = false; // asked the server for invites; only retry() asks again
   let invited: CalendarState | null = null; // waiting for the user to choose
+  let choosing = false; // an accept is in flight; no other choice until it fails
   let failed = false;
   let readyId: string | null = null;
   let hadCalendar = false; // a calendar was open; kept while a cached list hides it, until the server answers
@@ -141,13 +153,41 @@ export function watchMyCalendar(
     });
   }
 
+  // Shows the prompt with these invites. A new state each time, so the UI renders the new list.
+  function showInvites(invites: InviteEntry[]) {
+    invited = { status: 'invited', invites, accept, startOwnCalendar };
+    emit(invited);
+  }
+
   async function accept(invite: InviteEntry) {
-    if (!(await deps.ensureVerifiedEmail())) throw new EmailNotVerifiedError();
-    await deps.accept(uid, nameOf(), invite);
+    if (!active || invited === null || choosing) throw new ChoiceInProgressError();
+    choosing = true;
+    try {
+      if (!(await deps.ensureVerifiedEmail())) throw new EmailNotVerifiedError();
+      await deps.accept(uid, nameOf(), invite);
+    } catch (error) {
+      choosing = false;
+      // The invite may have been cancelled or resent with another role: show the current ones.
+      if (!(error instanceof EmailNotVerifiedError)) void refreshInvites();
+      throw error;
+    }
+    // Joined; the listener opens the calendar once the server has it. choosing stays set.
+  }
+
+  async function refreshInvites() {
+    const current = invited;
+    try {
+      const invites = await deps.findInvites(email ?? '');
+      // Skip if the user chose meanwhile, or the calendar opened.
+      if (!active || choosing || invited !== current || invited === null) return;
+      showInvites(invites);
+    } catch {
+      // Keep the prompt as it was; the user can still choose from it.
+    }
   }
 
   function startOwnCalendar() {
-    if (!active || invited === null) return;
+    if (!active || invited === null || choosing) return;
     create();
     emit({ status: 'loading' });
   }
@@ -165,8 +205,7 @@ export function watchMyCalendar(
         create();
         return;
       }
-      invited = { status: 'invited', invites, accept, startOwnCalendar };
-      emit(invited);
+      showInvites(invites);
     } catch {
       if (active && readyId === null) fail();
     }
@@ -207,6 +246,7 @@ export function watchMyCalendar(
     created = false;
     checkedInvites = false;
     invited = null;
+    choosing = false;
     emit({ status: 'loading' });
     subscribe();
   }
