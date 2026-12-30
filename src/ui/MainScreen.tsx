@@ -29,7 +29,7 @@ import { replaceLook, resetLook, setListColor, setTypeName, setTypeColor, setTyp
 import type { ThemeColors } from '../data/themeColors';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { LicensesScreen } from './settings/LicensesScreen';
-import { Role, type MealType } from '../model/mealPlan';
+import { Role, type InviteEntry, type MealType } from '../model/mealPlan';
 import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
 import { firestore } from '../firebase';
@@ -141,9 +141,10 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     myName: people.me.name,
   });
   const [laterIds, setLaterIds] = useState<string[]>([]);
-  const [switchingId, setSwitchingId] = useState<string | null>(null);
+  // The invite the dialog is about, kept while switching: the write shows locally first, so the invite
+  // leaves the live list before the server answers, and comes back if the server refuses.
+  const [switchInvite, setSwitchInvite] = useState<InviteEntry | null>(null);
   const shownInvite = info ? switchInvites.invites.find((invite) => !laterIds.includes(invite.id)) : undefined;
-  const switchInvite = switchInvites.invites.find((invite) => invite.id === switchingId);
   const switchFrom: SwitchFrom = !people.myRole
     ? null
     : !owner
@@ -157,14 +158,14 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
       shownInvite ? (
         <InviteCard
           invite={shownInvite}
-          onLook={() => setSwitchingId(shownInvite.id)}
+          onLook={() => setSwitchInvite(shownInvite)}
           onLater={() => setLaterIds((ids) => [...ids, shownInvite.id])}
         />
       ) : null,
     // By id, so the memoised calendar isn't redrawn on every render.
     [shownInviteId, shownInvite?.invitedByEmail],
   );
-  const closeSwitch = useCallback(() => setSwitchingId(null), []);
+  const closeSwitch = useCallback(() => setSwitchInvite(null), []);
 
   // Android's back from the Shopping tab goes to the Calendar, as tabs do, instead of leaving the
   // app. Open pages and pop-ups handle back themselves first; returning false passes it on.
@@ -191,7 +192,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
 
   // While a day, a trip or the sharing page is open, screen readers stay inside it.
   const behind =
-    openDay || openTripId || membersOpen || switchingId
+    openDay || openTripId || membersOpen || switchInvite
       ? ({ importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const)
       : {};
 
@@ -326,9 +327,9 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
               if (result === 'sent') {
                 shareInvite(email);
               } else if (result === 'notVerified') {
+                // The form's own verify box (with resend and its countdown) shows now too, as the
+                // refresh updated the signed-in user.
                 Alert.alert(t('inviteVerifyFirst'), t('inviteVerifyFirstLine', { email: ownerEmail }), [
-                  // resendVerification waits a minute between sends by itself.
-                  { text: t('resendVerification'), onPress: () => void resendVerification().catch(() => {}) },
                   { text: t('ok') },
                 ]);
               } else if (result === 'failed') {
@@ -380,6 +381,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           myEmail={user.email}
           verifyLink={verifyLink}
           onSwitch={() => switchInvites.accept(switchInvite)}
+          withdrawn={!switchInvites.invites.some((invite) => invite.id === switchInvite.id)}
           onClose={closeSwitch}
         />
       )}

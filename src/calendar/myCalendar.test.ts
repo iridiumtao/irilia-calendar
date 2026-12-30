@@ -1,4 +1,5 @@
 import { InviteStatus, Role, type InviteEntry } from '../model/mealPlan';
+import { createSwitchTracker } from './switchTracker';
 import {
   ChoiceInProgressError,
   EmailNotVerifiedError,
@@ -19,6 +20,7 @@ type SetupOptions = {
   email?: string | null;
   invites?: InviteEntry[] | Error;
   verified?: boolean;
+  switches?: MyCalendarDeps['switches'];
 };
 
 function setup(options: SetupOptions = {}) {
@@ -47,6 +49,7 @@ function setup(options: SetupOptions = {}) {
     accept: jest.fn(async () => {}),
     ensureVerifiedEmail: jest.fn(async () => options.verified ?? true),
     reopen: jest.fn(async () => {}),
+    switches: options.switches,
   };
   const states: CalendarState[] = [];
   let name = 'Alex';
@@ -487,5 +490,56 @@ describe('closed calendars', () => {
       ])?.id,
     ).toBe('joined');
     expect(pickCalendar([{ id: 'own', joinedAt: 5, pendingWrite: false, closed: true }])).toBeNull();
+  });
+});
+
+describe('watchMyCalendar while switching to an invited calendar', () => {
+  // PR #26 review: the switch shows on this phone first, so the list can lose the open calendar
+  // before the server answers. That is not "no calendar".
+  function openOn(calendarId: string) {
+    const switches = createSwitchTracker();
+    const s = setup({ email: EMAIL, switches });
+    s.snapshot({ calendars: [entry(calendarId)], fromServer: true });
+    expect(s.last()).toEqual({ status: 'ready', calendarId });
+    return { ...s, switches };
+  }
+
+  test('keeps the open calendar while the switch is on its way, and again when the server refuses', async () => {
+    const s = openOn('family');
+    let refuse: (e: unknown) => void = () => {};
+    const switching = s.switches.track(new Promise<void>((_resolve, reject) => (refuse = reject)));
+    s.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'family' });
+    expect(s.deps.findInvites).not.toHaveBeenCalled();
+    expect(s.creates).toHaveLength(0);
+
+    // Refused: the local write is rolled back and the calendar is listed again.
+    s.snapshot({ calendars: [entry('family')], fromServer: true });
+    refuse(new Error('permission-denied'));
+    await switching.catch(() => {});
+    await flush();
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'family' });
+    expect(s.creates).toHaveLength(0);
+  });
+
+  test('opens the new calendar once the server has it', async () => {
+    const s = openOn('family');
+    let done: () => void = () => {};
+    const switching = s.switches.track(new Promise<void>((resolve) => (done = resolve)));
+    s.snapshot({ calendars: [], fromServer: true });
+    s.snapshot({ calendars: [entry('partner', 2)], fromServer: true });
+    done();
+    await switching;
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'partner' });
+    expect(s.creates).toHaveLength(0);
+  });
+
+  test('once the switch has settled, an empty list from the server starts over as before', async () => {
+    const s = openOn('family');
+    await s.switches.track(Promise.resolve());
+    s.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    expect(s.deps.findInvites).toHaveBeenCalledTimes(1);
   });
 });

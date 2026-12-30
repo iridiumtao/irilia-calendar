@@ -19,13 +19,14 @@ const invite: InviteEntry = {
   createdAt: null as never,
 };
 
-const renderDialog = async (from: SwitchFrom, onSwitch = jest.fn(async () => {})) => {
+const renderDialog = async (from: SwitchFrom, onSwitch = jest.fn(async () => {}), withdrawn = false) => {
   const props = {
     invite,
     from,
     myEmail: 'mia@example.test',
     verifyLink: { resend: jest.fn(), retryAfterMs: () => 0 },
     onSwitch,
+    withdrawn,
     onClose: jest.fn(),
   };
   await render(<SwitchDialog {...props} />);
@@ -58,6 +59,20 @@ describe('switching to an invited calendar', () => {
     expect(props.onSwitch).toHaveBeenCalled();
     // Busy until the new calendar replaces this screen.
     expect(screen.getByRole('button', { name: 'Switch calendars' })).toBeDisabled();
+  });
+
+  it('closes when the invite is withdrawn while you decide, but not while switching', async () => {
+    const props = await renderDialog(
+      'own',
+      jest.fn(() => new Promise<void>(() => {})),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Switch calendars' }));
+    // The switch takes the invite out of the list on this phone first.
+    await screen.rerender(<SwitchDialog {...props} withdrawn />);
+    expect(props.onClose).not.toHaveBeenCalled();
+
+    const idle = await renderDialog('own', undefined, true);
+    expect(idle.onClose).toHaveBeenCalled();
   });
 
   it('says you leave the calendar you are in when it isn’t yours', async () => {

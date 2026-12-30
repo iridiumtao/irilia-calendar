@@ -113,12 +113,12 @@ export async function refreshEmailVerified(): Promise<boolean> {
   if (!user) return false;
   await reload(user);
   const current = firebaseAuth.currentUser ?? user;
-  if (!current.emailVerified) return false;
-  await getIdToken(current, true);
-  // onAuthStateChanged doesn't fire for a newly verified email; tell the screens.
+  if (current.emailVerified) await getIdToken(current, true);
+  // onAuthStateChanged doesn't fire when emailVerified changes; tell the screens either way, so a
+  // "verify first" box shows or goes away to match.
   const updated = toAuthUser(current);
   profileListeners.forEach((listener) => listener(updated));
-  return true;
+  return current.emailVerified;
 }
 
 // Sends the verification link again, at most once a minute per account (counting sign-up's), and not

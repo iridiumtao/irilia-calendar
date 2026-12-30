@@ -1,3 +1,4 @@
+import { calendarSwitches } from '../calendar/switchTracker';
 import {
   collection,
   doc,
@@ -87,6 +88,7 @@ export const firestoreCalendarDeps = (
   accept: (uid, name, invite) => acceptInvite(db, { uid, name }, invite),
   ensureVerifiedEmail,
   reopen: (uid) => reopenMyCalendar(db, uid),
+  switches: calendarSwitches,
 });
 
 // Members and the signed-in user's role in one calendar (ADR-0004), following role changes. Someone

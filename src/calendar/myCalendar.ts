@@ -69,6 +69,9 @@ export type MyCalendarDeps = {
   ensureVerifiedEmail: () => Promise<boolean>;
   // Opens the user's own closed calendar again, for when they have no other calendar left.
   reopen: (uid: string) => Promise<void>;
+  // A switch to an invited calendar on its way (src/calendar/switchTracker.ts). While it is, a list
+  // without the open calendar is the switch showing locally, not the user having no calendar.
+  switches?: { active: () => boolean; onSettled: (listener: () => void) => () => void };
 };
 
 // One calendar per user for now; after accepting an invite there can be two, and the one joined
@@ -115,6 +118,7 @@ export function watchMyCalendar(
   let readyId: string | null = null;
   let hadCalendar = false; // a calendar was open; kept while a cached list hides it, until the server answers
   let last: CalendarState | null = null;
+  let lastSnapshot: CalendarsSnapshot | null = null; // looked at again once a switch settles
 
   const emit = (state: CalendarState) => {
     if (!active || sameState(last, state)) return;
@@ -237,7 +241,11 @@ export function watchMyCalendar(
 
   function onSnapshot(snapshot: CalendarsSnapshot) {
     if (!active) return;
+    lastSnapshot = snapshot;
     const picked = pickCalendar(snapshot.calendars);
+    // Switching: keep the open calendar until the server answers. If it refuses, the open calendar
+    // comes back; if it accepts, the new one is listed and opens below.
+    if (readyId !== null && !picked && deps.switches?.active()) return;
     if (picked && (!picked.pendingWrite || picked.id === readyId)) {
       open(picked.id);
       return;
@@ -278,9 +286,13 @@ export function watchMyCalendar(
 
   emit({ status: 'loading' });
   subscribe();
+  const stopSwitches = deps.switches?.onSettled(() => {
+    if (lastSnapshot) onSnapshot(lastSnapshot);
+  });
 
   return () => {
     active = false;
     unsubscribe?.();
+    stopSwitches?.();
   };
 }

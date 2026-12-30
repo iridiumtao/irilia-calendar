@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 
 import { refreshEmailVerified } from '../../auth/firebaseAuthService';
 import type { AuthUser } from '../../auth/useAuthUser';
+import { calendarSwitches } from '../../calendar/switchTracker';
 import { useInvitesForMe, type InvitesForMeDeps } from '../../calendar/useInvitesForMe';
 import { listenMyInvites, switchToInvitedCalendar, type CurrentCalendar } from '../../data';
 import { firestore } from '../../firebase';
@@ -17,7 +18,10 @@ export function useSwitchInvites(user: AuthUser, current: CurrentCalendar & { my
       ensureVerifiedEmail: refreshEmailVerified,
       switchTo: (invite) => {
         const { myName, ...calendar } = now.current;
-        return switchToInvitedCalendar(firestore, { uid: user.uid, name: myName }, invite, calendar);
+        // Tracked, so the calendar gate keeps this calendar open until the server answers.
+        return calendarSwitches.track(
+          switchToInvitedCalendar(firestore, { uid: user.uid, name: myName }, invite, calendar),
+        );
       },
     }),
     [user.uid],

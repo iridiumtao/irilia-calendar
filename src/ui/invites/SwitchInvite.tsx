@@ -45,12 +45,19 @@ export function SwitchDialog(props: {
   myEmail: string | null;
   verifyLink: VerifyLink;
   onSwitch: () => Promise<void>;
+  withdrawn: boolean; // no longer in the live list of invites
   onClose: () => void;
 }) {
-  const { invite, from, onClose } = props;
+  const { invite, from, withdrawn, onClose } = props;
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<Note>(null);
   const shared = from === 'shared' || note === 'shared';
+
+  // Withdrawn while the user is still deciding: nothing left to switch to. Not while switching, as the
+  // switch itself takes the invite out of the list on this phone first, nor after a failure is shown.
+  useEffect(() => {
+    if (withdrawn && !busy && note === null) onClose();
+  }, [withdrawn, busy, note, onClose]);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
