@@ -13,3 +13,4 @@
 | [0007](0007-switching-calendars-without-merging.md) | 加入別人的行事曆時關閉自己那本，不合併 | accepted | 2026-12-30 |
 | [0008](0008-stop-sharing-and-removed-members.md) | 停止共用保留資料，被移出的人仍可唯讀查看 | accepted | 2026-12-29 |
 | [0009](0009-sync-status-and-downloaded-state.md) | 用上次同步時間區分「沒有安排」與「還沒下載」 | accepted | 2026-12-29 |
+| [0010](0010-invite-codes.md) | 每份邀請附一組只能用一次的邀請碼 | accepted | 2026-12-30 |

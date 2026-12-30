@@ -68,9 +68,10 @@ service cloud.firestore {
         d.members[uid].name is string && d.members[uid].joinedAt == request.time;
     }
 
-    // Sharing (ADR-0006, ADR-0008). The owner invites by email; the invitee joins by adding
-    // only themselves and accepting the invite in one batch. The owner changes roles and
-    // stops sharing; an editor or a viewer may leave. The owner cannot be removed, leave, or hand over the calendar.
+    // Sharing (ADR-0006, ADR-0008, ADR-0010). The owner invites by email; the invitee joins with that
+    // email or the invite's code, by adding only themselves and accepting the invite in one batch. The
+    // owner changes roles and stops sharing; an editor or a viewer may leave. The owner cannot be
+    // removed, leave, or hand over the calendar.
     function myEmail() { return request.auth.token.email.lower(); }
     function verified() { return request.auth.token.email_verified == true; }
     function invitePath(cid, email) {
@@ -82,18 +83,38 @@ service cloud.firestore {
       return d.diff(old).affectedKeys().hasOnly(['memberUids', 'members']);
     }
 
-    // Adds only the signed-in user, with the role of their pending invite, and the same batch
-    // marks that invite accepted, so it works once. Needs a verified email that matches the invite.
+    // Adds only the signed-in user, with the role of a pending invite, and the same batch marks
+    // that invite accepted, so it works once.
     function joining(cid, old, d) {
       let uid = request.auth.uid;
-      let invite = get(invitePath(cid, myEmail())).data;
       return !(uid in old.memberUids) && onlyMembersChange(old, d) && !isClosed(old) &&
         d.memberUids == old.memberUids.concat([uid]) &&
         d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
-        verified() && invite.calendarId == cid && invite.status == 'pending' &&
-        d.members[uid].role == invite.role && d.members[uid].name is string &&
-        d.members[uid].joinedAt == request.time &&
+        d.members[uid].name is string && d.members[uid].joinedAt == request.time &&
+        (invitedByEmailTo(cid, d.members[uid]) || invitedByCodeTo(cid, d.members[uid]));
+    }
+    // The invite is to the signed-in user's own, verified email.
+    function invitedByEmailTo(cid, member) {
+      let invite = get(invitePath(cid, myEmail())).data;
+      return verified() && invite.calendarId == cid && invite.status == 'pending' &&
+        member.role == invite.role &&
         getAfter(invitePath(cid, myEmail())).data.status == 'accepted';
+    }
+    // Or the user knows the invite's code, whatever email they signed in with, verified or not. Their
+    // member entry names the code, because rules cannot see it any other way.
+    function invitedByCodeTo(cid, member) {
+      let c = get(codePath(member.inviteCode)).data;
+      return validCode(member.inviteCode) && c.calendarId == cid && codeIsCurrent(c) &&
+        member.role == c.role &&
+        getAfter(invitePath(cid, c.email)).data.status == 'accepted';
+    }
+    function validCode(code) { return code is string && code.matches('^[2-9A-HJ-NP-Za-km-z]{10}$'); }
+    function codePath(code) { return /databases/$(database)/documents/inviteCodes/$(code); }
+    // A code works while the invite it was made with is pending. Inviting again gives the invite a new
+    // createdAt, which ends the old code.
+    function codeIsCurrent(c) {
+      let invite = get(invitePath(c.calendarId, c.email)).data;
+      return invite.status == 'pending' && invite.createdAt == c.createdAt;
     }
 
     // Takes out exactly one member other than the owner: by the owner, or by that member leaving.
@@ -184,10 +205,19 @@ service cloud.firestore {
     // Marking an invite accepted is allowed only in the batch that adds the invitee to the calendar.
     function accepting(d) {
       let after = getAfter(calendarPath(d.calendarId)).data;
-      return signedIn() && d.email == myEmail() && verified() && d.status == 'pending' &&
+      return signedIn() && d.status == 'pending' &&
+        ((d.email == myEmail() && verified()) || acceptingByCode(d, after)) &&
         request.resource.data.diff(d).affectedKeys().hasOnly(['status', 'acceptedBy']) &&
         request.resource.data.status == 'accepted' && request.resource.data.acceptedBy == request.auth.uid &&
         request.auth.uid in after.memberUids && after.members[request.auth.uid].role == d.role;
+    }
+
+    // The code in the new member's entry is this invite's.
+    function acceptingByCode(d, after) {
+      let code = after.members[request.auth.uid].inviteCode;
+      let c = get(codePath(code)).data;
+      return validCode(code) && !(request.auth.uid in calendarOf(d.calendarId).memberUids) &&
+        c.calendarId == d.calendarId && c.email == d.email && c.createdAt == d.createdAt;
     }
 
     match /invites/{inviteId} {
@@ -201,6 +231,25 @@ service cloud.firestore {
           request.resource.data.status == 'cancelled') ||
         accepting(resource.data));
       allow delete: if false;
+    }
+
+    // inviteCodes/{code} (ADR-0010): lets whoever knows the code join. Not kept on the invite itself,
+    // which an account with the invited email can read before verifying that email. Written once, in
+    // the same batch as its invite, and only repeats what the invite says.
+    match /inviteCodes/{code} {
+      // Knowing the code is what allows reading it. A used, cancelled or replaced code reads like one
+      // that never existed. Only the owner can list codes.
+      allow get: if signedIn() && codeIsCurrent(resource.data);
+      allow list: if ownsCalendar(resource.data.calendarId);
+      allow create: if signedIn() && validCode(code) && matchesNewInvite(request.resource.data);
+      allow update, delete: if false;
+    }
+    function matchesNewInvite(d) {
+      let invite = getAfter(invitePath(d.calendarId, d.email)).data;
+      return ownsCalendar(d.calendarId) &&
+        d.keys().hasOnly(['calendarId', 'email', 'role', 'invitedByEmail', 'createdAt']) &&
+        d.createdAt == request.time && invite.createdAt == request.time &&
+        invite.status == 'pending' && d.role == invite.role && d.invitedByEmail == invite.invitedByEmail;
     }
   }
 }

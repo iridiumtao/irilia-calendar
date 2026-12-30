@@ -1,6 +1,5 @@
 import {
   arrayRemove,
-  arrayUnion,
   collection,
   deleteField,
   doc,
@@ -12,8 +11,8 @@ import {
   type Firestore,
 } from '@react-native-firebase/firestore';
 import { InviteStatus, Role, type InviteEntry } from '../model/mealPlan';
+import { addJoin } from './invites';
 import { removedCalendarsFor } from './removedCalendars';
-import { dropCutEmoji } from './text';
 
 // Accepting an invite while already in a calendar (ADR-0006, ADR-0007). One
 // calendar per user: the user joins the invited calendar and gives up the one they are in, in one
@@ -28,7 +27,8 @@ import { dropCutEmoji } from './text';
 // - Someone else's calendar, as an editor or a viewer: they leave it.
 //
 // Needs a connection: it asks the server for the pending invites to cancel, and Security Rules
-// check the invite and the verified email. Refresh the sign-in first (refreshEmailVerified).
+// check the invite and the verified email. Refresh the sign-in first (refreshEmailVerified), unless
+// the invite was found by its code, which needs no verified email.
 
 export class OwnCalendarSharedError extends Error {
   constructor() {
@@ -58,11 +58,7 @@ export async function switchToInvitedCalendar(
   const pending = owner ? await pendingInvitesOf(db, current.calendarId) : null;
 
   const batch = writeBatch(db);
-  batch.update(doc(db, 'calendars', invite.calendarId), {
-    memberUids: arrayUnion(me.uid),
-    [`members.${me.uid}`]: { role: invite.role, name: dropCutEmoji(me.name), joinedAt: serverTimestamp() },
-  });
-  batch.update(doc(db, 'invites', invite.id), { status: InviteStatus.Accepted, acceptedBy: me.uid });
+  addJoin(batch, db, me, invite);
 
   const currentRef = doc(db, 'calendars', current.calendarId);
   if (owner) {

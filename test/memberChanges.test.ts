@@ -10,6 +10,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { watchMyCalendar, type CalendarState } from '../src/calendar/myCalendar';
 import { firestoreCalendarDeps } from '../src/data/calendars';
 import { acceptInvite, findMyInvitesOnServer, inviteByEmail } from '../src/data/invites';
+import { newCode } from './newCode';
 import { planMeal } from '../src/data/meals';
 import { changeMemberRole, leaveCalendar, stopSharing } from '../src/data/memberChanges';
 import { MealType, Role } from '../src/model/mealPlan';
@@ -65,7 +66,7 @@ const adminRead = async (p: string) => {
 
 // Ann joins the owner's calendar through the real invite flow.
 async function annJoins(role: Role.Editor | Role.Viewer = Role.Editor) {
-  await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, role);
+  await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, role, newCode());
   const [invite] = await findMyInvitesOnServer(phone(ANN, ANN_EMAIL), ANN_EMAIL);
   await acceptInvite(phone(ANN, ANN_EMAIL), { uid: ANN, name: 'Ann' }, invite);
 }
@@ -183,7 +184,7 @@ describe('leaving', () => {
     leave: (annPhone: Firestore) => Promise<void>,
     after: (s: CalendarState) => boolean = (s) => s.status === 'ready',
   ) {
-    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor, newCode());
     const annPhone = phone(ANN, ANN_EMAIL);
     const waiters: Array<{ match: (s: CalendarState) => boolean; resolve: (s: CalendarState) => void }> = [];
     const stop = watchMyCalendar(

@@ -9,6 +9,7 @@ import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firest
 import { watchMyCalendar, type CalendarState } from '../src/calendar/myCalendar';
 import { firestoreCalendarDeps } from '../src/data/calendars';
 import { acceptInvite, findMyInvitesOnServer, inviteByEmail } from '../src/data/invites';
+import { newCode } from './newCode';
 import { leaveCalendar } from '../src/data/memberChanges';
 import { OwnCalendarSharedError, switchToInvitedCalendar } from '../src/data/switchCalendar';
 import { InviteStatus, Role } from '../src/model/mealPlan';
@@ -65,7 +66,7 @@ const adminRead = async (p: string) => {
 };
 
 const leoInvitesMia = async () => {
-  await inviteByEmail(ctx(LEO, LEO_EMAIL), LEO_EMAIL, MIA_EMAIL, Role.Editor);
+  await inviteByEmail(ctx(LEO, LEO_EMAIL), LEO_EMAIL, MIA_EMAIL, Role.Editor, newCode());
   const [invite] = await findMyInvitesOnServer(phone(MIA, MIA_EMAIL), MIA_EMAIL);
   return invite;
 };
@@ -86,7 +87,7 @@ describe('switching to an invited calendar', () => {
   });
 
   test('when both invited each other, the closed calendar’s invite is cancelled and cannot be used', async () => {
-    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, LEO_EMAIL, Role.Editor);
+    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, LEO_EMAIL, Role.Editor, newCode());
     const invite = await leoInvitesMia();
     await switchToInvitedCalendar(phone(MIA, MIA_EMAIL), { uid: MIA, name: 'Mia' }, invite, {
       calendarId: MIA,
@@ -98,7 +99,7 @@ describe('switching to an invited calendar', () => {
   });
 
   test('nobody can join a closed calendar, even with a pending invite', async () => {
-    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor);
+    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor, newCode());
     await updateDoc(doc(raw(phone(MIA, MIA_EMAIL)), 'calendars', MIA), { closedAt: serverTimestamp() });
     const catDb = phone(CAT, CAT_EMAIL);
     const [invite] = await findMyInvitesOnServer(catDb, CAT_EMAIL);
@@ -106,7 +107,7 @@ describe('switching to an invited calendar', () => {
   });
 
   test('an owner whose calendar has other members cannot switch', async () => {
-    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor);
+    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor, newCode());
     const catDb = phone(CAT, CAT_EMAIL);
     const [catInvite] = await findMyInvitesOnServer(catDb, CAT_EMAIL);
     await acceptInvite(catDb, { uid: CAT, name: 'Cat' }, catInvite);
@@ -125,11 +126,11 @@ describe('switching to an invited calendar', () => {
 
   test('an editor of someone else’s calendar leaves it when switching', async () => {
     // Cat joins Mia's calendar, then Leo invites Cat.
-    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor);
+    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor, newCode());
     const catDb = phone(CAT, CAT_EMAIL);
     const [fromMia] = await findMyInvitesOnServer(catDb, CAT_EMAIL);
     await acceptInvite(catDb, { uid: CAT, name: 'Cat' }, fromMia);
-    await inviteByEmail(ctx(LEO, LEO_EMAIL), LEO_EMAIL, CAT_EMAIL, Role.Viewer);
+    await inviteByEmail(ctx(LEO, LEO_EMAIL), LEO_EMAIL, CAT_EMAIL, Role.Viewer, newCode());
     const [fromLeo] = await findMyInvitesOnServer(catDb, CAT_EMAIL);
 
     await switchToInvitedCalendar(catDb, { uid: CAT, name: 'Cat' }, fromLeo, {
@@ -153,7 +154,7 @@ describe('two phones of the same account', () => {
         members: { [CAT]: { role: 'owner', name: 'Cat', joinedAt: new Date() } },
       });
     });
-    await inviteByEmail(ctx(CAT, CAT_EMAIL), CAT_EMAIL, MIA_EMAIL, Role.Viewer);
+    await inviteByEmail(ctx(CAT, CAT_EMAIL), CAT_EMAIL, MIA_EMAIL, Role.Viewer, newCode());
     const fromCat = (await findMyInvitesOnServer(phone(MIA, MIA_EMAIL), MIA_EMAIL)).find((i) => i.calendarId === CAT)!;
     const stale = { calendarId: MIA, myRole: Role.Owner, memberCount: 1 };
 
@@ -167,13 +168,13 @@ describe('two phones of the same account', () => {
 
   test('an invite queued on another phone is refused once the calendar is closed', async () => {
     await updateDoc(doc(raw(phone(MIA, MIA_EMAIL)), 'calendars', MIA), { closedAt: serverTimestamp() });
-    await expect(inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor)).rejects.toBeDefined();
+    await expect(inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor, newCode())).rejects.toBeDefined();
   });
 
   test('inviting again to a closed calendar is refused too', async () => {
-    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor);
+    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor, newCode());
     await updateDoc(doc(raw(phone(MIA, MIA_EMAIL)), 'calendars', MIA), { closedAt: serverTimestamp() });
-    await expect(inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Viewer)).rejects.toBeDefined();
+    await expect(inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Viewer, newCode())).rejects.toBeDefined();
   });
 });
 

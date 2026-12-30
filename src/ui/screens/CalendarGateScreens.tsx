@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChoiceInProgressError, EmailNotVerifiedError } from '../../calendar/myCalendar';
 import { Role, type InviteEntry } from '../../model/mealPlan';
 import { Button } from '../components/Button';
+import { InviteCodeForm } from '../components/InviteCodeForm';
 import { VerifyNotice, type VerifyLink } from '../components/VerifyNotice';
 import { t } from '../i18n';
 import { colors, fonts } from '../theme';
@@ -52,6 +53,7 @@ type InviteScreenProps = SignOutProps & {
   invites: InviteEntry[];
   onAccept: (invite: InviteEntry) => Promise<void>;
   onStartOwnCalendar: () => void;
+  findInviteByCode: (code: string) => Promise<InviteEntry | null>;
   verifyLink: VerifyLink;
 };
 
@@ -59,10 +61,14 @@ type Note = 'verify' | 'joinFailed' | null;
 
 // First sign-in with invites waiting (ADR-0006): show who each is from and let the user choose.
 // Never accepts for them. Accepting needs a verified email and a connection. An unverified email is
-// said up front, not after a failed tap (#17). After a successful accept the screen stays, busy,
-// until the calendar opens.
+// said up front, not after a failed tap (#17), and an invite code gets around it (ADR-0010). After a
+// successful accept the screen stays, busy, until the calendar opens.
 export function InviteScreen(props: InviteScreenProps) {
-  const { invites, emailVerified, onSignOut, signingOut } = props;
+  const { emailVerified, onSignOut, signingOut } = props;
+  const [usingCode, setUsingCode] = useState(false);
+  // Found by its code: the only invite shown while it can be joined.
+  const [byCode, setByCode] = useState<InviteEntry | null>(null);
+  const invites = byCode ? [byCode] : props.invites;
   const [joining, setJoining] = useState<string | null>(null);
   const [note, setNote] = useState<Note>(emailVerified ? null : 'verify');
 
@@ -78,6 +84,7 @@ export function InviteScreen(props: InviteScreenProps) {
       // Another choice is already on its way; that one decides what opens.
       if (error instanceof ChoiceInProgressError) return;
       setJoining(null);
+      setByCode(null); // its code may be used or cancelled by now, so offer the other ways again
       setNote(error instanceof EmailNotVerifiedError ? 'verify' : 'joinFailed');
     });
   };
@@ -91,12 +98,35 @@ export function InviteScreen(props: InviteScreenProps) {
       </Text>
       <Text style={styles.line}>{t('invitedLine')}</Text>
 
-      {note === 'verify' && (
+      {note === 'verify' && !usingCode && (
         <VerifyNotice
           title={t('verifyEmailTitle')}
           line={t('verifyEmailLine', { email: props.email ?? '' })}
           link={props.verifyLink}
-        />
+        >
+          <Button label={t('useCodeInstead')} variant="text" onPress={() => setUsingCode(true)} disabled={choosing} />
+        </VerifyNotice>
+      )}
+      {(note === 'verify' || note === 'joinFailed') && usingCode && (
+        <View style={[styles.codeBox, { backgroundColor: colors.selected }]}>
+          <Text style={styles.codeTitle}>{t('useCode')}</Text>
+          <Text style={styles.codeLine}>{t('useCodeLine')}</Text>
+          <InviteCodeForm
+            findInvite={props.findInviteByCode}
+            onFound={(invite) => {
+              setByCode(invite);
+              setNote(null);
+            }}
+          />
+          <Button
+            label={t('verifyInstead')}
+            variant="text"
+            onPress={() => {
+              setUsingCode(false);
+              setNote(emailVerified ? null : 'verify');
+            }}
+          />
+        </View>
       )}
 
       {invites.map((invite) => (
@@ -160,6 +190,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.card,
     gap: 10,
   },
+  codeBox: { alignSelf: 'stretch', padding: 18, borderRadius: 28, gap: 10 },
+  codeTitle: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23, color: colors.ink },
+  codeLine: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   inviteFrom: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.ink },
   inviteRole: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.inkSoft },
 });

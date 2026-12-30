@@ -18,6 +18,7 @@ export function VerifyNotice(props: {
   line: string;
   link: VerifyLink;
   onVerified?: () => void; // the link was opened already; nothing was sent
+  children?: React.ReactNode; // another way on, below the resend button
 }) {
   const { link, onVerified } = props;
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'verified'>('idle');
@@ -74,6 +75,7 @@ export function VerifyNotice(props: {
         disabled={counting}
       />
       {status === 'failed' && <Text style={styles.line}>{t('verificationNotSent')}</Text>}
+      {props.children}
     </View>
   );
 }
