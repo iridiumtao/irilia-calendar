@@ -77,6 +77,14 @@ describe('MembersScreen', () => {
     expect(onInvite).toHaveBeenCalledWith('leo@example.test');
   });
 
+  it('offers a guest an account instead of the invite form, which needs an email', async () => {
+    const onCreateAccount = jest.fn();
+    await setup({ partner: null, partnerRole: null }, { myEmail: null, emailVerified: false, onCreateAccount });
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+    expect(onCreateAccount).toHaveBeenCalled();
+  });
+
   it('asks an owner with an unverified email to verify before inviting', async () => {
     await setup({ partner: null, partnerRole: null }, { emailVerified: false });
     expect(screen.getByText('Open the link we sent to mia@example.test. Then you can invite someone.')).toBeTruthy();

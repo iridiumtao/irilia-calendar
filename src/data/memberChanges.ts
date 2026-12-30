@@ -12,6 +12,7 @@ import {
 import { InviteStatus, Role } from '../model/mealPlan';
 import type { CalendarContext } from './context';
 import { removedCalendarsFor } from './removedCalendars';
+import { dropCutEmoji } from './text';
 
 // Changing a member's role, stopping sharing and leaving (ADR-0004 權限, ADR-0008). Security Rules
 // are in firestore.rules (changingRole, removing) and tested in test/sharing.test.ts. Members'
@@ -38,6 +39,11 @@ export function changeMemberRole(
   // Security Rules do not check the value yet (ADR-0004 已知缺口), so check it here.
   if (role !== Role.Editor && role !== Role.Viewer) return Promise.reject(new Error(`Not a member role: ${role}`));
   return notTheOwner(owner, memberUid) ?? updateDoc(calendarRef(owner), { [`members.${memberUid}.role`]: role });
+}
+
+// Changes the signed-in user's own name in the calendar, whatever their role. Only the name is written.
+export function renameMe(me: CalendarContext, name: string): Promise<void> {
+  return updateDoc(calendarRef(me), { [`members.${me.uid}.name`]: dropCutEmoji(name) });
 }
 
 // The owner stops sharing with a member: removes them and marks the invite they accepted cancelled,

@@ -106,11 +106,12 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 ## Phase 3 — Product Features
 - [ ] Apple 與 Google 登入（實作前先決定 Apple 隱藏 email 時怎麼接受邀請，見 [ADR-0006](adr/0006-email-invites-and-joining.md) 的風險）
-- [ ] 訪客登入（Firebase 匿名登入，不必先註冊就能用自己的行事曆）
-  - [ ] 之後可以綁定 email、Apple 或 Google 變成正式帳號，原本的行事曆照舊（`linkWithCredential`）
-  - [ ] 要綁定的帳號已經存在時的處理（Firebase 回傳 `credential-already-in-use`）
-  - [ ] 訪客沒有 email，不能邀請別人或接受邀請；想共用時引導先綁定帳號
-  - [ ] 訪客沒綁定就登出或換手機，會回不去原本的行事曆；登出前要提醒
+- [x] 訪客登入（Firebase 匿名登入，不必先註冊就能用自己的行事曆，見 [ADR-0011](adr/0011-guest-accounts.md)）
+  - [x] 之後可以綁定 email 變成正式帳號，原本的行事曆照舊（`linkWithCredential`）
+  - [ ] 綁定 Apple 或 Google（等 Apple 與 Google 登入完成）
+  - [x] 要綁定的 email 已經有帳號時，請使用者換 email，或登出後改用那個帳號
+  - [x] 訪客沒有 email，不能邀請別人或接受邀請；想共用時引導先綁定帳號
+  - [x] 訪客沒綁定就登出或換手機，會回不去原本的行事曆；登出前要提醒
 - [ ] [服務條款](legal/terms-of-service.md)與[隱私權政策](legal/privacy-policy.md)定稿，並在註冊與設定頁放連結。匯出資料、刪除行事曆但保留帳號不做在 App 裡，政策寫明請來信處理
 - [ ] 在 App 內刪除帳號（上架必要條件）
   - 兩個平台都要求
@@ -142,7 +143,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] 上架前的共同準備
   - [ ] Phase 3 的「在 App 內刪除帳號」與條款、政策都已完成
   - [ ] 隱私權政策、服務條款、刪除帳號說明與客服聯絡方式都有公開網址，不用登入就能看
-  - [ ] 正式的 Firebase 專案部署 `firestore.rules`，並確認驗證信能正常寄達
+  - [ ] 正式的 Firebase 專案啟用 Anonymous 登入、部署 `firestore.rules`，並確認驗證信能正常寄達
   - [ ] 決定版本號規則；正式簽署的 Release 版在實機上走過主要流程，確認沒有開發用的權限與設定
   - [ ] 商店名稱、說明、關鍵字、分類與螢幕截圖（繁體中文、英文）
   - [ ] 給審查人員的測試帳號：email 已驗證，行事曆裡有內容，並附上共用功能的操作說明
