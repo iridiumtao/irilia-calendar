@@ -87,8 +87,10 @@ export function listenMyInvites(
   onChange: (state: { invites: InviteEntry[]; fromServer: boolean }) => void,
   onError: (error: FirestoreError) => void,
 ): Unsubscribe {
+  // Metadata changes too, so fromServer turns true even when the server's list matches the cache.
   return onSnapshot(
     pendingTo(db, email),
+    { includeMetadataChanges: true },
     (snapshot) => onChange({ invites: snapshot.docs.map(toEntry), fromServer: !snapshot.metadata.fromCache }),
     onError,
   );

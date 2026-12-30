@@ -387,7 +387,7 @@ describe('watchMyCalendar invite choices', () => {
 
   test('a rejected accept refreshes the invites and lets the user choose again', async () => {
     const t = await invitedSetup();
-    const resent = { ...anInvite('partner'), role: Role.Viewer };
+    const resent: InviteEntry = { ...anInvite('partner'), role: Role.Viewer };
     (t.deps.accept as jest.Mock).mockRejectedValueOnce(new Error('permission-denied'));
     (t.deps.findInvites as jest.Mock).mockResolvedValueOnce([resent]);
     await expect(t.invited.accept(t.invited.invites[0])).rejects.toThrow('permission-denied');
