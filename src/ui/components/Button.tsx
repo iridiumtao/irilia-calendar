@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, Text, type StyleProp, type ViewStyle } f
 import { colors, fonts } from '../theme';
 import { Tap } from './Tap';
 
-type Variant = 'primary' | 'outline' | 'text';
+type Variant = 'primary' | 'outline' | 'text' | 'danger'; // danger: red text, for ending something
 
 type ButtonProps = {
   label: string;
@@ -32,7 +32,13 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
         <Text
           style={[
             styles.label,
-            variant === 'primary' ? styles.labelOnDark : variant === 'text' ? styles.labelLink : null,
+            variant === 'primary'
+              ? styles.labelOnDark
+              : variant === 'text'
+                ? styles.labelLink
+                : variant === 'danger'
+                  ? styles.labelDanger
+                  : null,
           ]}
         >
           {label}
@@ -44,11 +50,13 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
 
 const styles = StyleSheet.create({
   base: { minHeight: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
-  primary: { backgroundColor: colors.inkSoft },
+  primary: { backgroundColor: colors.primary },
   outline: { borderWidth: 1.5, borderColor: colors.outline },
   text: { minHeight: 44 },
+  danger: { minHeight: 44 },
   dimmed: { opacity: 0.6 },
   label: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.ink, textAlign: 'center' },
   labelOnDark: { color: colors.onDark },
   labelLink: { color: colors.inkSoft },
+  labelDanger: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.dangerText },
 });

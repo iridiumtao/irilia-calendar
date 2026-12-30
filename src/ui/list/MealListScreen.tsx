@@ -34,7 +34,6 @@ type MealListScreenProps = {
   onAdd: (text: string) => void;
   onToggle: (itemId: string, done: boolean) => void;
   onRemove: (itemId: string) => void;
-  onDelete: () => void;
 };
 
 export function MealListScreen(props: MealListScreenProps) {
@@ -96,11 +95,10 @@ export function MealListScreen(props: MealListScreenProps) {
       canEdit={canEdit}
       emptyText={t('noSteps')}
       addText={t('addStep')}
-      deleteText={t('deleteList')}
       onAdd={props.onAdd}
       onToggle={props.onToggle}
       onRemove={props.onRemove}
-      onDelete={props.onDelete}
+      onBack={props.onBack}
       onHardwareBack={hardwareBack}
     >
       {choosingType && (
@@ -229,7 +227,7 @@ function ColorPicker({ value, onPick }: { value: MealColor; onPick: (color: Meal
 const styles = StyleSheet.create({
   colorTop: { position: 'absolute', top: 0, left: 0, right: 0 },
   cloth: { position: 'absolute', left: 0, right: 0, height: 72, backgroundColor: colors.selected },
-  clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: '#96B1AC' },
+  clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.clothLine },
   topRow: { height: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   colors: { flexDirection: 'row', marginRight: 14 },
   colorButton: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -251,14 +249,14 @@ const styles = StyleSheet.create({
     backgroundColor: press.shade,
     borderRadius: 15,
   },
-  chooserBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10, 28, 22, 0.12)' },
+  chooserBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrimLight },
   chooser: {
     position: 'absolute',
     left: 15,
     borderWidth: 2,
     borderRadius: 23,
     backgroundColor: colors.card,
-    shadowColor: '#0A1C16',
+    shadowColor: colors.shadowRaised,
     shadowOpacity: 0.25,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 8 },

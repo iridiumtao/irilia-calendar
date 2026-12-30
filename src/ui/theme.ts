@@ -16,17 +16,35 @@ export const colors = {
   page: DEFAULT_BACKGROUND, // app background; each member can change theirs
   card: '#FFFFFF',
   ink: '#22302D', // main text
-  inkSoft: '#4B635F', // secondary text, primary buttons
+  inkSoft: '#4B635F', // secondary text
   inkMuted: '#5A6F6B',
-  line: '#CFDCD9',
+  // Filled buttons, checked boxes and chosen options. The same green as your default member colour,
+  // but its own name: when you change your colour (PR #13), buttons keep this one.
+  primary: '#4B635F',
+  line: '#CFDCD9', // card edges
+  divider: '#D9E5E2', // between rows, and above the tab bar and the add bar
   outline: '#6B827E',
-  selected: '#D3E2DF',
-  me: DEFAULT_MY_COLOR, // your member color; each member can change it, unlike inkSoft on buttons
-  partner: DEFAULT_MEMBER_COLORS[0], // the first other member's default color
+  selected: '#D3E2DF', // also the table cloth
+  clothLine: '#96B1AC', // the stripes along the table cloth
+  // Member colours: the defaults from src/model/appearanceDefaults.ts until the screens read each
+  // member's own colour (resolveThemeColors).
+  me: DEFAULT_MY_COLOR, // your member colour; each member can change it, unlike primary on buttons
+  partner: DEFAULT_MEMBER_COLORS[0], // the first other member's default colour
   partnerSoft: '#F3E2F6',
-  danger: '#C4372A',
+  danger: '#C4372A', // error text and the swipe-to-delete background
+  dangerText: '#A3261B', // red text buttons that end something: delete, stop sharing, leave
+  dangerSoft: '#FCE3E0', // the soft red tag a meal card shows as you push it off to delete it
   focus: '#2F6FDE',
   onDark: '#FFFFFF',
+  // Shadows: raised layers that float over the page (pop-ups, menus, the + button), and cards
+  // resting on it.
+  shadowRaised: '#0A1C16',
+  shadowCard: '#12241E',
+  // Dimming behind a layer: pop-ups and dialogs that need an answer, and light menus from a button.
+  scrim: 'rgba(10, 28, 22, 0.5)',
+  scrimLight: 'rgba(10, 28, 22, 0.12)',
+  // The halo around the date the day card is showing.
+  glow: 'rgba(75, 99, 95, 0.55)',
 };
 
 // Fonts are loaded in App.tsx. Each weight is its own family because custom fonts do not pick a
@@ -73,8 +91,6 @@ export const mealTypeLook: Record<MealType, { line: string; bg: string; fg: stri
   [MealType.Leftovers]: { line: DEFAULT_LOOK.types[MealType.Leftovers].color, bg: '#F7A8CB', fg: '#22302D' },
   [MealType.NotSure]: { line: DEFAULT_LOOK.types[MealType.NotSure].color, bg: '#A35A1F', fg: '#FFFFFF' },
 };
-
-export const shoppingLook = { line: '#4B635F', bg: '#4B635F', fg: '#FFFFFF' };
 
 // The data stores only a token; the design's Default, Blue, Mint, Peach and Lilac, in that order.
 // Color1 is always white; the others are the default list tints, which members can change.

@@ -40,7 +40,6 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof MealListScre
     onAdd: jest.fn(),
     onToggle: jest.fn(),
     onRemove: jest.fn(),
-    onDelete: jest.fn(),
     ...overrides,
   };
   await render(<MealListScreen {...props} />);
@@ -103,11 +102,10 @@ describe('MealListScreen', () => {
     expect(screen.getAllByRole('checkbox')[0].props.accessibilityState).toMatchObject({ disabled: true });
   });
 
-  it('goes back and deletes', async () => {
-    const { onBack, onDelete } = await setup();
+  it('goes back, and has no delete button: a meal is deleted by swiping it off the day', async () => {
+    const { onBack } = await setup();
     await fireEvent.press(screen.getByRole('button', { name: 'Back to Tue, Jan 12' }));
     expect(onBack).toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete list' }));
-    expect(onDelete).toHaveBeenCalled();
+    expect(screen.queryByText('Delete list')).toBeNull();
   });
 });

@@ -31,11 +31,10 @@ export function MealTypeIcon({ type, ...props }: IconProps & { type: MealType })
     case MealType.Cook:
       return (
         <Frame {...props}>
-          <Path d="M12 3.5v2" />
-          <Path d="M5.5 9.5a6.5 4 0 0 1 13 0" />
-          <Path d="M3.5 9.5h17" />
-          <Path d="M5.5 9.5V17a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3V9.5" />
-          <Path d="M5.5 13.5H2.5M18.5 13.5h3" />
+          {/* A chef's hat: the pot it replaced looked like a bug at calendar size. */}
+          <Path d="M6.5 14.5a3.5 3.5 0 0 1 .3-6.9 5.2 5.2 0 0 1 10.4 0 3.5 3.5 0 0 1 .3 6.9" />
+          <Path d="M6.5 14.5V19a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5v-4.5" />
+          <Path d="M6.5 17.5h11" />
         </Frame>
       );
     case MealType.EatOut:
@@ -117,6 +116,17 @@ export function CalendarIcon(props: IconProps) {
     <Frame {...props}>
       <Rect x={3.5} y={5} width={17} height={15.5} rx={3} />
       <Path d="M3.5 10h17M8 2.8V7M16 2.8V7" />
+    </Frame>
+  );
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <Frame strokeWidth={2.2} {...props}>
+      <Path d="M4.5 7h15" />
+      <Path d="M9.5 7V5.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V7" />
+      <Path d="M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7" />
+      <Path d="M10.5 11v5M13.5 11v5" />
     </Frame>
   );
 }

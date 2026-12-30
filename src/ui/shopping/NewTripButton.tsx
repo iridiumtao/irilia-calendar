@@ -74,7 +74,7 @@ export function NewTripButton({ people, bottom, onStart }: NewTripButtonProps) {
 }
 
 const shadow = {
-  shadowColor: '#0A1C16',
+  shadowColor: colors.shadowRaised,
   shadowOpacity: 0.25,
   shadowRadius: 10,
   shadowOffset: { width: 0, height: 6 },
@@ -82,14 +82,14 @@ const shadow = {
 } as const;
 
 const styles = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10, 28, 22, 0.12)' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrimLight },
   fab: {
     position: 'absolute',
     right: 20,
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.inkSoft,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     ...shadow,

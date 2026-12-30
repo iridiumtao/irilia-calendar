@@ -17,12 +17,12 @@ type ShoppingScreenProps = {
   bottomSpace: number;
   onOpenTrip: (trip: Doc<Trip>) => void;
   onDeleteTrip: (trip: Doc<Trip>) => void;
-  onSignOut: () => void;
+  onOpenMembers: () => void;
 };
 
 // What is still to buy: your trips as cards, your partner's in a quieter list below, as in the design.
 export const ShoppingScreen = memo(function ShoppingScreen(props: ShoppingScreenProps) {
-  const { people, trips, bottomSpace, onOpenTrip, onDeleteTrip, onSignOut } = props;
+  const { people, trips, bottomSpace, onOpenTrip, onDeleteTrip, onOpenMembers } = props;
   const row = (trip: Doc<Trip>, owner: Person, big: boolean) => (
     <SwipeToDelete
       key={trip.id}
@@ -44,7 +44,7 @@ export const ShoppingScreen = memo(function ShoppingScreen(props: ShoppingScreen
         <Text accessibilityRole="header" style={styles.title}>
           {t('shoppingTab')}
         </Text>
-        <Avatars people={people} onSignOut={onSignOut} />
+        <Avatars people={people} onPress={onOpenMembers} />
       </View>
       <View style={styles.body}>
         <View>
@@ -122,13 +122,13 @@ const styles = StyleSheet.create({
     minHeight: 80,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#D9E5E2',
+    borderColor: colors.divider,
     borderRadius: 20,
     backgroundColor: colors.card,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    shadowColor: '#12241E',
+    shadowColor: colors.shadowCard,
     shadowOpacity: 0.06,
     shadowRadius: 4,
     shadowOffset: { width: 0, height: 2 },
@@ -136,10 +136,10 @@ const styles = StyleSheet.create({
   },
   group: {
     borderWidth: 1,
-    borderColor: '#D9E5E2',
+    borderColor: colors.divider,
     borderRadius: 20,
     overflow: 'hidden',
-    backgroundColor: '#D9E5E2',
+    backgroundColor: colors.divider,
     gap: 1,
   },
   row: {

@@ -1,0 +1,113 @@
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import { Role } from '../../model/mealPlan';
+import { setLanguageForTests } from '../i18n';
+import type { People, Person } from '../people';
+import { MembersScreen } from './MembersScreen';
+
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff' };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000' };
+
+const setup = async (people: Partial<People>, overrides: Partial<React.ComponentProps<typeof MembersScreen>> = {}) => {
+  const props = {
+    people: { me: mia, partner: leo, myRole: Role.Owner, partnerRole: Role.Editor, canEdit: true, ...people },
+    myEmail: 'mia@example.test',
+    pendingInvite: null,
+    onBack: jest.fn(),
+    onInvite: jest.fn(),
+    onCancelInvite: jest.fn(),
+    onRole: jest.fn(),
+    onStopSharing: jest.fn(),
+    onLeave: jest.fn(),
+    onSignOut: jest.fn(),
+    ...overrides,
+  };
+  await render(<MembersScreen {...props} />);
+  return props;
+};
+
+describe('MembersScreen', () => {
+  beforeEach(() => setLanguageForTests('en'));
+
+  it('lets the owner choose what the other person can do', async () => {
+    const { onRole } = await setup({});
+    expect(screen.getByLabelText('Leo, Can edit')).toBeTruthy();
+    const [edit, look] = screen.getAllByRole('radio');
+    expect(edit.props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(edit);
+    expect(onRole).not.toHaveBeenCalled();
+    await fireEvent.press(look);
+    expect(onRole).toHaveBeenCalledWith(Role.Viewer);
+  });
+
+  it('asks before the owner stops sharing', async () => {
+    const { onStopSharing } = await setup({});
+    await fireEvent.press(screen.getByText('Stop sharing'));
+    expect(screen.getByText('Stop sharing with Leo?')).toBeTruthy();
+    await fireEvent.press(screen.getAllByText('Keep sharing')[0]);
+    expect(screen.queryByText('Stop sharing with Leo?')).toBeNull();
+    expect(onStopSharing).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByText('Stop sharing'));
+    await fireEvent.press(screen.getAllByText('Stop sharing')[1]);
+    expect(onStopSharing).toHaveBeenCalled();
+  });
+
+  it('invites by email when the seat is empty, and checks the address first', async () => {
+    const { onInvite } = await setup({ partner: null, partnerRole: null });
+    expect(screen.getByText('Empty seat')).toBeTruthy();
+    const input = screen.getByLabelText('Email');
+
+    await fireEvent.changeText(input, 'leo');
+    await fireEvent.press(screen.getByText('Send invite'));
+    expect(screen.getByText('Enter a full email address, like name@example.com.')).toBeTruthy();
+
+    await fireEvent.changeText(input, 'MIA@example.test');
+    await fireEvent.press(screen.getByText('Send invite'));
+    expect(screen.getByText('That’s your own email. Enter the other person’s email.')).toBeTruthy();
+    expect(onInvite).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(input, ' leo@example.test ');
+    await fireEvent.press(screen.getByText('Send invite'));
+    expect(onInvite).toHaveBeenCalledWith('leo@example.test');
+  });
+
+  it('shows a sent invite on the seat and can cancel it', async () => {
+    const { onCancelInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: 'leo@example.test' });
+    expect(screen.getAllByText('Invite sent')).toHaveLength(2);
+    expect(screen.getByText('Waiting for leo@example.test to join.')).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    await fireEvent.press(screen.getByText('Cancel invite'));
+    expect(onCancelInvite).toHaveBeenCalledWith('leo@example.test');
+  });
+
+  it('starts a clean form once the invite is cancelled', async () => {
+    const props = await setup({ partner: null, partnerRole: null });
+    await fireEvent.changeText(screen.getByLabelText('Email'), 'leo@example.test');
+    await fireEvent.press(screen.getByText('Send invite'));
+    await screen.rerender(<MembersScreen {...props} pendingInvite="leo@example.test" />);
+    await screen.rerender(<MembersScreen {...props} pendingInvite={null} />);
+    expect(screen.queryByText('Invite sent to leo@example.test.')).toBeNull();
+  });
+
+  it('lets an editor see their role and leave, but not manage sharing', async () => {
+    const { onLeave } = await setup({ myRole: Role.Editor, partnerRole: Role.Owner });
+    expect(screen.getByLabelText('Mia, You · Can edit')).toBeTruthy();
+    expect(screen.getByLabelText('Leo, Started this calendar')).toBeTruthy();
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.queryByText('Stop sharing')).toBeNull();
+    await fireEvent.press(screen.getByText('Leave this calendar'));
+    await fireEvent.press(screen.getByText('Leave'));
+    expect(onLeave).toHaveBeenCalled();
+  });
+
+  it('offers no changes before the role is known', async () => {
+    await setup({ myRole: null, partnerRole: null, canEdit: false });
+    expect(screen.queryAllByRole('radio')).toHaveLength(0);
+    expect(screen.queryByText('Leave this calendar')).toBeNull();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(screen.getByText('Sign out')).toBeTruthy();
+  });
+});

@@ -5,7 +5,8 @@
 //   npm run seed:emulators     (once the emulators are up; again after each restart)
 //   npm run start:emulator
 //
-// Sign in as mia@example.test or leo@example.test, password "password". The calendar is Mia's own
+// Sign in as mia@example.test or leo@example.test, password "password"; sam@example.test has no
+// calendar yet, for trying invites. All three emails count as verified. The calendar is Mia's own
 // (its id is her uid, as useMyCalendar creates it), with Leo as an editor. Emulator data is lost
 // when the emulators stop. Ports and project match firebase.json and `npm run emulators`.
 import { spawnSync } from 'node:child_process';
@@ -31,6 +32,13 @@ async function createUser(name, email) {
     body = await signIn.json();
   }
   if (!body.localId) throw new Error(`auth emulator: ${JSON.stringify(body)}`);
+  // Verified, as if the verification email was opened: inviting and accepting need it.
+  const verify = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:update`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ localId: body.localId, emailVerified: true }),
+  });
+  if (!verify.ok) throw new Error(`verify ${email}: ${verify.status} ${await verify.text()}`);
   return body.localId;
 }
 
@@ -67,6 +75,9 @@ async function seed() {
     },
   });
   // No meals or trips yet: the calendar starts empty, as it does for a new couple.
+
+  // Someone with no calendar yet, to invite: they get their own calendar on first sign-in.
+  await createUser('Sam', 'sam@example.test');
 }
 
 // Every connected Android phone or emulator: the emulators (9499, 8480) and Metro (8081).
@@ -89,6 +100,6 @@ try {
   process.exit(1);
 }
 console.log(
-  `Seeded an empty calendar for Mia and Leo. Sign in as mia@example.test or leo@example.test, password "${PASSWORD}".`,
+  `Seeded an empty calendar for Mia and Leo, and Sam with none. Sign in as mia@, leo@ or sam@example.test, password "${PASSWORD}".`,
 );
 if (serials.length) console.log(`Android devices connected: ${serials.join(', ')}`);
