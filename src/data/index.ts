@@ -47,7 +47,7 @@ export { changeMemberRole, leaveCalendar, stopSharing } from './memberChanges';
 export {
   DEFAULT_LOOK,
   LIST_COLORS,
-  WHITE,
+  COLOR1_FILL,
   isHexColor,
   listColorHex,
   listenLook,

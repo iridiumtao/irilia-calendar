@@ -1,5 +1,6 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import type { MemberEntry } from '../calendar/calendarInfo';
+import { DEFAULT_BACKGROUND, DEFAULT_MEMBER_COLORS, DEFAULT_MY_COLOR } from '../model/appearanceDefaults';
 import type { HexColor } from '../model/mealPlan';
 import { isHexColor } from './lookValues';
 
@@ -14,14 +15,7 @@ export type ThemeColors = {
   members: Record<string, HexColor>; // by uid, your own included
 };
 
-// From the design canvas "Meal plan app design" (Settings).
-export const DEFAULT_BACKGROUND: HexColor = '#E8F3F1';
-export const DEFAULT_MY_COLOR: HexColor = '#4B635F';
-// Other members, in the order they joined; the first is the design's partner color.
-export const DEFAULT_MEMBER_COLORS: HexColor[] = [
-  '#EACAEE', '#F2C230', '#BFE3C8', '#BFD9F5', '#F7B8A8', '#D9CFF5',
-  '#FFD6A5', '#F5B5C8', '#A9DAD5', '#CCB1C5', '#E3D3B8', '#C9D5E0',
-];
+export { DEFAULT_BACKGROUND, DEFAULT_MEMBER_COLORS, DEFAULT_MY_COLOR };
 
 const EMPTY: ThemeColors = { background: null, members: {} };
 
