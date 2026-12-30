@@ -17,7 +17,7 @@ export const COLOR1_FILL: HexColor = '#FFFFFF';
 
 export const DEFAULT_LOOK: Look = {
   types: {
-    [MealType.Cook]: { icon: MealIcon.Pot, color: '#6B3FA0' },
+    [MealType.Cook]: { icon: MealIcon.ChefHat, color: '#6B3FA0' }, // the design's pot looked like a bug at calendar size
     [MealType.EatOut]: { icon: MealIcon.Fork, color: '#2A7D4E' },
     [MealType.Leftovers]: { icon: MealIcon.Container, color: '#DB4C93' },
     [MealType.NotSure]: { icon: MealIcon.Nose, color: '#A35A1F' },
