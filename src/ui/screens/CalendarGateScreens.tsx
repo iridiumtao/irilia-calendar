@@ -57,7 +57,7 @@ type InviteScreenProps = SignOutProps & {
 
 type Note = 'verify' | 'joinFailed' | null;
 
-// First sign-in with invites waiting (ADR-0004): show who each is from and let the user choose.
+// First sign-in with invites waiting (ADR-0006): show who each is from and let the user choose.
 // Never accepts for them. Accepting needs a verified email and a connection. An unverified email is
 // said up front, not after a failed tap (#17). After a successful accept the screen stays, busy,
 // until the calendar opens.

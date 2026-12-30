@@ -1,5 +1,5 @@
 // Works out what the sync-status bar shows from a listener's snapshots: whether the list is up to
-// date now, and when it last was (ADR-0001 S4.2). Pure apart from the read and save it is given.
+// date now, and when it last was (ADR-0009). Pure apart from the read and save it is given.
 
 export const SAVE_INTERVAL_MS = 60_000;
 

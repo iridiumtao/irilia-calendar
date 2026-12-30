@@ -1,6 +1,7 @@
 /// <reference types="node" />
-// Phase 2 "替其他成員安排餐點" (ADR-0001, ADR-0004): an owner or editor plans, changes and deletes
-// another member's meal. Security Rules and the data layer, against the Firestore emulator.
+// Phase 2 "替其他成員安排餐點" (docs/roadmap.md, ADR-0004): an owner or editor plans,
+// changes and deletes another member's meal. Security Rules and the data layer,
+// against the Firestore emulator.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {

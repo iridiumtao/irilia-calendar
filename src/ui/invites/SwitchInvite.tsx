@@ -9,7 +9,7 @@ import { VerifyNotice, type VerifyLink } from '../components/VerifyNotice';
 import { t } from '../i18n';
 import { colors, fonts } from '../theme';
 
-// Someone invited a person who already has a calendar (#17 case C, ADR-0004 邀請流程的畫面). A card
+// Someone invited a person who already has a calendar (#17 case C, ADR-0006 邀請流程的畫面). A card
 // on the calendar says who; switching asks first, because the current calendar is given up and
 // nothing is merged.
 

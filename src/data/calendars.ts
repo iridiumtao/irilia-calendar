@@ -20,7 +20,7 @@ import { acceptInvite, findMyInvitesOnServer } from './invites';
 import { recordGoneCalendar, removedCalendarsFor, removedMembersOf } from './removedCalendars';
 import { dropCutEmoji } from './text';
 
-// Firestore side of finding and creating the user's calendar (ADR-0004); the logic around it is
+// Firestore side of finding and creating the user's calendar (ADR-0006); the logic around it is
 // in src/calendar/myCalendar.ts.
 
 const myCalendars = (db: Firestore, uid: string) =>
@@ -66,7 +66,7 @@ export async function findMyCalendarsOnServer(db: Firestore, uid: string): Promi
 }
 
 // The calendar a user creates for themselves has their uid as its id, so two phones creating it
-// at once write the same document and Security Rules reject the second (ADR-0004).
+// at once write the same document and Security Rules reject the second (ADR-0006).
 export function createMyCalendar(db: Firestore, uid: string, name: string): Promise<void> {
   return setDoc(doc(db, 'calendars', uid), {
     ownerUid: uid,
@@ -75,13 +75,13 @@ export function createMyCalendar(db: Firestore, uid: string, name: string): Prom
   });
 }
 
-// The owner opens their own closed calendar again (ADR-0004 關閉自己的行事曆). Security Rules allow it
+// The owner opens their own closed calendar again (ADR-0007). Security Rules allow it
 // only while they are its only member. Its meals and trips are as they left them.
 export function reopenMyCalendar(db: Firestore, uid: string): Promise<void> {
   return updateDoc(doc(db, 'calendars', uid), { closedAt: null });
 }
 
-// Keeps the record of removed calendars in step with the list (ADR-0004 被移出之後). It notes each
+// Keeps the record of removed calendars in step with the list (ADR-0008). It notes each
 // calendar's members, so a removal recorded later can still name the seats. The server's list
 // clears removals undone by joining again. A calendar the user is known to be removed from is left
 // out of cache-only lists: the cache still holds it as it was before the removal, so it would open

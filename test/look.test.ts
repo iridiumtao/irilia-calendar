@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// The shared look in calendars/{cid}/settings/look (ADR-0004 外觀設定): the data layer against the
+// The shared look in calendars/{cid}/settings/look (ADR-0005): the data layer against the
 // emulator, and Security Rules: owners and editors may change it, viewers and strangers may not,
 // and icons must be MealIcon values.
 import { readFileSync } from 'node:fs';

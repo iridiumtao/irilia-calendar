@@ -1,4 +1,4 @@
-// Finds the signed-in user's calendar, creating it on first sign-in (ADR-0004). No Firebase here:
+// Finds the signed-in user's calendar, creating it on first sign-in (ADR-0006). No Firebase here:
 // src/data/calendars.ts provides the Firestore side, so this logic is tested without it.
 
 import type { InviteEntry } from '../model/mealPlan';
@@ -24,7 +24,7 @@ export type CalendarState =
   | { status: 'loading' } // waiting for the server, or for a new calendar to be confirmed
   | { status: 'ready'; calendarId: string }
   | {
-      // First sign-in with pending invites to the user's email: they choose (ADR-0004). Show who
+      // First sign-in with pending invites to the user's email: they choose (ADR-0006). Show who
       // each invite is from (invitedByEmail); never accept on their behalf.
       status: 'invited';
       invites: InviteEntry[];
@@ -38,7 +38,7 @@ export type CalendarState =
       startOwnCalendar: () => void;
     }
   | {
-      // Removed from this calendar (ADR-0004 被移出之後): the app stays on it, read-only, online or
+      // Removed from this calendar (ADR-0008): the app stays on it, read-only, online or
       // offline, until the user moves on. Show what was downloaded with readRemovedCalendar and the
       // record from useRemovedCalendars; offer no edits. moveOn continues as on a first sign-in: an
       // invite waiting for them, their own calendar, or a new one. Joining this calendar again (from
@@ -80,7 +80,7 @@ export type MyCalendarDeps = {
   // Opens the user's own closed calendar again, for when they have no other calendar left.
   reopen: (uid: string) => Promise<void>;
   // The calendar that was open is no longer in the server's list: the user left it or was removed
-  // (ADR-0004 被移出之後). Called once per disappearance. src/data/calendars.ts records it as a
+  // (ADR-0008). Called once per disappearance. src/data/calendars.ts records it as a
   // removal, which frozenOn then names, unless the user left on this phone.
   gone?: (uid: string, calendarId: string) => void;
   // The calendar last confirmed open, kept on the phone, so a removal is found after a restart even
@@ -193,7 +193,7 @@ export function watchMyCalendar(
         return;
       }
       // The user closed their own calendar to join someone else's, then left that one: their own
-      // calendar's id is their uid, so it cannot be created again. Open it again instead (ADR-0004).
+      // calendar's id is their uid, so it cannot be created again. Open it again instead (ADR-0007).
       const closed = calendars.find((c) => c.closed && c.id === uid);
       if (!closed) {
         fail();
@@ -311,7 +311,7 @@ export function watchMyCalendar(
     }
     if (failed) return;
     // The server no longer lists the open calendar: the user left or was removed. Start over as on a
-    // first sign-in, so they get an invite waiting for them or their own calendar (ADR-0004).
+    // first sign-in, so they get an invite waiting for them or their own calendar (ADR-0008).
     // A cached empty list may come first; hadCalendar remembers the open calendar until then.
     if (hadCalendar && !picked && snapshot.fromServer) {
       hadCalendar = false;

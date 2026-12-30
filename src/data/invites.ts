@@ -19,7 +19,7 @@ import { InviteStatus, Role, type Invite, type InviteEntry } from '../model/meal
 import type { CalendarContext } from './context';
 import { dropCutEmoji } from './text';
 
-// Inviting by email and accepting (ADR-0004). Security Rules are in firestore.rules and tested in
+// Inviting by email and accepting (ADR-0006). Security Rules are in firestore.rules and tested in
 // test/sharing.test.ts. Invites are read and accepted online: Security Rules check the invitee's
 // sign-in token, and the invitee cannot read the calendar before joining.
 
@@ -104,7 +104,7 @@ export async function findMyInvitesOnServer(db: Firestore, email: string): Promi
 // Joins the invite's calendar with the invited role and marks the invite accepted, in one batch, so
 // an invite works once. Needs a verified email: refresh the sign-in after the user verifies it, or
 // Security Rules still see the old token. Once joined, the "my calendars" listener sees the calendar
-// and, as the one joined last, it opens (ADR-0004).
+// and, as the one joined last, it opens (ADR-0006).
 export function acceptInvite(
   db: Firestore,
   me: { uid: string; name: string },

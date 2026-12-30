@@ -1,6 +1,6 @@
 # Phase 0 Spike 報告
 
-**日期**：2026-12-29 · 驗收條件見 [ADR-0001](adr/0001-phased-mvp-roadmap.md#phase-0--technical-spike)，資料模型見 [ADR-0004](adr/0004-meal-plan-data-model-and-sharing.md)，衝突與寫入被拒的決策見 [ADR-0003](adr/0003-conflict-and-rejected-write-policy.md)
+**日期**：2026-12-29 · 驗收條件見 [路線圖](roadmap.md#phase-0--technical-spike)，資料模型見 [ADR-0004](adr/0004-meal-plan-data-model-and-sharing.md)，衝突與寫入被拒的決策見 [ADR-0003](adr/0003-conflict-and-rejected-write-policy.md)
 
 ## 結論
 

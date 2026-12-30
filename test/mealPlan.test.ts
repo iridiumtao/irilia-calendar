@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Security Rules and data layer for meals and shopping trips, against the Firestore emulator.
-// Covers the Phase 1 rules checks in ADR-0001; the rest waits for Phase 4 hardening.
+// Covers the Phase 1 rules checks in docs/roadmap.md; the rest waits for Phase 4 hardening.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -252,7 +252,7 @@ describe('review fixes', () => {
   });
 });
 
-// What the empty state and the sync-status bar read (ADR-0001 S4.2). A new listener on a phone
+// What the empty state and the sync-status bar read (ADR-0009). A new listener on a phone
 // whose network is off stands in for an app restart while offline.
 describe('sync state', () => {
   const appName = (ctx: CalendarContext) => ctx.db.app.name;

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { InviteEntry } from '../model/mealPlan';
 import { EmailNotVerifiedError } from './myCalendar';
 
-// Pending invites to the signed-in user's email while they are already in a calendar (ADR-0004
+// Pending invites to the signed-in user's email while they are already in a calendar (ADR-0006
 // 邀請與加入). watchMyCalendar only looks for invites when the user has no calendar; this covers
 // everyone else, e.g. two people who each signed up before one invited the other.
 //

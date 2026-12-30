@@ -17,7 +17,7 @@ Product decisions on conflicts and rejected writes live in `docs/adr/0003-confli
 - **[source]** read in firebase-ios-sdk `main`; on Android only error classification and the rejection path were checked
 - **[inferred]** follows from the above, not observed
 
-Nothing here has been confirmed on a device yet. Check ADR-0001 Phase 0 for spike results, and correct this file when they differ.
+Nothing here has been confirmed on a device yet. Check docs/roadmap.md Phase 0 for spike results, and correct this file when they differ.
 
 ## Problem
 

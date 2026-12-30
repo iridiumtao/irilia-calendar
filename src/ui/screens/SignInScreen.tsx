@@ -28,7 +28,8 @@ export type SignInScreenProps = {
 type Step = 'welcome' | 'signIn' | 'signUp';
 type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
 
-// Google sign-in comes after the MVP (ADR-0001), so the design's "Continue with Google" is left out.
+// Google sign-in comes in Phase 3 (docs/roadmap.md), so the design's "Continue with
+// Google" is left out for now.
 export function SignInScreen(props: SignInScreenProps) {
   const [step, setStep] = useState<Step>('welcome');
   return step === 'welcome' ? (
@@ -154,7 +155,7 @@ function EmailForm({ signIn, signUp, mode, onMode, onBack }: EmailFormProps) {
           value={email}
           onChangeText={setEmail}
           error={fieldErrors.email}
-          // Invites are matched by email, so the wrong address means no invite (ADR-0004).
+          // Invites are matched by email, so the wrong address means no invite (ADR-0006).
           hint={isSignUp ? t('invitedEmailHint') : undefined}
           keyboardType="email-address"
           autoCapitalize="none"

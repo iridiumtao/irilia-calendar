@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// Removed from a calendar (ADR-0004 被移出之後): watchMyCalendar with the Firestore data layer records
+// Removed from a calendar (ADR-0008): watchMyCalendar with the Firestore data layer records
 // the removal once and stays on that calendar until the user moves on, a leave on this phone is not
 // a removal, and what was downloaded stays readable from the cache, read-only. Against the Firestore emulator with the product rules.
 import { readFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// S1: two phones edit offline, then reconnect one after the other (ADR-0001 Phase 0).
+// S1: two phones edit offline, then reconnect one after the other (docs/roadmap.md Phase 0).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { adminGet, adminSet } from '../admin.mjs';

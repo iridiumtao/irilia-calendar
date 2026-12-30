@@ -1,4 +1,4 @@
-// S3: account switching and local cache isolation on one phone (ADR-0001 Phase 0).
+// S3: account switching and local cache isolation on one phone (docs/roadmap.md Phase 0).
 // Chosen sign-out flow (spike report): check for unsynced edits first and warn; only when the
 // user confirms, terminate Firestore and clear its cache, then sign out.
 import { adminGet, adminSet, user } from '../admin.mjs';

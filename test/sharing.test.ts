@@ -1,5 +1,6 @@
 /// <reference types="node" />
-// Phase 2 Security Rules: invites, joining, roles, stopping sharing and leaving (ADR-0004), against
+// Phase 2 Security Rules: invites, joining, roles, stopping sharing and leaving (ADR-0004,
+// ADR-0006, ADR-0008), against
 // the Firestore emulator. Writes use the same shapes the Phase 2 data functions will send.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -96,7 +97,7 @@ const newInvite = (email: string, role: string, by = OWNER, cid = CAL) => ({
 
 const invite = (email: string, role: string) => setDoc(inviteRef(as(OWNER), email), newInvite(email, role));
 
-// Joining: add yourself to the calendar and mark the invite accepted, in one batch (ADR-0004).
+// Joining: add yourself to the calendar and mark the invite accepted, in one batch (ADR-0006).
 function accept(uid: string, options: { role?: string; email?: string; db?: Db; withInvite?: boolean } = {}) {
   const db = options.db ?? as(uid);
   const email = options.email ?? EMAIL[uid];
@@ -109,7 +110,7 @@ function accept(uid: string, options: { role?: string; email?: string; db?: Db; 
   return batch.commit();
 }
 
-// Stopping sharing with someone, or leaving: remove them and cancel their invite (ADR-0004).
+// Stopping sharing with someone, or leaving: remove them and cancel their invite (ADR-0008).
 function remove(by: string, uid: string, cancelInvite = true) {
   const db = as(by);
   const batch = writeBatch(db);
