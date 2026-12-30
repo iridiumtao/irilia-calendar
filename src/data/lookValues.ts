@@ -1,4 +1,4 @@
-// The shared look's values and defaults (ADR-0004 外觀設定). No Firebase here; look.ts reads and
+// The shared look's values and defaults (ADR-0005). No Firebase here; look.ts reads and
 // writes calendars/{cid}/settings/look. The defaults live in src/model/appearanceDefaults.ts.
 
 import { COLOR1_FILL, DEFAULT_LOOK, LIST_COLORS, type Look } from '../model/appearanceDefaults';
@@ -51,7 +51,7 @@ export const listColorHex = (look: Look, color: MealColor): HexColor =>
 
 // The icon fields to write when `type` picks `icon`: icons stay unique, so a type already using it
 // takes `type`'s current icon in the same write. Two members swapping offline at once can still
-// leave two types with one icon; it draws fine and another swap fixes it (accepted in ADR-0004).
+// leave two types with one icon; it draws fine and another swap fixes it (accepted in ADR-0005).
 export function iconChange(look: Look, type: MealType, icon: MealIcon): Partial<Record<MealType, { icon: MealIcon }>> {
   const current = look.types[type].icon;
   if (current === icon) return {};

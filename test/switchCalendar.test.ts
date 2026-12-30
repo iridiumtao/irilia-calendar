@@ -1,6 +1,6 @@
 /// <reference types="node" />
-// Accepting an invite while already in a calendar, and closing one's own calendar (ADR-0004
-// 邀請與加入, 關閉自己的行事曆), against the Firestore emulator with the product rules.
+// Accepting an invite while already in a calendar, and closing one's own calendar (ADR-0006,
+// ADR-0007), against the Firestore emulator with the product rules.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';

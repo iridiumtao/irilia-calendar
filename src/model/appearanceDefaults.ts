@@ -1,6 +1,6 @@
 import { MealColor, MealIcon, MealType, type CalendarLook, type HexColor, type ListColor } from './mealPlan';
 
-// The one set of default colors and icons for everything people can recolor (ADR-0004 外觀設定),
+// The one set of default colors and icons for everything people can recolor (ADR-0005),
 // from the design canvas "Meal plan app design" (Settings). The first screen, a stored look with
 // missing fields, and 「恢復原本樣子」 all use these. Types and constants only, so the data layer and
 // the UI can both import it. Fixed interface colors (buttons, lines, shadows) are not here: they stay

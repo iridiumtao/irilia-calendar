@@ -14,7 +14,7 @@
 
 ## Phase 0 測試
 
-`npm run test:phase0` 會自動啟動 Firebase Emulator、測試用 Metro 與裝置，跑完 [ADR-0001](docs/adr/0001-phased-mvp-roadmap.md#phase-0--technical-spike) Phase 0 的所有驗收項目，限時 30 分鐘。測試只連到本機 Emulator 的 `demo-irilia` 專案，不會碰到正式的 Firebase 專案。
+`npm run test:phase0` 會自動啟動 Firebase Emulator、測試用 Metro 與裝置，跑完 [路線圖](docs/roadmap.md#phase-0--technical-spike) Phase 0 的所有驗收項目，限時 30 分鐘。測試只連到本機 Emulator 的 `demo-irilia` 專案，不會碰到正式的 Firebase 專案。
 
 | 指令 | 範圍 |
 | --- | --- |
@@ -45,7 +45,9 @@
 
 ## 架構
 
-- [MVP 路線圖](docs/adr/0001-phased-mvp-roadmap.md)
+- [路線圖與進度](docs/roadmap.md)
+- [分階段開發的決策](docs/adr/0001-phased-mvp-roadmap.md)
 - [Firebase SDK 選型與離線驗證](docs/adr/0002-native-firebase-offline-persistence.md)
 - [衝突與寫入被拒的處理](docs/adr/0003-conflict-and-rejected-write-policy.md)
 - [資料模型與共用權限](docs/adr/0004-meal-plan-data-model-and-sharing.md)
+- [其他決策](docs/adr/README.md)

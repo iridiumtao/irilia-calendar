@@ -19,7 +19,7 @@ export type Calendar = {
   ownerUid: string;
   memberUids: string[]; // for "calendars I belong to" and Security Rules
   members: Record<string, Member>;
-  // Set when the owner gave this calendar up to join someone else's (ADR-0004 關閉自己的行事曆).
+  // Set when the owner gave this calendar up to join someone else's (ADR-0007).
   // Nothing is deleted; the app no longer opens it. Missing on calendars made before this existed.
   closedAt?: Timestamp | null;
 };
@@ -66,7 +66,7 @@ export enum MealIcon {
 
 export type HexColor = string; // '#RRGGBB'
 
-// calendars/{cid}/settings/look: the look every member sees (ADR-0004 外觀設定). Fields may be
+// calendars/{cid}/settings/look: the look every member sees (ADR-0005). Fields may be
 // missing; the app fills them from its built-in defaults (src/data/look.ts).
 export type CalendarLook = {
   // name: what the family calls this type instead of its default ("Takeout" for Eat out); absent or
@@ -112,7 +112,7 @@ export enum InviteStatus {
   Cancelled = 'cancelled',
 }
 
-// invites/{calendarId}_{email} (ADR-0004). The id is fixed so Security Rules can read it directly.
+// invites/{calendarId}_{email} (ADR-0006). The id is fixed so Security Rules can read it directly.
 export type Invite = {
   calendarId: string;
   email: string; // always lowercase

@@ -3,7 +3,7 @@ import type { ListKind } from './context';
 
 // Remembers on this phone when a calendar's meals or trips were last in sync with the server, so
 // after an app restart (even offline) the sync-status bar can say how old the view is, and an
-// empty day can read as "nothing planned" rather than "not downloaded yet" (ADR-0001 S4.2).
+// empty day can read as "nothing planned" rather than "not downloaded yet" (ADR-0009).
 // One small text file per Firebase app, user, calendar and list kind, holding an ISO time.
 // expo-file-system already ships inside Expo, so this adds no native module.
 //

@@ -39,4 +39,5 @@ Users are couples and families sharing a calendar. Design from what they experie
 - We use the pre-release Expo SDK 59.0.7 (npm `next` tag; `latest` is still 58.x) with React Native 0.89.1. These versions let iOS build with Swift Package Manager only, with no CocoaPods (`"useCocoaPods": false` in `app.json`). Do not add CocoaPods or a Podfile-based step; native iOS dependencies come in through Swift Package Manager.
 - `google-services.json` and `GoogleService-Info.plist` are gitignored and must exist in the repo root to build.
 - `/ios` and `/android` are generated and gitignored; change native settings through `app.json` config plugins.
-- Roadmap and architecture decisions: `docs/adr/`. Tick the checklist in ADR-0001 when an item is verified done.
+- Roadmap and progress: `docs/roadmap.md`. Tick an item there when it is verified done. The MVP is Phase 2 complete; Phases 3 and 4 come after it.
+- Architecture decisions: `docs/adr/`, one decision per file. Put a new decision in its own ADR rather than growing an existing one.

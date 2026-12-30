@@ -1,4 +1,4 @@
-// S2: rejected writes and the pending state, on a real Firestore SDK (ADR-0001 Phase 0).
+// S2: rejected writes and the pending state, on a real Firestore SDK (docs/roadmap.md Phase 0).
 import { adminGet, adminSet, user } from '../admin.mjs';
 import * as M from '../model.mjs';
 import { sleep } from './lib.mjs';

@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Phase 2 invite data functions (src/data/invites.ts) and the first sign-in with an invite waiting
-// (ADR-0004), against the Firestore emulator with the product rules. The rules themselves are tested
+// (ADR-0006), against the Firestore emulator with the product rules. The rules themselves are tested
 // in sharing.test.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
