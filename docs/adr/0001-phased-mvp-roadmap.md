@@ -82,6 +82,9 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [ ] 用 email 邀請與接受邀請
 - [ ] Owner / Editor / Viewer 權限
 - [ ] 替其他成員安排餐點
+  - [x] 資料層：`planMeal` 的 `ownerUid` 可以是其他現任成員；`mealsByDay` 把餐點整理成「每天 → 每位現任成員的那一餐」，被移出成員的餐點不給座位
+  - [x] Security Rules Emulator 測試：Owner／Editor 替別人排餐、改、勾選、刪除；可以替 Viewer 排餐但 Viewer 不能改；餐點不能轉給別人；不能替被移出的成員新排餐點（`test/arrangeMeals.test.ts`）
+  - [ ] 畫面：別人的座位可以排餐、空座位才顯示「安排餐點」（UI）
 - [ ] 改變角色與停止共用
 - [x] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作（`test/sharing.test.ts`；規則已寫好，資料函式與畫面還沒做）
 - [ ] 被移出的成員手機上已下載的內容仍可唯讀查看，並只收到一次說明
