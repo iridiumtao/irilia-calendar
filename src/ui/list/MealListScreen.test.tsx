@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MealColor, MealType, type Meal } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
-import type { Person } from '../people';
+import { ShowTypeNames, type Person } from '../people';
 import { MealListScreen } from './MealListScreen';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -46,9 +46,23 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof MealListScre
   return props;
 };
 
+const renderWithTypeNames = (props: React.ComponentProps<typeof MealListScreen>) =>
+  render(
+    <ShowTypeNames.Provider value={true}>
+      <MealListScreen {...props} />
+    </ShowTypeNames.Provider>,
+  );
+
 describe('MealListScreen', () => {
   beforeEach(() => setLanguageForTests('en'));
   afterEach(() => jest.useRealTimers());
+
+  it('hints the type in an empty name when type names are on', async () => {
+    const props = await setup({ meal: { ...meal, name: '' } });
+    expect(screen.getByPlaceholderText('What’s the plan?')).toBeTruthy();
+    await renderWithTypeNames(props);
+    expect(screen.getByPlaceholderText('Self cook').props.value).toBe('');
+  });
 
   it('lists items in the order they were added and ticks them', async () => {
     const { onToggle } = await setup();

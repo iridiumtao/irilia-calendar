@@ -366,7 +366,7 @@ const zhHant: Record<TextKey, string> = {
   keepSharing: '繼續共用',
   leaveCalendar: '離開這本行事曆',
   leaveTitle: '離開這本行事曆？',
-  leaveLine: '你之後不會再看到對方的規劃內容，但你的個人紀錄會保存。',
+  leaveLine: '離開後，你將無法再查看這本行事曆。你在這裡新增的餐點和清單會留在這本行事曆。',
   stay: '留下',
   leave: '離開',
   yourTrip: '你的清單',

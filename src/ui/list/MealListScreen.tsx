@@ -76,7 +76,8 @@ export function MealListScreen(props: MealListScreenProps) {
           <NameInput
             name={meal.name}
             label={t('mealName')}
-            placeholder={t('mealNamePlaceholder')}
+            // With type names on, an empty name shows the type as its hint; the name itself stays empty.
+            placeholder={mealTitle({ name: '', type: meal.type }) || t('mealNamePlaceholder')}
             onRename={props.onRename}
           />
         ) : (
