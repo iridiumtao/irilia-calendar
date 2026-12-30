@@ -87,7 +87,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] 接受前重新整理登入狀態，email 剛驗證過也能接受；未驗證時 `accept` 以 `EmailNotVerifiedError` 拒絕
   - [x] 邀請畫面、受邀畫面與「請先驗證 email」（UI）：成員頁的邀請表單，送出前重新整理登入狀態，未驗證時提示先驗證（PR #18）；第一次登入有邀請時的受邀畫面，未驗證時提示並可重寄連結（PR #16）
   - [ ] 重寄驗證信的狀態與等待時間（PR #19，見 ADR-0004「email 驗證」）
-    - [ ] 資料層：`resendVerification()` 回傳 `sent`／`alreadyVerified`／`tooSoon`／`offline`／`signedOut`／`failed`，兩次之間等一分鐘
+    - [x] 資料層：`resendVerification()` 回傳 `sent`／`alreadyVerified`／`tooSoon`／`offline`／`signedOut`／`failed`，兩次之間等一分鐘，每個帳號分開計算；`verificationRetryAfterMs()` 給倒數用（`src/auth/verificationEmail.test.ts`）
     - [ ] 受邀畫面與邀請表單改用它，寄出時提醒看垃圾郵件，按鈕顯示倒數（UI）
   - [ ] 從第二位使用者的角度調整登入與加入的流程（#17，見 ADR-0004「邀請流程的畫面」）
     - [ ] 只有自己一人時，顯示自己的 email 與「請對方用這個 email 邀請你」
@@ -96,18 +96,18 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [ ] 已有行事曆的使用者收到新邀請時的提示，接受後關閉自己那本、不合併（#20）
     - [x] 資料層：`useInvitesForMe` 列出寄給自己的待接受邀請；`switchToInvitedCalendar` 一個 batch 加入對方、關閉只有自己一人的那本（或退出別人的那本）、取消那本的待接受邀請；自己那本還有其他成員時拒絕；退出後重新打開自己那本；Security Rules 允許 Owner 關閉、重新打開，已關閉的不能加入（`test/switchCalendar.test.ts`）
     - [ ] 提示卡與加入前的確認（UI）
-- [ ] Owner / Editor / Viewer 權限
+- [x] Owner / Editor / Viewer 權限
   - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 ADR-0004 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
-  - [ ] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）
-- [ ] 替其他成員安排餐點
+  - [x] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）：單日彈窗、清單、待辦分頁與成員頁，Viewer 看得到但沒有修改的入口（`DayPopup`、`MealListScreen`、`todos`、`MembersScreen` 測試）
+- [x] 替其他成員安排餐點
   - [x] 資料層：`planMeal` 的 `ownerUid` 可以是其他現任成員；`mealsByDay` 把餐點整理成「每天 → 每位現任成員的那一餐」，被移出成員的餐點不給座位
   - [x] Security Rules Emulator 測試：Owner／Editor 替別人排餐、改、勾選、刪除；可以替 Viewer 排餐但 Viewer 不能改；餐點不能轉給別人；不能替被移出的成員新排餐點，也不能把他已刪除的餐點排回來（`test/arrangeMeals.test.ts`）
-  - [ ] 畫面：別人的座位可以排餐、空座位才顯示「安排餐點」（UI）
-- [ ] 改變角色與停止共用
+  - [x] 畫面：別人的座位可以排餐、空座位才顯示「安排餐點」（UI，單日彈窗與今日卡片）
+- [x] 改變角色與停止共用
   - [x] 資料層：`src/data/memberChanges.ts` Owner 改角色（只接受 Editor、Viewer）、停止共用（同一個 batch 移除成員並把他接受過的邀請改成 `cancelled`）、Editor 與 Viewer 自己退出（`npm run test:rules`）
   - [x] 退出或被移出時，開著的 App 在伺服器確認後重新開始：有待接受的邀請就等使用者選，否則打開或建立自己的行事曆
   - [x] 成員列表上的改角色、停止共用與退出（UI）
-- [x] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作（`test/sharing.test.ts`；規則已寫好，資料函式與畫面還沒做）
+- [x] Security Rules Emulator 測試：邀請只能由相同且已驗證的 email 使用一次；Viewer 無法寫入；被移出的成員讀不到新資料，既有資料保留；三位成員也能正常運作（`test/sharing.test.ts`）
 - [ ] 被移出的成員手機上已下載的內容仍可唯讀查看，並只收到一次說明
 - [ ] 共用外觀對所有成員生效；Viewer 只能看共用外觀，仍可改自己的主題顏色
 - [x] Security Rules Emulator 測試：Viewer 與非成員不能改 `settings/look`（`test/look.test.ts`）
