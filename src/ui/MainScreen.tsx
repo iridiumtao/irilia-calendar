@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { refreshEmailVerified, resendVerificationEmail } from '../auth/firebaseAuthService';
 import type { AuthUser } from '../auth/useAuthUser';
 import {
   addItem,
@@ -40,6 +41,7 @@ import { t } from './i18n';
 import { buildPeople, type Person } from './people';
 import { colors, fonts } from './theme';
 import { MembersScreen } from './members/MembersScreen';
+import { sendInvite } from './members/sendInvite';
 import { usePendingInvite } from './members/usePendingInvite';
 import { useListing } from './useListing';
 
@@ -224,12 +226,23 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           myEmail={user.email}
           pendingInvite={pendingInvite}
           onBack={closeMembers}
-          onInvite={(email) =>
-            user.email &&
-            inviteByEmail(ctx, user.email, email, Role.Editor).catch(() =>
-              Alert.alert(t('inviteNotSent'), t('inviteNotSentLine'), [{ text: t('ok') }]),
-            )
-          }
+          onInvite={(email) => {
+            const ownerEmail = user.email;
+            if (!ownerEmail) return;
+            void sendInvite({
+              ensureVerifiedEmail: refreshEmailVerified,
+              invite: () => inviteByEmail(ctx, ownerEmail, email, Role.Editor),
+            }).then((result) => {
+              if (result === 'notVerified') {
+                Alert.alert(t('inviteVerifyFirst'), t('inviteVerifyFirstLine', { email: ownerEmail }), [
+                  { text: t('resendVerification'), onPress: () => void resendVerificationEmail().catch(() => {}) },
+                  { text: t('ok') },
+                ]);
+              } else if (result === 'failed') {
+                Alert.alert(t('inviteNotSent'), t('inviteNotSentLine'), [{ text: t('ok') }]);
+              }
+            });
+          }}
           onCancelInvite={(email) => cancelInvite(firestore, calendarId, email).catch(notSaved)}
           onRole={(role) => people.partner && changeMemberRole(ctx, people.partner.uid, role).catch(notSaved)}
           onStopSharing={() => people.partner && stopSharing(ctx, people.partner.uid).catch(notSaved)}
