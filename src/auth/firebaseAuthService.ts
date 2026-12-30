@@ -45,7 +45,7 @@ let latestAuthUid: string | null = null;
 
 function toAuthUser(user: User | null): AuthUser | null {
   const displayName = signUpName.displayNameOf(user);
-  return user ? { uid: user.uid, email: user.email, displayName } : null;
+  return user ? { uid: user.uid, email: user.email, displayName, emailVerified: user.emailVerified } : null;
 }
 
 const subscribeToFirebaseAuth: SubscribeToAuth = (listener) => {
@@ -115,6 +115,9 @@ export async function refreshEmailVerified(): Promise<boolean> {
   const current = firebaseAuth.currentUser ?? user;
   if (!current.emailVerified) return false;
   await getIdToken(current, true);
+  // onAuthStateChanged doesn't fire for a newly verified email; tell the screens.
+  const updated = toAuthUser(current);
+  profileListeners.forEach((listener) => listener(updated));
   return true;
 }
 

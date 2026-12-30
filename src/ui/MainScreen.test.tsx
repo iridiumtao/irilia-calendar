@@ -18,10 +18,11 @@ jest.mock('../auth/firebaseAuthService', () => ({}));
 jest.mock('../calendar/useCalendar');
 jest.mock('../firebase', () => ({ firestore: {} }));
 jest.mock('./members/usePendingInvite', () => ({ usePendingInvite: () => null }));
+jest.mock('./invites/useSwitchInvites', () => ({ useSwitchInvites: () => ({ invites: [], accept: jest.fn() }) }));
 jest.mock('./settings/useLook');
 jest.mock('./useListing', () => ({ useListing: () => ({ docs: [] }) }));
 
-const user = { uid: 'mia', email: 'mia@example.test', displayName: 'Mia' };
+const user = { uid: 'mia', email: 'mia@example.test', displayName: 'Mia', emailVerified: true };
 const before = {
   ...DEFAULT_LOOK,
   types: {

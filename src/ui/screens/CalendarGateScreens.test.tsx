@@ -49,7 +49,11 @@ describe('calendar gate screens', () => {
         invites: [invite('mia@example.test')],
         onAccept: jest.fn(async () => {}),
         onStartOwnCalendar: jest.fn(),
-        onResendVerification: jest.fn(async () => {}),
+        emailVerified: true,
+        verifyLink: {
+          resend: jest.fn(async () => ({ status: 'sent' as const, email: 'me@example.test', retryAfterMs: 60_000 })),
+          retryAfterMs: jest.fn(() => 0),
+        },
         onSignOut: jest.fn(),
         signingOut: false,
         ...overrides,
@@ -84,8 +88,17 @@ describe('calendar gate screens', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Join' }));
       expect(await screen.findByText('Verify your email first')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Send the link again' }));
-      expect(props.onResendVerification).toHaveBeenCalled();
-      expect(await screen.findByText(/Check your inbox/)).toBeTruthy();
+      expect(props.verifyLink.resend).toHaveBeenCalled();
+      expect(await screen.findByText(/Sent to me@example.test/)).toBeTruthy();
+      // A minute before the next send, counted down on the button.
+      expect(screen.getByRole('button', { name: 'Send again in 60s' })).toBeDisabled();
+    });
+
+    it('asks to verify before the first tap when the email isn’t verified yet', async () => {
+      const { view } = renderInvites({ emailVerified: false });
+      await view;
+      expect(screen.getByText('Verify your email first')).toBeTruthy();
+      expect(screen.getByText(/Open the link we sent to me@example.test, then come back and tap Join/)).toBeTruthy();
     });
 
     it('says to try again when joining fails for another reason', async () => {

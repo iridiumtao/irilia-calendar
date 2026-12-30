@@ -14,25 +14,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { can } from '../../calendar/permissions';
 import { Role } from '../../model/mealPlan';
 import { Button } from '../components/Button';
+import { VerifyNotice, type VerifyLink } from '../components/VerifyNotice';
 import { EdgeSwipeBack } from '../components/gestures';
 import { Paws } from '../components/Paws';
 import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
-import { CheckIcon, ChevronIcon } from '../icons';
+import { CheckIcon, ChevronIcon, SlidersIcon } from '../icons';
 import type { People, Person } from '../people';
 import { cjkText, colors, fonts } from '../theme';
 
 type MembersScreenProps = {
   people: People;
   myEmail: string | null;
+  emailVerified: boolean;
+  verifyLink: VerifyLink;
   pendingInvite: string | null; // the email of the invite waiting to be accepted
   onBack: () => void;
   onInvite: (email: string) => void;
   onCancelInvite: (email: string) => void;
+  onShareInvite: (email: string) => void;
   onRole: (role: Role.Editor | Role.Viewer) => void;
   onStopSharing: () => void;
   onLeave: () => void;
-  onSignOut: () => void;
   onOpenSettings: () => void;
 };
 
@@ -69,10 +72,20 @@ export function MembersScreen(props: MembersScreenProps) {
         behavior="padding"
       >
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-          <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
-            <ChevronIcon direction="left" size={22} color={colors.ink} />
-            <Text style={styles.backText}>{t('backToCalendar')}</Text>
-          </Tap>
+          <View style={styles.topBar}>
+            <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
+              <ChevronIcon direction="left" size={22} color={colors.ink} />
+              <Text style={styles.backText}>{t('backToCalendar')}</Text>
+            </Tap>
+            <Tap
+              accessibilityRole="button"
+              accessibilityLabel={t('settingsTitle')}
+              onPress={props.onOpenSettings}
+              style={styles.settings}
+            >
+              <SlidersIcon size={24} color={colors.ink} />
+            </Tap>
+          </View>
           <Text accessibilityRole="header" style={styles.title}>
             {t('whosAtTheTable')}
           </Text>
@@ -116,9 +129,12 @@ export function MembersScreen(props: MembersScreenProps) {
               // A fresh form once an invite is sent or cancelled, without the last note.
               key={pendingInvite ?? ''}
               myEmail={props.myEmail}
+              emailVerified={props.emailVerified}
+              verifyLink={props.verifyLink}
               pendingInvite={pendingInvite}
               onInvite={props.onInvite}
               onCancelInvite={props.onCancelInvite}
+              onShareInvite={props.onShareInvite}
             />
           )}
 
@@ -132,9 +148,6 @@ export function MembersScreen(props: MembersScreenProps) {
               />
             </View>
           )}
-
-          <Button label={t('settingsTitle')} variant="text" onPress={props.onOpenSettings} style={styles.signOut} />
-          <Button label={t('signOut')} variant="text" onPress={props.onSignOut} style={styles.settingsGap} />
         </ScrollView>
 
         {asking === 'stop' && partner && (
@@ -231,9 +244,12 @@ const EMAIL = /^\S+@\S+\.\S+$/;
 
 function InviteForm(props: {
   myEmail: string | null;
+  emailVerified: boolean;
+  verifyLink: VerifyLink;
   pendingInvite: string | null;
   onInvite: (email: string) => void;
   onCancelInvite: (email: string) => void;
+  onShareInvite: (email: string) => void;
 }) {
   const { myEmail, pendingInvite } = props;
   const [email, setEmail] = useState('');
@@ -246,6 +262,8 @@ function InviteForm(props: {
           {t('inviteSent')}
         </Text>
         <Text style={styles.line}>{t('waitingFor', { email: pendingInvite })}</Text>
+        {/* The app sends no email, so the owner passes the invite on through any app. */}
+        <Button label={t('sendInvite')} variant="outline" onPress={() => props.onShareInvite(pendingInvite)} />
         <Button label={t('cancelInvite')} variant="text" onPress={() => props.onCancelInvite(pendingInvite)} />
       </View>
     );
@@ -269,6 +287,14 @@ function InviteForm(props: {
         </Text>
         <Text style={styles.line}>{t('inviteLine')}</Text>
       </View>
+      {/* Said before they type, not after Send fails: Security Rules need a verified email (#17). */}
+      {!props.emailVerified && myEmail && (
+        <VerifyNotice
+          title={t('inviteVerifyFirst')}
+          line={t('inviteVerifyBefore', { email: myEmail })}
+          link={props.verifyLink}
+        />
+      )}
       <Text style={styles.label}>{t('email')}</Text>
       <TextInput
         accessibilityLabel={t('email')}
@@ -293,6 +319,15 @@ function InviteForm(props: {
           {note}
         </Text>
       ) : null}
+      {/* Someone who signed up first can't join until the other person invites the right email. */}
+      {myEmail && (
+        <View style={styles.joinSomeone}>
+          <Text accessibilityRole="header" style={styles.heading}>
+            {t('joinSomeoneTitle')}
+          </Text>
+          <Text style={styles.line}>{t('joinSomeoneLine', { email: myEmail })}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -340,6 +375,8 @@ const card = {
 const styles = StyleSheet.create({
   page: { ...StyleSheet.absoluteFill, zIndex: 20, elevation: 20, backgroundColor: colors.card },
   fill: { flex: 1 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: 14 },
+  settings: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   back: {
     alignSelf: 'flex-start',
     height: 44,
@@ -435,6 +472,7 @@ const styles = StyleSheet.create({
   },
   radioOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   inviteIntro: { gap: 4 },
+  joinSomeone: { marginTop: 16, gap: 4 },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.ink },
   input: {
     height: 52,
@@ -449,8 +487,6 @@ const styles = StyleSheet.create({
   note: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
   // Only as wide as its words, like Sign out, so a stray tap beside it does nothing.
   endButton: { alignSelf: 'center' },
-  signOut: { marginTop: 28, alignSelf: 'center' },
-  settingsGap: { marginTop: 4, alignSelf: 'center' },
   layer: { ...StyleSheet.absoluteFill, zIndex: 5, alignItems: 'center', justifyContent: 'center' },
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
   dialog: {

@@ -14,14 +14,16 @@ const setup = async (people: Partial<People>, overrides: Partial<React.Component
   const props = {
     people: { me: mia, partner: leo, myRole: Role.Owner, partnerRole: Role.Editor, canEdit: true, ...people },
     myEmail: 'mia@example.test',
+    emailVerified: true,
+    verifyLink: { resend: jest.fn(), retryAfterMs: () => 0 },
     pendingInvite: null,
     onBack: jest.fn(),
     onInvite: jest.fn(),
     onCancelInvite: jest.fn(),
+    onShareInvite: jest.fn(),
     onRole: jest.fn(),
     onStopSharing: jest.fn(),
     onLeave: jest.fn(),
-    onSignOut: jest.fn(),
     onOpenSettings: jest.fn(),
     ...overrides,
   };
@@ -62,32 +64,52 @@ describe('MembersScreen', () => {
     const input = screen.getByLabelText('Email');
 
     await fireEvent.changeText(input, 'leo');
-    await fireEvent.press(screen.getByText('Send invite'));
+    await fireEvent.press(screen.getByText('Copy invite'));
     expect(screen.getByText('Enter a full email address, like name@example.com.')).toBeTruthy();
 
     await fireEvent.changeText(input, 'MIA@example.test');
-    await fireEvent.press(screen.getByText('Send invite'));
+    await fireEvent.press(screen.getByText('Copy invite'));
     expect(screen.getByText('That’s your own email. Enter the other person’s email.')).toBeTruthy();
     expect(onInvite).not.toHaveBeenCalled();
 
     await fireEvent.changeText(input, ' leo@example.test ');
-    await fireEvent.press(screen.getByText('Send invite'));
+    await fireEvent.press(screen.getByText('Copy invite'));
     expect(onInvite).toHaveBeenCalledWith('leo@example.test');
+  });
+
+  it('asks an owner with an unverified email to verify before inviting', async () => {
+    await setup({ partner: null, partnerRole: null }, { emailVerified: false });
+    expect(screen.getByText('Open the link we sent to mia@example.test. Then you can invite someone.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send the link again' })).toBeTruthy();
+  });
+
+  it('tells someone alone which email to be invited at', async () => {
+    await setup({ partner: null, partnerRole: null });
+    expect(
+      screen.getByText('Ask them to invite mia@example.test. Their invite will show on your calendar.'),
+    ).toBeTruthy();
   });
 
   it('shows a sent invite on the seat and can cancel it', async () => {
     const { onCancelInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: 'leo@example.test' });
     expect(screen.getAllByText('Invite sent')).toHaveLength(2);
-    expect(screen.getByText('Waiting for leo@example.test to join.')).toBeTruthy();
+    // The app sends no email, so the owner is told to pass the address on.
+    expect(screen.getByText(/Waiting for leo@example.test to join. Irilia doesn’t send them an email/)).toBeTruthy();
     expect(screen.queryByLabelText('Email')).toBeNull();
     await fireEvent.press(screen.getByText('Cancel invite'));
     expect(onCancelInvite).toHaveBeenCalledWith('leo@example.test');
   });
 
+  it('can share a sent invite again', async () => {
+    const { onShareInvite } = await setup({ partner: null, partnerRole: null }, { pendingInvite: 'leo@example.test' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Copy invite' }));
+    expect(onShareInvite).toHaveBeenCalledWith('leo@example.test');
+  });
+
   it('starts a clean form once the invite is cancelled', async () => {
     const props = await setup({ partner: null, partnerRole: null });
     await fireEvent.changeText(screen.getByLabelText('Email'), 'leo@example.test');
-    await fireEvent.press(screen.getByText('Send invite'));
+    await fireEvent.press(screen.getByText('Copy invite'));
     await screen.rerender(<MembersScreen {...props} pendingInvite="leo@example.test" />);
     await screen.rerender(<MembersScreen {...props} pendingInvite={null} />);
     expect(screen.queryByText('Invite sent to leo@example.test.')).toBeNull();
@@ -109,6 +131,6 @@ describe('MembersScreen', () => {
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(screen.queryByText('Leave this calendar')).toBeNull();
     expect(screen.queryByLabelText('Email')).toBeNull();
-    expect(screen.getByText('Sign out')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
   });
 });

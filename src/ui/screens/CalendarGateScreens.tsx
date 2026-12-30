@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChoiceInProgressError, EmailNotVerifiedError } from '../../calendar/myCalendar';
 import { Role, type InviteEntry } from '../../model/mealPlan';
 import { Button } from '../components/Button';
+import { VerifyNotice, type VerifyLink } from '../components/VerifyNotice';
 import { t } from '../i18n';
 import { colors, fonts } from '../theme';
 
@@ -47,22 +48,28 @@ export function CalendarErrorScreen({ onRetry, onSignOut, signingOut }: SignOutP
 
 type InviteScreenProps = SignOutProps & {
   email: string | null; // the signed-in email, where the verification link goes
+  emailVerified: boolean;
   invites: InviteEntry[];
   onAccept: (invite: InviteEntry) => Promise<void>;
   onStartOwnCalendar: () => void;
-  onResendVerification: () => Promise<void>;
+  verifyLink: VerifyLink;
 };
 
 type Note = 'verify' | 'joinFailed' | null;
 
 // First sign-in with invites waiting (ADR-0004): show who each is from and let the user choose.
-// Never accepts for them. Accepting needs a verified email and a connection; both failures say what
-// to do. After a successful accept the screen stays, busy, until the calendar opens.
+// Never accepts for them. Accepting needs a verified email and a connection. An unverified email is
+// said up front, not after a failed tap (#17). After a successful accept the screen stays, busy,
+// until the calendar opens.
 export function InviteScreen(props: InviteScreenProps) {
-  const { invites, onSignOut, signingOut } = props;
+  const { invites, emailVerified, onSignOut, signingOut } = props;
   const [joining, setJoining] = useState<string | null>(null);
-  const [note, setNote] = useState<Note>(null);
-  const [resend, setResend] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [note, setNote] = useState<Note>(emailVerified ? null : 'verify');
+
+  // Verified meanwhile (accepting refreshes the sign-in): the reminder has done its job.
+  useEffect(() => {
+    if (emailVerified) setNote((current) => (current === 'verify' ? null : current));
+  }, [emailVerified]);
 
   const accept = (invite: InviteEntry) => {
     setJoining(invite.id);
@@ -75,14 +82,6 @@ export function InviteScreen(props: InviteScreenProps) {
     });
   };
 
-  const sendLink = () => {
-    setResend('sending');
-    props.onResendVerification().then(
-      () => setResend('sent'),
-      () => setResend('failed'),
-    );
-  };
-
   const choosing = joining !== null;
 
   return (
@@ -92,12 +91,18 @@ export function InviteScreen(props: InviteScreenProps) {
       </Text>
       <Text style={styles.line}>{t('invitedLine')}</Text>
 
+      {note === 'verify' && (
+        <VerifyNotice
+          title={t('verifyEmailTitle')}
+          line={t('verifyEmailLine', { email: props.email ?? '' })}
+          link={props.verifyLink}
+        />
+      )}
+
       {invites.map((invite) => (
         <View key={invite.id} style={styles.invite}>
           <Text style={styles.inviteFrom}>{t('invitedBy', { email: invite.invitedByEmail })}</Text>
-          <Text style={styles.inviteRole}>
-            {t(invite.role === Role.Viewer ? 'roleViewerLine' : 'roleEditorLine')}
-          </Text>
+          <Text style={styles.inviteRole}>{t(invite.role === Role.Viewer ? 'roleViewerLine' : 'roleEditorLine')}</Text>
           <Button
             // Spoken with who it is from, since there can be more than one.
             label={invites.length > 1 ? t('acceptInviteFrom', { email: invite.invitedByEmail }) : t('acceptInvite')}
@@ -108,23 +113,6 @@ export function InviteScreen(props: InviteScreenProps) {
         </View>
       ))}
 
-      {note === 'verify' && (
-        <View accessibilityRole="alert" style={styles.notice}>
-          <Text style={styles.noticeTitle}>{t('verifyEmailTitle')}</Text>
-          <Text style={styles.noticeLine}>{t('verifyEmailLine', { email: props.email ?? '' })}</Text>
-          {resend === 'sent' ? (
-            <Text style={styles.noticeLine}>{t('verificationSent')}</Text>
-          ) : (
-            <Button
-              label={t('resendVerification')}
-              variant="outline"
-              onPress={sendLink}
-              busy={resend === 'sending'}
-            />
-          )}
-          {resend === 'failed' && <Text style={styles.noticeLine}>{t('verificationNotSent')}</Text>}
-        </View>
-      )}
       {note === 'joinFailed' && (
         <Text accessibilityRole="alert" style={styles.line}>
           {t('joinFailed')}
@@ -174,7 +162,4 @@ const styles = StyleSheet.create({
   },
   inviteFrom: { fontFamily: fonts.bodyBold, fontSize: 18, lineHeight: 24, color: colors.ink },
   inviteRole: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.inkSoft },
-  notice: { alignSelf: 'stretch', padding: 18, borderRadius: 28, backgroundColor: colors.selected, gap: 8 },
-  noticeTitle: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23, color: colors.ink },
-  noticeLine: { fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.ink },
 });

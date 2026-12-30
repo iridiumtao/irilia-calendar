@@ -7,11 +7,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   checkUnsyncedChanges,
   refreshEmailVerified,
-  resendVerificationEmail,
+  resendVerification,
   signInWithEmail,
   signOutOfAccount,
   signUpWithEmail,
   subscribeToAuth,
+  verificationRetryAfterMs,
 } from './src/auth/firebaseAuthService';
 import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
 import { useMyCalendar } from './src/calendar/useMyCalendar';
@@ -25,6 +26,7 @@ import { useSignOut } from './src/ui/useSignOut';
 
 const signOutDeps = { checkUnsyncedChanges, signOut: signOutOfAccount };
 const calendarDeps = firestoreCalendarDeps(firestore, refreshEmailVerified);
+const verifyLink = { resend: resendVerification, retryAfterMs: verificationRetryAfterMs };
 
 // Two gates, once Firebase has started: who is signed in (useAuthUser), then which calendar is
 // theirs (useMyCalendar).
@@ -75,19 +77,19 @@ function SignedIn({ user }: { user: AuthUser }) {
     return (
       <InviteScreen
         email={user.email}
+        emailVerified={user.emailVerified}
         invites={calendar.invites}
         onAccept={calendar.accept}
         onStartOwnCalendar={calendar.startOwnCalendar}
-        // TODO(UI): switch to resendVerification() and disable the button for 60 s after each send,
-        // with a countdown from verificationRetryAfterMs() (src/auth/verificationEmail.ts).
-        onResendVerification={resendVerificationEmail}
+        verifyLink={verifyLink}
         onSignOut={signOut}
         signingOut={busy}
       />
     );
   }
 
-  return <MainScreen user={user} calendarId={calendar.calendarId} onSignOut={signOut} />;
+  // Keyed by calendar, so nothing open in one calendar stays open after switching to another.
+  return <MainScreen key={calendar.calendarId} user={user} calendarId={calendar.calendarId} onSignOut={signOut} />;
 }
 
 const styles = StyleSheet.create({

@@ -126,15 +126,17 @@ const DayCell = memo(function DayCell(props: DayCellProps) {
               style={[
                 [styles.bag, { borderColor: background }],
                 styles.theirBag,
+                // Each person's own colour, as chosen in Settings.
+                { backgroundColor: people.partner?.dot ?? colors.partnerSoft },
                 iShop ? styles.theirBagShifted : null,
               ]}
             >
-              {!iShop && <BagIcon size={11} color={colors.inkSoft} />}
+              {!iShop && <BagIcon size={11} color={people.partner?.dotInk ?? colors.inkSoft} />}
             </View>
           )}
           {iShop && (
-            <View style={[[styles.bag, { borderColor: background }], styles.myBag]}>
-              <BagIcon size={11} color={colors.onDark} />
+            <View style={[[styles.bag, { borderColor: background }], styles.myBag, { backgroundColor: people.me.dot }]}>
+              <BagIcon size={11} color={people.me.dotInk} />
             </View>
           )}
         </View>

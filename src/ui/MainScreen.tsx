@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, StyleSheet, Text, View } from 'react-native';
+import { Alert, BackHandler, Share, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { refreshEmailVerified, resendVerificationEmail } from '../auth/firebaseAuthService';
+import { refreshEmailVerified, resendVerification, verificationRetryAfterMs } from '../auth/firebaseAuthService';
 import type { AuthUser } from '../auth/useAuthUser';
 import {
   addItem,
@@ -51,8 +51,16 @@ import { sendInvite } from './members/sendInvite';
 import { usePendingInvite } from './members/usePendingInvite';
 import { useListing } from './useListing';
 import { useLook } from './settings/useLook';
+import { inviteShareText } from './appLinks';
+import { InviteCard, SwitchDialog, type SwitchFrom } from './invites/SwitchInvite';
+import { useSwitchInvites } from './invites/useSwitchInvites';
+import type { VerifyLink } from './components/VerifyNotice';
 
 const NO_MEMBERS: never[] = [];
+const verifyLink: VerifyLink = {
+  resend: () => resendVerification(),
+  retryAfterMs: () => verificationRetryAfterMs(),
+};
 
 // One listen function for the app's lifetime, as useCalendar asks.
 const listenCalendar = firestoreListenCalendar(firestore);
@@ -125,6 +133,39 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
   const owner = people.myRole === Role.Owner;
   const pendingInvite = usePendingInvite(calendarId, membersOpen && owner);
 
+  // An invite while already in a calendar (#17 case C). "Not now" hides it until the app opens again.
+  const switchInvites = useSwitchInvites(user, {
+    calendarId,
+    myRole: people.myRole,
+    memberCount: info?.members.length ?? 0,
+    myName: people.me.name,
+  });
+  const [laterIds, setLaterIds] = useState<string[]>([]);
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
+  const shownInvite = info ? switchInvites.invites.find((invite) => !laterIds.includes(invite.id)) : undefined;
+  const switchInvite = switchInvites.invites.find((invite) => invite.id === switchingId);
+  const switchFrom: SwitchFrom = !people.myRole
+    ? null
+    : !owner
+      ? 'member'
+      : (info?.members.length ?? 0) > 1
+        ? 'shared'
+        : 'own';
+  const shownInviteId = shownInvite?.id;
+  const inviteBanner = useMemo(
+    () =>
+      shownInvite ? (
+        <InviteCard
+          invite={shownInvite}
+          onLook={() => setSwitchingId(shownInvite.id)}
+          onLater={() => setLaterIds((ids) => [...ids, shownInvite.id])}
+        />
+      ) : null,
+    // By id, so the memoised calendar isn't redrawn on every render.
+    [shownInviteId, shownInvite?.invitedByEmail],
+  );
+  const closeSwitch = useCallback(() => setSwitchingId(null), []);
+
   // Android's back from the Shopping tab goes to the Calendar, as tabs do, instead of leaving the
   // app. Open pages and pop-ups handle back themselves first; returning false passes it on.
   useEffect(() => {
@@ -142,9 +183,15 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
   };
 
+  // Irilia sends no email (ADR-0004), so the owner passes the invite on through the phone's share
+  // sheet, which also offers Copy. Closing it without sharing is fine; the invite is saved either way.
+  const shareInvite = (email: string) => {
+    Share.share({ message: inviteShareText(t('inviteMessage', { email })) }).catch(() => {});
+  };
+
   // While a day, a trip or the sharing page is open, screen readers stay inside it.
   const behind =
-    openDay || openTripId || membersOpen
+    openDay || openTripId || membersOpen || switchingId
       ? ({ importantForAccessibility: 'no-hide-descendants', accessibilityElementsHidden: true } as const)
       : {};
 
@@ -188,6 +235,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             onOpenTrip={openTripById}
             onOpenMembers={openMembers}
             header={null}
+            banner={inviteBanner}
           />
         ) : (
           <TodosScreen
@@ -263,6 +311,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
         <MembersScreen
           people={people}
           myEmail={user.email}
+          emailVerified={user.emailVerified}
+          verifyLink={verifyLink}
           pendingInvite={pendingInvite}
           onBack={closeMembers}
           onOpenSettings={() => setSettingsOpen(true)}
@@ -273,10 +323,12 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
               ensureVerifiedEmail: refreshEmailVerified,
               invite: () => inviteByEmail(ctx, ownerEmail, email, Role.Editor),
             }).then((result) => {
-              if (result === 'notVerified') {
+              if (result === 'sent') {
+                shareInvite(email);
+              } else if (result === 'notVerified') {
                 Alert.alert(t('inviteVerifyFirst'), t('inviteVerifyFirstLine', { email: ownerEmail }), [
-                  // TODO(UI): switch to resendVerification() and block rapid taps for 60 s (src/auth/verificationEmail.ts).
-                  { text: t('resendVerification'), onPress: () => void resendVerificationEmail().catch(() => {}) },
+                  // resendVerification waits a minute between sends by itself.
+                  { text: t('resendVerification'), onPress: () => void resendVerification().catch(() => {}) },
                   { text: t('ok') },
                 ]);
               } else if (result === 'failed') {
@@ -285,11 +337,11 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             });
           }}
           onCancelInvite={(email) => cancelInvite(firestore, calendarId, email).catch(notSaved)}
+          onShareInvite={shareInvite}
           onRole={(role) => people.partner && changeMemberRole(ctx, people.partner.uid, role).catch(notSaved)}
           onStopSharing={() => people.partner && stopSharing(ctx, people.partner.uid).catch(notSaved)}
           // Once the server confirms, the calendar gate opens your own calendar (or an invite).
           onLeave={() => leaveCalendar(ctx).catch(notSaved)}
-          onSignOut={onSignOut}
         />
       )}
       {settingsOpen && (
@@ -316,10 +368,21 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
           }}
           onOpenLicenses={() => setLicensesOpen(true)}
+          onSignOut={onSignOut}
           onBack={() => setSettingsOpen(false)}
         />
       )}
       {licensesOpen && <LicensesScreen background={look.background} onBack={() => setLicensesOpen(false)} />}
+      {switchInvite && (
+        <SwitchDialog
+          invite={switchInvite}
+          from={switchFrom}
+          myEmail={user.email}
+          verifyLink={verifyLink}
+          onSwitch={() => switchInvites.accept(switchInvite)}
+          onClose={closeSwitch}
+        />
+      )}
     </View>
   );
 }
