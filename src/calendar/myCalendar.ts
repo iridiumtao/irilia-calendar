@@ -37,6 +37,16 @@ export type CalendarState =
       accept: (invite: InviteEntry) => Promise<void>;
       startOwnCalendar: () => void;
     }
+  | {
+      // Removed from this calendar (ADR-0004 被移出之後): the app stays on it, read-only, online or
+      // offline, until the user moves on. Show what was downloaded with readRemovedCalendar and the
+      // record from useRemovedCalendars; offer no edits. moveOn continues as on a first sign-in: an
+      // invite waiting for them, their own calendar, or a new one. Joining this calendar again (from
+      // another phone, or re-invited and accepted) opens it as usual.
+      status: 'removed';
+      calendarId: string;
+      moveOn: () => void;
+    }
   | { status: 'error'; retry: () => void };
 
 // The user already chose on this prompt: an accept is in flight, or they started their own calendar.
@@ -69,6 +79,17 @@ export type MyCalendarDeps = {
   ensureVerifiedEmail: () => Promise<boolean>;
   // Opens the user's own closed calendar again, for when they have no other calendar left.
   reopen: (uid: string) => Promise<void>;
+  // The calendar that was open is no longer in the server's list: the user left it or was removed
+  // (ADR-0004 被移出之後). Called once per disappearance. src/data/calendars.ts records it as a
+  // removal, which frozenOn then names, unless the user left on this phone.
+  gone?: (uid: string, calendarId: string) => void;
+  // The calendar last confirmed open, kept on the phone, so a removal is found after a restart even
+  // when the calendar is no longer in the cache. rememberOpen is called when the server confirms one.
+  rememberedOpen?: (uid: string) => string | null;
+  rememberOpen?: (uid: string, calendarId: string) => void;
+  // The removed calendar the app stays on, or null; moveOn leaves it for good.
+  frozenOn?: (uid: string) => string | null;
+  moveOn?: (uid: string, calendarId: string) => void;
   // A switch to an invited calendar on its way (src/calendar/switchTracker.ts). While it is, a list
   // without the open calendar is the switch showing locally, not the user having no calendar.
   switches?: { active: () => boolean; onSettled: (listener: () => void) => () => void };
@@ -87,7 +108,8 @@ const sameState = (a: CalendarState | null, b: CalendarState) =>
   a !== null &&
   a.status === b.status &&
   a.status !== 'invited' &&
-  (a.status !== 'ready' || b.status !== 'ready' || a.calendarId === b.calendarId);
+  (a.status !== 'ready' || b.status !== 'ready' || a.calendarId === b.calendarId) &&
+  (a.status !== 'removed' || b.status !== 'removed' || a.calendarId === b.calendarId);
 
 // Watches one sign-in session. Returns stop; after it, every late callback is ignored.
 //
@@ -100,6 +122,9 @@ const sameState = (a: CalendarState | null, b: CalendarState) =>
 //   later write is rejected by Security Rules, and that phone asks the server again and opens
 //   the calendar the other phone created.
 // - A new calendar is ready only once the server confirms it, not when the local write shows up.
+// - When the server stops listing the calendar last open (kept on the phone across restarts),
+//   deps.gone is told once. Left on this phone: this starts over as on a first sign-in. Removed: it
+//   stays on that calendar in the 'removed' state, online or offline, until the user moves on.
 // - The name is read when creating, so a name update does not restart anything.
 export function watchMyCalendar(
   deps: MyCalendarDeps,
@@ -117,6 +142,8 @@ export function watchMyCalendar(
   let failed = false;
   let readyId: string | null = null;
   let hadCalendar = false; // a calendar was open; kept while a cached list hides it, until the server answers
+  // The calendar last confirmed open, until the server stops listing it; kept on the phone.
+  let lastOpenId: string | null = deps.rememberedOpen?.(uid) ?? null;
   let last: CalendarState | null = null;
   let lastSnapshot: CalendarsSnapshot | null = null; // looked at again once a switch settles
 
@@ -126,13 +153,28 @@ export function watchMyCalendar(
     onState(state);
   };
 
-  const open = (calendarId: string) => {
+  // fromServer: the server's list holds it now, so it is remembered as the calendar last open.
+  const open = (calendarId: string, fromServer: boolean) => {
     failed = false;
     invited = null;
     readyId = calendarId;
     hadCalendar = true;
+    lastOpenId = calendarId;
+    if (fromServer) deps.rememberOpen?.(uid, calendarId);
     emit({ status: 'ready', calendarId });
   };
+
+  const removedState = (calendarId: string): CalendarState => ({
+    status: 'removed',
+    calendarId,
+    moveOn: () => moveOn(calendarId),
+  });
+
+  function moveOn(calendarId: string) {
+    if (!active) return;
+    deps.moveOn?.(uid, calendarId);
+    retry();
+  }
 
   const fail = () => {
     failed = true;
@@ -147,7 +189,7 @@ export function watchMyCalendar(
       // The listener may have opened the calendar meanwhile; never replace that with an error.
       if (!active || readyId !== null) return;
       if (found) {
-        open(found.id);
+        open(found.id, true);
         return;
       }
       // The user closed their own calendar to join someone else's, then left that one: their own
@@ -163,11 +205,11 @@ export function watchMyCalendar(
         // Another phone of this account may have reopened it first; then it is open on the server.
         const again = pickCalendar(await deps.findOnServer(uid));
         if (!active || readyId !== null) return;
-        if (again) open(again.id);
+        if (again) open(again.id, true);
         else fail();
         return;
       }
-      if (active && readyId === null) open(closed.id);
+      if (active && readyId === null) open(closed.id, true);
     } catch {
       if (active && readyId === null) fail();
     }
@@ -242,12 +284,29 @@ export function watchMyCalendar(
   function onSnapshot(snapshot: CalendarsSnapshot) {
     if (!active) return;
     lastSnapshot = snapshot;
+    // Gone means not listed at all; the user's own calendar closed to join another stays listed.
+    if (snapshot.fromServer && lastOpenId !== null && !snapshot.calendars.some((c) => c.id === lastOpenId)) {
+      const goneId = lastOpenId;
+      lastOpenId = null;
+      deps.gone?.(uid, goneId);
+      if (!active) return;
+    }
+    // Removed: stay there whatever the list says, until the user moves on. The data layer forgets
+    // the removal once the server lists that calendar again, and it then opens below.
+    const frozen = deps.frozenOn?.(uid) ?? null;
+    if (frozen !== null) {
+      readyId = null;
+      hadCalendar = false;
+      invited = null;
+      emit(removedState(frozen));
+      return;
+    }
     const picked = pickCalendar(snapshot.calendars);
     // Switching: keep the open calendar until the server answers. If it refuses, the open calendar
     // comes back; if it accepts, the new one is listed and opens below.
     if (readyId !== null && !picked && deps.switches?.active()) return;
     if (picked && (!picked.pendingWrite || picked.id === readyId)) {
-      open(picked.id);
+      open(picked.id, snapshot.fromServer);
       return;
     }
     if (failed) return;
@@ -284,7 +343,8 @@ export function watchMyCalendar(
     subscribe();
   }
 
-  emit({ status: 'loading' });
+  const frozenAtStart = deps.frozenOn?.(uid) ?? null;
+  emit(frozenAtStart !== null ? removedState(frozenAtStart) : { status: 'loading' });
   subscribe();
   const stopSwitches = deps.switches?.onSettled(() => {
     if (lastSnapshot) onSnapshot(lastSnapshot);

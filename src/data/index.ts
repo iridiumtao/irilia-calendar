@@ -19,6 +19,10 @@
 //
 // listenCalendar reports the calendar's members and the signed-in user's role; pass the role to
 // can() in src/calendar/permissions.ts to decide what the UI offers (ADR-0004).
+//
+// removedCalendarsFor keeps the calendars the user was removed from, for useRemovedCalendars (the
+// one-time notice); readRemovedCalendar reads what was downloaded of one, read-only, from the cache
+// (ADR-0004 被移出之後).
 export type { CalendarContext, ListKind } from './context';
 export { addItem, removeItem, setItemDone, type ListRef } from './items';
 export type { Listing } from './lists';
@@ -29,6 +33,7 @@ export {
   createMyCalendar,
   findMyCalendarsOnServer,
   firestoreCalendarDeps,
+  listenMyCalendarsKeepingRemovals,
   firestoreListenCalendar,
   listenCalendar,
   listenMyCalendars,
@@ -45,6 +50,12 @@ export {
   normalizeEmail,
 } from './invites';
 export { changeMemberRole, leaveCalendar, stopSharing } from './memberChanges';
+export {
+  clearRemovedCalendars,
+  readRemovedCalendar,
+  removedCalendarsFor,
+  type ReadOnlyCalendar,
+} from './removedCalendars';
 export { OwnCalendarSharedError, switchToInvitedCalendar, type CurrentCalendar } from './switchCalendar';
 export {
   DEFAULT_LOOK,
