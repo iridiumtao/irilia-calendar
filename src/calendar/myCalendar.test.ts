@@ -47,6 +47,7 @@ function setup(options: SetupOptions = {}) {
     accept: jest.fn(async () => {}),
     ensureVerifiedEmail: jest.fn(async () => options.verified ?? true),
     reopen: jest.fn(async () => {}),
+    gone: jest.fn(),
   };
   const states: CalendarState[] = [];
   let name = 'Alex';
@@ -475,6 +476,48 @@ describe('watchMyCalendar after leaving or being removed', () => {
     await flush();
     expect(s.deps.findInvites).toHaveBeenCalledTimes(1);
     expect(s.creates).toHaveLength(0);
+    expect(s.deps.gone).not.toHaveBeenCalled();
+  });
+
+  test('reports the open calendar gone once, when the server confirms it', async () => {
+    const s = await joined();
+    s.snapshot({ calendars: [], fromServer: false });
+    expect(s.deps.gone).not.toHaveBeenCalled();
+    s.snapshot({ calendars: [], fromServer: true });
+    s.snapshot({ calendars: [], fromServer: true });
+    expect(s.deps.gone).toHaveBeenCalledTimes(1);
+    expect(s.deps.gone).toHaveBeenCalledWith(UID, 'partner');
+  });
+
+  test('a calendar opened from a stale cache and then missing on the server is gone, as after a restart', () => {
+    const s = setup();
+    s.snapshot({ calendars: [entry('partner')], fromServer: false });
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'partner' });
+    s.snapshot({ calendars: [], fromServer: true });
+    expect(s.deps.gone).toHaveBeenCalledWith(UID, 'partner');
+  });
+
+  test('gone even when another calendar opens in its place', () => {
+    const s = setup();
+    s.snapshot({ calendars: [entry('partner', 2), entry('own', 1)], fromServer: true });
+    s.snapshot({ calendars: [entry('own', 1)], fromServer: true });
+    expect(s.deps.gone).toHaveBeenCalledWith(UID, 'partner');
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'own' });
+  });
+
+  test('their own calendar closed to join another is not gone', () => {
+    const s = setup();
+    s.snapshot({ calendars: [entry('own', 1)], fromServer: true });
+    s.snapshot({ calendars: [{ ...entry('own', 1), closed: true }, entry('partner', 2)], fromServer: true });
+    expect(s.deps.gone).not.toHaveBeenCalled();
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'partner' });
+  });
+
+  test('nothing is gone after stop', async () => {
+    const s = await joined();
+    s.stop();
+    s.snapshot({ calendars: [], fromServer: true });
+    expect(s.deps.gone).not.toHaveBeenCalled();
   });
 });
 

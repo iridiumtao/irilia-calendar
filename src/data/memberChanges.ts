@@ -11,6 +11,7 @@ import {
 } from '@react-native-firebase/firestore';
 import { InviteStatus, Role } from '../model/mealPlan';
 import type { CalendarContext } from './context';
+import { removedCalendarsFor } from './removedCalendars';
 
 // Changing a member's role, stopping sharing and leaving (ADR-0004 權限, 停止共用). Security Rules
 // are in firestore.rules (changingRole, removing) and tested in test/sharing.test.ts. Members'
@@ -65,7 +66,16 @@ export async function stopSharing(owner: CalendarContext, memberUid: string): Pr
 
 // An editor or a viewer leaves the calendar. Their invite stays accepted and cannot be used again;
 // coming back needs a new invite from the owner. Once the server confirms, watchMyCalendar opens
-// their own calendar, an invite waiting for them, or creates their own.
+// their own calendar, an invite waiting for them, or creates their own. The leave is noted on this
+// phone first, so it is not told as a removal (src/calendar/removedCalendars.ts).
 export function leaveCalendar(me: CalendarContext): Promise<void> {
-  return notTheOwner(me, me.uid) ?? updateDoc(calendarRef(me), removal(me.uid));
+  const rejected = notTheOwner(me, me.uid);
+  if (rejected) return rejected;
+  const removed = removedCalendarsFor(me.db.app.name, me.uid);
+  removed.noteLeaving(me.calendarId);
+  return updateDoc(calendarRef(me), removal(me.uid)).catch((error) => {
+    // Still a member, e.g. the owner removed them first; a later disappearance is a removal.
+    removed.takeLeaving(me.calendarId);
+    throw error;
+  });
 }

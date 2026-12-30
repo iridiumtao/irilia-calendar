@@ -69,6 +69,10 @@ export type MyCalendarDeps = {
   ensureVerifiedEmail: () => Promise<boolean>;
   // Opens the user's own closed calendar again, for when they have no other calendar left.
   reopen: (uid: string) => Promise<void>;
+  // The calendar that was open is no longer in the server's list: the user left it or was removed
+  // (ADR-0004 停止共用). Called once per disappearance; watchMyCalendar carries on as below either
+  // way. src/data/calendars.ts records it as a removal unless the user left on this phone.
+  gone?: (uid: string, calendarId: string) => void;
 };
 
 // One calendar per user for now; after accepting an invite there can be two, and the one joined
@@ -97,6 +101,9 @@ const sameState = (a: CalendarState | null, b: CalendarState) =>
 //   later write is rejected by Security Rules, and that phone asks the server again and opens
 //   the calendar the other phone created.
 // - A new calendar is ready only once the server confirms it, not when the local write shows up.
+// - When the server stops listing the open calendar (left or removed), deps.gone is told once, and
+//   this starts over as on a first sign-in. The removed calendar's notice and read-only view live
+//   apart from this state (src/calendar/removedCalendars.ts), so the user is never held on it.
 // - The name is read when creating, so a name update does not restart anything.
 export function watchMyCalendar(
   deps: MyCalendarDeps,
@@ -114,6 +121,7 @@ export function watchMyCalendar(
   let failed = false;
   let readyId: string | null = null;
   let hadCalendar = false; // a calendar was open; kept while a cached list hides it, until the server answers
+  let lastOpenId: string | null = null; // the calendar last opened, until the server stops listing it
   let last: CalendarState | null = null;
 
   const emit = (state: CalendarState) => {
@@ -127,6 +135,7 @@ export function watchMyCalendar(
     invited = null;
     readyId = calendarId;
     hadCalendar = true;
+    lastOpenId = calendarId;
     emit({ status: 'ready', calendarId });
   };
 
@@ -237,6 +246,13 @@ export function watchMyCalendar(
 
   function onSnapshot(snapshot: CalendarsSnapshot) {
     if (!active) return;
+    // Gone means not listed at all; the user's own calendar closed to join another stays listed.
+    if (snapshot.fromServer && lastOpenId !== null && !snapshot.calendars.some((c) => c.id === lastOpenId)) {
+      const goneId = lastOpenId;
+      lastOpenId = null;
+      deps.gone?.(uid, goneId);
+      if (!active) return;
+    }
     const picked = pickCalendar(snapshot.calendars);
     if (picked && (!picked.pendingWrite || picked.id === readyId)) {
       open(picked.id);
