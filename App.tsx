@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   checkUnsyncedChanges,
   refreshEmailVerified,
+  resendVerificationEmail,
   signInWithEmail,
   signOutOfAccount,
   signUpWithEmail,
@@ -16,10 +17,8 @@ import { useAuthUser, type AuthUser } from './src/auth/useAuthUser';
 import { useMyCalendar } from './src/calendar/useMyCalendar';
 import { firestoreCalendarDeps } from './src/data/calendars';
 import { firebaseReady, firestore } from './src/firebase';
-import { Button } from './src/ui/components/Button';
-import { t } from './src/ui/i18n';
 import { MainScreen } from './src/ui/MainScreen';
-import { CalendarErrorScreen, CalendarLoadingScreen } from './src/ui/screens/CalendarGateScreens';
+import { CalendarErrorScreen, CalendarLoadingScreen, InviteScreen } from './src/ui/screens/CalendarGateScreens';
 import { SignInScreen } from './src/ui/screens/SignInScreen';
 import { colors, fontFiles } from './src/ui/theme';
 import { useSignOut } from './src/ui/useSignOut';
@@ -73,20 +72,16 @@ function SignedIn({ user }: { user: AuthUser }) {
     return <CalendarErrorScreen onRetry={calendar.retry} onSignOut={signOut} signingOut={busy} />;
   }
   if (calendar.status === 'invited') {
-    // Placeholder until the invite screen lands: accept an invite or start an own calendar. Shows
-    // who each invite is from; failures (e.g. email not verified yet) are only logged here.
     return (
-      <View style={[styles.blank, styles.center]}>
-        {calendar.invites.map((invite) => (
-          <Button
-            key={invite.id}
-            label={`Accept invite from ${invite.invitedByEmail}`}
-            onPress={() => calendar.accept(invite).catch((error: unknown) => console.warn('Accepting failed', error))}
-          />
-        ))}
-        <Button label="Start my own calendar" variant="text" onPress={calendar.startOwnCalendar} />
-        <Button label={t('signOut')} variant="text" onPress={signOut} busy={busy} />
-      </View>
+      <InviteScreen
+        email={user.email}
+        invites={calendar.invites}
+        onAccept={calendar.accept}
+        onStartOwnCalendar={calendar.startOwnCalendar}
+        onResendVerification={resendVerificationEmail}
+        onSignOut={signOut}
+        signingOut={busy}
+      />
     );
   }
 
@@ -95,5 +90,4 @@ function SignedIn({ user }: { user: AuthUser }) {
 
 const styles = StyleSheet.create({
   blank: { flex: 1, backgroundColor: colors.page },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24 },
 });
