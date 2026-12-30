@@ -1,13 +1,16 @@
 import { Animated, StyleSheet, Text, View } from 'react-native';
 
-import type { Meal } from '../../model/mealPlan';
+import type { Meal, Trip } from '../../model/mealPlan';
 import { useSwipePager } from '../components/gestures';
 import { Tap } from '../components/Tap';
 import { addDays, shortDate, weekdayName } from '../dates';
 import { t } from '../i18n';
-import { MealTypeIcon } from '../icons';
+import { BagIcon, MealTypeIcon } from '../icons';
 import { mealTitle, typeLabel, type People, type Person } from '../people';
 import { cjkText, colors, fonts, mealTypeLook } from '../theme';
+import { tripLeft, tripTitle } from '../todos/trips';
+
+type Doc<T> = T & { id: string };
 
 type TodayCardProps = {
   day: string; // the day shown: today unless swiped to another
@@ -15,7 +18,9 @@ type TodayCardProps = {
   people: People;
   mine?: Meal;
   theirs?: Meal;
+  trips: Doc<Trip>[]; // the day's lists, yours first
   onOpen: (person: Person) => void;
+  onOpenTrip: (trip: Doc<Trip>) => void;
   onStep: (step: 1 | -1) => void; // swipe left for the next day, right for the day before
 };
 
@@ -30,13 +35,15 @@ const dayTitle = (day: string, today: string) =>
         : weekdayName(day);
 
 // The Today card. Swiped sideways it shows other days; the calendar marks that day with a glow.
-export function TodayCard({ day, today, people, mine, theirs, onOpen, onStep }: TodayCardProps) {
+export function TodayCard(props: TodayCardProps) {
+  const { day, today, people, mine, theirs, trips, onOpen, onOpenTrip, onStep } = props;
   const { me, partner, canEdit } = people;
   const pager = useSwipePager(onStep);
   const title = dayTitle(day, today);
   return (
-    <View {...pager.panHandlers} style={styles.card}>
-      <Animated.View style={pager.style}>
+    // The whole card slides out, and the next day's card slides in, with its lists below it.
+    <Animated.View {...pager.panHandlers} style={[styles.stack, pager.style]}>
+      <View style={styles.card}>
         {/* Screen readers move between days by swiping up or down on the heading. */}
         <View
           accessible
@@ -66,8 +73,38 @@ export function TodayCard({ day, today, people, mine, theirs, onOpen, onStep }: 
             />
           )}
         </View>
-      </Animated.View>
-    </View>
+      </View>
+      {trips.length > 0 && (
+        <View style={[styles.card, styles.lists]} accessibilityLabel={t('shoppingThisDay')}>
+          {trips.map((trip) => {
+            const owner = trip.ownerUid === me.uid ? me : partner;
+            const name = tripTitle(trip);
+            const left = tripLeft(trip);
+            return (
+              <Tap
+                key={trip.id}
+                accessibilityRole="button"
+                accessibilityLabel={[`${owner?.name ?? ''}: ${name}`, left].filter(Boolean).join(', ')}
+                onPress={() => onOpenTrip(trip)}
+                style={styles.listRow}
+              >
+                <View style={[styles.dot, styles.bag, { backgroundColor: owner?.dot ?? colors.partner }]}>
+                  <BagIcon size={14} color={owner?.dotInk ?? colors.ink} strokeWidth={2.2} />
+                </View>
+                <Text numberOfLines={1} style={[styles.entryTitle, styles.listName, cjkText(name)]}>
+                  {name}
+                </Text>
+                {left ? (
+                  <Text numberOfLines={1} style={[styles.note, styles.listLeft, cjkText(left)]}>
+                    {left}
+                  </Text>
+                ) : null}
+              </Tap>
+            );
+          })}
+        </View>
+      )}
+    </Animated.View>
   );
 }
 
@@ -109,15 +146,15 @@ function Entry({ person, meal, emptyText, onPress }: EntryProps) {
 }
 
 const styles = StyleSheet.create({
+  // The day card and, below it, a card for the day's lists.
+  stack: { marginTop: 40, gap: 10 },
   card: {
-    marginTop: 40,
     marginHorizontal: 16,
     paddingTop: 10,
     paddingHorizontal: 14,
     paddingBottom: 6,
     borderRadius: 22,
     backgroundColor: colors.card,
-    overflow: 'hidden', // the days slide in and out inside the card
   },
   heading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   title: { fontFamily: fonts.displayBold, fontSize: 20, lineHeight: 24, color: colors.ink },
@@ -138,5 +175,10 @@ const styles = StyleSheet.create({
   },
   text: { flex: 1, minWidth: 0 },
   entryTitle: { fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 19, color: colors.ink },
+  lists: { paddingTop: 4, paddingBottom: 4 },
+  listRow: { minHeight: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  bag: { width: 26, height: 26, borderRadius: 13 },
+  listName: { flexShrink: 1 },
+  listLeft: { flex: 1, textAlign: 'right' },
   note: { flexShrink: 1, fontFamily: fonts.body, fontSize: 13, lineHeight: 17, color: colors.inkSoft },
 });

@@ -25,12 +25,13 @@ type CalendarScreenProps = {
   onPickDay: (key: string) => void;
   onOpenMeal: (key: string, person: Person) => void;
   onOpenMembers: () => void;
+  onOpenTrip: (trip: Doc<Trip>) => void;
   header: React.ReactNode;
 };
 
 // Memoised so opening the day pop-up does not redraw the whole month underneath it.
 export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreenProps) {
-  const { today, people, meals, trips, bottomSpace, onPickDay, onOpenMeal, onOpenMembers, header } = props;
+  const { today, people, meals, trips, bottomSpace, onPickDay, onOpenMeal, onOpenMembers, onOpenTrip, header } = props;
   const [month, setMonth] = useState(() => monthOf(today));
   // The day the day card shows; it glows on the calendar, today included.
   const [selected, setSelected] = useState(today);
@@ -103,7 +104,9 @@ export const CalendarScreen = memo(function CalendarScreen(props: CalendarScreen
         people={people}
         mine={shown.mine}
         theirs={shown.theirs}
+        trips={[...shown.myTrips, ...shown.theirTrips]}
         onOpen={(person) => onOpenMeal(selected, person)}
+        onOpenTrip={onOpenTrip}
         onStep={stepDay}
       />
     </ScrollView>

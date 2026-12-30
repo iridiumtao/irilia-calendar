@@ -63,7 +63,10 @@ export function MembersScreen(props: MembersScreenProps) {
 
   return (
     <EdgeSwipeBack style={styles.page} onBack={onBack}>
-      <KeyboardAvoidingView style={[styles.fill, { paddingTop: insets.top }]} behavior="padding">
+      <KeyboardAvoidingView
+        style={[styles.fill, { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }]}
+        behavior="padding"
+      >
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
           <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
             <ChevronIcon direction="left" size={22} color={colors.ink} />

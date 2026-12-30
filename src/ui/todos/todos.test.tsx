@@ -4,7 +4,7 @@ import { Role, type Trip } from '../../model/mealPlan';
 import { setLanguageForTests } from '../i18n';
 import type { People, Person } from '../people';
 import { NewTripButton } from './NewTripButton';
-import { ShoppingScreen } from './ShoppingScreen';
+import { TodosScreen } from './TodosScreen';
 import { TripListScreen } from './TripListScreen';
 import type { Doc } from './trips';
 
@@ -28,7 +28,7 @@ const trip = (id: string, fields: Partial<Trip>): Doc<Trip> => ({
   ...fields,
 });
 
-describe('ShoppingScreen', () => {
+describe('TodosScreen', () => {
   beforeEach(() => setLanguageForTests('en'));
 
   it('shows your trips soonest first, then undated, and hides finished ones', async () => {
@@ -45,7 +45,7 @@ describe('ShoppingScreen', () => {
       trip('leo', { ownerUid: 'leo', name: 'Hardware' }),
     ];
     await render(
-      <ShoppingScreen
+      <TodosScreen
         people={people}
         trips={trips}
         bottomSpace={0}
@@ -59,19 +59,21 @@ describe('ShoppingScreen', () => {
       .map((b) => b.props.accessibilityLabel)
       .filter((l) => /^(Mia|Leo): /.test(l ?? ''));
     expect(labels).toEqual([
-      expect.stringMatching(/^Mia: Corner shop, .*, Nothing to buy yet$/),
-      expect.stringMatching(/^Mia: Market, .*, 1 to buy: Leeks$/),
-      'Mia: Costco, No date yet, Nothing to buy yet',
-      'Leo: Hardware, No date yet, Nothing to buy yet',
+      // An empty list says nothing about what's left.
+      'Mia: Corner shop, Tue, Jan 5',
+      expect.stringMatching(/^Mia: Market, .*, 1 left: Leeks$/),
+      'Mia: Costco, No date yet',
+      'Leo: Hardware, No date yet',
     ]);
-    expect(screen.getByText('Leo’s trips')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Mia: Costco, No date yet, Nothing to buy yet'));
+    expect(screen.getByText('Leo’s lists')).toBeTruthy();
+    expect(screen.queryByText(/Nothing/)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Mia: Costco, No date yet'));
     expect(onOpenTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'loose' }));
   });
 
   it('tells you how to start when you have no trips', async () => {
     await render(
-      <ShoppingScreen
+      <TodosScreen
         people={people}
         trips={[]}
         bottomSpace={0}
@@ -80,7 +82,7 @@ describe('ShoppingScreen', () => {
         onOpenMembers={jest.fn()}
       />,
     );
-    expect(screen.getByText('Nothing to shop for. Tap + to start a trip.')).toBeTruthy();
+    expect(screen.getByText('No lists yet. Tap + to start one.')).toBeTruthy();
   });
 });
 
@@ -90,7 +92,7 @@ describe('deleting and starting trips', () => {
   it('offers screen readers a Delete action on each trip instead of the swipe', async () => {
     const onDeleteTrip = jest.fn();
     await render(
-      <ShoppingScreen
+      <TodosScreen
         people={people}
         trips={[trip('a', { name: 'Costco' })]}
         bottomSpace={0}
@@ -99,21 +101,20 @@ describe('deleting and starting trips', () => {
         onOpenMembers={jest.fn()}
       />,
     );
-    // The swipe row is an ancestor of the trip's button and carries the Delete action.
-    let swipe = screen.getByLabelText('Mia: Costco, No date yet, Nothing to buy yet');
-    while (swipe.props.accessibilityActions?.[0]?.name !== 'delete') swipe = swipe.parent!;
-    await fireEvent(swipe, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
+    const row = screen.getByRole('button', { name: 'Mia: Costco, No date yet' });
+    expect(row.props.accessibilityActions).toEqual([{ name: 'delete', label: 'Delete list' }]);
+    await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'delete' } });
     expect(onDeleteTrip).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }));
   });
 
   it('asks whose trip it is when there are two of you', async () => {
     const onStart = jest.fn();
     await render(<NewTripButton people={people} bottom={0} onStart={onStart} />);
-    await fireEvent.press(screen.getByLabelText('New shopping trip'));
-    expect(screen.getByText('Whose trip?')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Leo’s trip'));
+    await fireEvent.press(screen.getByLabelText('New list'));
+    expect(screen.getByText('Whose list?')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Leo’s list'));
     expect(onStart).toHaveBeenCalledWith(leo);
-    expect(screen.queryByText('Whose trip?')).toBeNull();
+    expect(screen.queryByText('Whose list?')).toBeNull();
   });
 
   it('starts your own trip at once when you are alone', async () => {
@@ -125,7 +126,7 @@ describe('deleting and starting trips', () => {
         onStart={onStart}
       />,
     );
-    await fireEvent.press(screen.getByLabelText('New shopping trip'));
+    await fireEvent.press(screen.getByLabelText('New list'));
     expect(onStart).toHaveBeenCalledWith(mia);
   });
 });
@@ -155,13 +156,13 @@ describe('TripListScreen', () => {
 
   it('picks a date, or no date, from the date card', async () => {
     const { onDate } = await setup();
-    await fireEvent.press(screen.getByLabelText(/^Trip date: /));
+    await fireEvent.press(screen.getByLabelText(/^List date: /));
     expect(screen.getByLabelText('Choose a date')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText(/January 20/));
     expect(onDate).toHaveBeenCalledWith('2027-01-20');
     expect(screen.queryByLabelText('Choose a date')).toBeNull();
 
-    await fireEvent.press(screen.getByLabelText(/^Trip date: /));
+    await fireEvent.press(screen.getByLabelText(/^List date: /));
     await fireEvent.press(screen.getByText('No date yet'));
     expect(onDate).toHaveBeenLastCalledWith(null);
   });
@@ -169,23 +170,23 @@ describe('TripListScreen', () => {
   it('asks for a date when the trip has none, and adds things to buy', async () => {
     const { onAdd } = await setup({ trip: trip('t', {}) });
     expect(screen.getByLabelText('Add a date')).toBeTruthy();
-    expect(screen.getByText('Nothing to buy yet.')).toBeTruthy();
-    await fireEvent.changeText(screen.getByLabelText('Add something to buy'), ' Milk ');
+    expect(screen.queryByText(/Nothing/)).toBeNull();
+    await fireEvent.changeText(screen.getByLabelText('Add a to-do'), ' Milk ');
     await fireEvent.press(screen.getByText('Add'));
     expect(onAdd).toHaveBeenCalledWith('Milk');
   });
 
   it('deletes the trip from the button at the top right', async () => {
     const { onDelete } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Delete trip' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete list' }));
     expect(onDelete).toHaveBeenCalled();
   });
 
   it('lets a viewer read the trip but not change it', async () => {
     await setup({ canEdit: false, owner: leo, mine: false });
     expect(screen.getByRole('header', { name: 'Market' })).toBeTruthy();
-    expect(screen.queryByLabelText('Trip name')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Delete trip' })).toBeNull();
-    expect(screen.getByLabelText(/^Trip date: /).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.queryByLabelText('List name')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delete list' })).toBeNull();
+    expect(screen.getByLabelText(/^List date: /).props.accessibilityState).toMatchObject({ disabled: true });
   });
 });
