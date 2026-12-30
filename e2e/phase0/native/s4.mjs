@@ -1,5 +1,5 @@
 // S4: listening to the whole calendar keeps every month available offline, and
-// "not downloaded yet" can be told apart from "nothing planned" (ADR-0001 Phase 0).
+// "not downloaded yet" can be told apart from "nothing planned" (docs/roadmap.md Phase 0).
 import { adminSet, user } from '../admin.mjs';
 import * as M from '../model.mjs';
 import { sleep } from './lib.mjs';

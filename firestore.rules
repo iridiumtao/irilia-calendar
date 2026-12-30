@@ -37,7 +37,7 @@ service cloud.firestore {
         d.backgroundColor in ['color1', 'color2', 'color3', 'color4', 'color5'];
     }
 
-    // The shared look, calendars/{cid}/settings/look (ADR-0004 外觀設定). Colors may be any value
+    // The shared look, calendars/{cid}/settings/look (ADR-0005). Colors may be any value
     // (the app draws only #RRGGBB and falls back to its defaults); icons must be MealIcon values,
     // and only meal types and list colors 2 to 5 may be keys (color1 is always white).
     function lookIconOk(types, t) {
@@ -68,9 +68,9 @@ service cloud.firestore {
         d.members[uid].name is string && d.members[uid].joinedAt == request.time;
     }
 
-    // Sharing (ADR-0004). The owner invites by email; the invitee joins by adding only themselves
-    // and accepting the invite in one batch. The owner changes roles and stops sharing; an editor
-    // or a viewer may leave. The owner cannot be removed, leave, or hand over the calendar.
+    // Sharing (ADR-0006, ADR-0008). The owner invites by email; the invitee joins by adding
+    // only themselves and accepting the invite in one batch. The owner changes roles and
+    // stops sharing; an editor or a viewer may leave. The owner cannot be removed, leave, or hand over the calendar.
     function myEmail() { return request.auth.token.email.lower(); }
     function verified() { return request.auth.token.email_verified == true; }
     function invitePath(cid, email) {
@@ -119,7 +119,7 @@ service cloud.firestore {
     }
 
     // The owner closes their calendar to join someone else's, or opens it again, while they are its
-    // only member (ADR-0004 關閉自己的行事曆). Only closedAt changes: from open to now, or from closed
+    // only member (ADR-0007). Only closedAt changes: from open to now, or from closed
     // back to null. Closing an already closed calendar is refused, so a second phone of the same
     // account, still showing the old calendar, cannot switch to another calendar too: its whole
     // batch fails. Nothing is deleted. A closed calendar cannot be joined or invited to.

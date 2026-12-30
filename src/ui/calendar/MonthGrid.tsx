@@ -81,7 +81,8 @@ type DayCellProps = {
   onPress: (key: string) => void;
 };
 
-const DayCell = memo(function DayCell(props: DayCellProps) {
+// Also drawn in Settings' preview, with made-up days.
+export const DayCell = memo(function DayCell(props: DayCellProps) {
   const { cell, isToday, glows, data, people, look, background, width, height, onPress } = props;
   const { mine, theirs, myTrips, theirTrips } = data;
   const iShop = myTrips.length > 0;

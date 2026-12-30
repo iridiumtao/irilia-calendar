@@ -6,7 +6,7 @@ export type CalendarView =
   | { status: 'loading' }
   | { status: 'ready'; calendar: CalendarListing }
   // The calendar can no longer be read, e.g. the user was removed from it. Don't explain it here:
-  // useRemovedCalendars gives the one-time notice once the server confirms the removal (ADR-0004).
+  // useRemovedCalendars gives the one-time notice once the server confirms the removal (ADR-0008).
   | { status: 'error'; error: unknown };
 
 const LOADING: CalendarView = { status: 'loading' };

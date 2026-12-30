@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { unseenRemoval, type RemovedCalendar, type RemovedCalendarsStore } from './removedCalendars';
 
-// The calendars the signed-in user was removed from (ADR-0004 被移出之後), for the one-time notice and
+// The calendars the signed-in user was removed from (ADR-0008), for the one-time notice and
 // the read-only view. While useMyCalendar is in the 'removed' state, find its record here by
 // calendarId and show it read-only. Pass removedCalendarsFor(db.app.name, uid) from src/data; get a new store when
 // the account changes. It follows new removals as watchMyCalendar finds them.

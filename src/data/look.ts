@@ -5,7 +5,7 @@ import { DEFAULT_LOOK, iconChange, isHexColor, readLook, TYPE_NAME_MAX, type Loo
 
 export * from './lookValues';
 
-// The shared look (ADR-0004 外觀設定): each meal type's icon and color, and the four list tints.
+// The shared look (ADR-0005): each meal type's icon and color, and the four list tints.
 // One document per calendar, calendars/{cid}/settings/look; whoever changes it changes it for every
 // member. Theme colors (background, members' colors) are per phone: see themeColors.ts.
 //
@@ -49,7 +49,7 @@ export function replaceLook(ctx: CalendarContext, look: Look): Promise<void> {
 }
 
 // 「恢復原本樣子」 for the shared part: writes every default back. The theme colors on this phone are
-// cleared separately (themeColorsFile(...).clear()). Undo stays on screen only (ADR-0004).
+// cleared separately (themeColorsFile(...).clear()). Undo stays on screen only (ADR-0005).
 export function resetLook(ctx: CalendarContext): Promise<void> {
   return replaceLook(ctx, DEFAULT_LOOK);
 }

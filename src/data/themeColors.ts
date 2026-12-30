@@ -4,10 +4,10 @@ import { DEFAULT_BACKGROUND, DEFAULT_MEMBER_COLORS, DEFAULT_MY_COLOR } from '../
 import type { HexColor } from '../model/mealPlan';
 import { isHexColor } from './lookValues';
 
-// Theme colors (ADR-0004 外觀設定): the background, your own color and the other members' colors.
+// Theme colors (ADR-0005): the background, your own color and the other members' colors.
 // They change only what you see, so they stay on this phone, one small JSON file per Firebase app
 // and signed-in user, and are not synced. A new phone or a reinstall starts from the defaults again
-// (accepted in ADR-0004). They are kept across sign-out, since they hold nothing private.
+// (accepted in ADR-0005). They are kept across sign-out, since they hold nothing private.
 
 // What the user chose; anything not chosen is null or missing and uses a default.
 export type ThemeColors = {

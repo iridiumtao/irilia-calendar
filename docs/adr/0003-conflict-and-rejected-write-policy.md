@@ -85,4 +85,4 @@ Security Rules 必須向下相容仍在使用的舊版 App。
 
 ## Verification
 
-驗收條件見 [ADR-0001](0001-phased-mvp-roadmap.md#phase-0--technical-spike) 的 Phase 0，以及 Phase 1 的 Security Rules 測試。
+驗收條件見 [路線圖](../roadmap.md#phase-0--technical-spike) 的 Phase 0，以及 Phase 1 的 Security Rules 測試。

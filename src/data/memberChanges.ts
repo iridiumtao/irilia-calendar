@@ -13,7 +13,7 @@ import { InviteStatus, Role } from '../model/mealPlan';
 import type { CalendarContext } from './context';
 import { removedCalendarsFor } from './removedCalendars';
 
-// Changing a member's role, stopping sharing and leaving (ADR-0004 權限, 停止共用). Security Rules
+// Changing a member's role, stopping sharing and leaving (ADR-0004 權限, ADR-0008). Security Rules
 // are in firestore.rules (changingRole, removing) and tested in test/sharing.test.ts. Members'
 // meals and trips always stay in the calendar.
 
@@ -22,7 +22,7 @@ const calendarRef = (ctx: CalendarContext) => doc(ctx.db, 'calendars', ctx.calen
 // Takes one member out of memberUids and members, in the same write.
 const removal = (uid: string) => ({ memberUids: arrayRemove(uid), [`members.${uid}`]: deleteField() });
 
-// The owner's own calendar has their uid as its id (ADR-0004), and the owner never changes their own
+// The owner's own calendar has their uid as its id (ADR-0006), and the owner never changes their own
 // role, is never removed and never leaves. Rejected here too, before anything is written.
 const notTheOwner = (ctx: CalendarContext, uid: string) =>
   uid === ctx.calendarId ? Promise.reject(new Error('The calendar owner cannot be changed or removed')) : null;

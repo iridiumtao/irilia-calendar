@@ -4,7 +4,7 @@
 // pending until reconnection, so do not await it in UI code; .catch() it to show
 // "this change was not saved" (ADR-0003).
 //
-// listenMeals and listenTrips report the sync state of their list (ADR-0001 S4.2):
+// listenMeals and listenTrips report the sync state of their list (ADR-0009):
 // - upToDate: the server has confirmed everything right now. The sync-status bar stays quiet.
 // - lastSyncedAt: when the list was last up to date on this phone, kept across restarts, null if
 //   never. When not upToDate the bar shows 「上次同步 HH:mm」, or 「還沒同步過」 for null. Combine
@@ -15,14 +15,14 @@
 //
 // listenLook reports the shared look (meal-type icons and colors, list tints) with the defaults
 // filled in; themeColorsFile keeps this phone's theme colors and resolveThemeColors turns them into
-// the colors to draw (ADR-0004 外觀設定).
+// the colors to draw (ADR-0005).
 //
 // listenCalendar reports the calendar's members and the signed-in user's role; pass the role to
 // can() in src/calendar/permissions.ts to decide what the UI offers (ADR-0004).
 //
 // removedCalendarsFor keeps the calendars the user was removed from, for useRemovedCalendars (the
 // one-time notice); readRemovedCalendar reads what was downloaded of one, read-only, from the cache
-// (ADR-0004 被移出之後).
+// (ADR-0008).
 export type { CalendarContext, ListKind } from './context';
 export { addItem, removeItem, setItemDone, type ListRef } from './items';
 export type { Listing } from './lists';

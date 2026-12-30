@@ -1,6 +1,6 @@
 /// <reference types="node" />
 // Phase 2 changing a member's role, stopping sharing and leaving (src/data/memberChanges.ts),
-// against the Firestore emulator with the product rules (ADR-0004). The rules themselves are tested
+// against the Firestore emulator with the product rules (ADR-0008). The rules themselves are tested
 // in sharing.test.ts.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -178,7 +178,7 @@ describe('leaving', () => {
 
   // One running app: joins at first sign-in, then leaves, or the owner stops sharing.
   // The leave runs on Ann's own phone (annPhone), as in the app: a leave noted on another phone is a
-  // removal to this one (ADR-0004 被移出之後).
+  // removal to this one (ADR-0008).
   async function joinThen(
     leave: (annPhone: Firestore) => Promise<void>,
     after: (s: CalendarState) => boolean = (s) => s.status === 'ready',

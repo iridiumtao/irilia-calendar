@@ -267,7 +267,7 @@ describe('watchMyCalendar', () => {
   });
 });
 
-// First sign-in with an invite waiting: the user chooses to accept or start their own (ADR-0004).
+// First sign-in with an invite waiting: the user chooses to accept or start their own (ADR-0006).
 describe('watchMyCalendar with invites', () => {
   test('with no calendar on the server, checks invites to the email before creating', async () => {
     const t = setup({ email: EMAIL });

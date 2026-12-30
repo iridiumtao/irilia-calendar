@@ -1,4 +1,4 @@
-// Sending the email-verification link again (ADR-0004: inviting and accepting need a verified
+// Sending the email-verification link again (ADR-0006: inviting and accepting need a verified
 // email). No Firebase here; firebaseAuthService.ts passes the calls in, so this is tested without it.
 //
 // Firebase's verification mail often lands in spam. Every 'sent' result should be shown with a hint
