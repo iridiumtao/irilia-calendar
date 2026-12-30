@@ -28,7 +28,7 @@ iOS 由 Expo prebuild 將 RNFirebase 橋接源碼加入 Xcode app target，Fireb
 - 使用者可離線操作已快取的資料。Firestore 可清理舊快取，未曾下載的文件也可能查不到。原生 SDK 會保留已入列的寫入，並在重新連線後嘗試送出。 [Firestore 離線資料](https://firebase.google.com/docs/firestore/manage-data/enable-offline) · [Firestore Apple SDK 寫入佇列](https://firebase.google.com/docs/reference/swift/firebasefirestore/api/reference/Classes/Firestore)
 - 開發與驗收使用包含 RNFirebase 原生模組的開發版。更新原生依賴時需要重建。
 - 日常離線 CRUD 使用一般文件寫入，需原子性時可用 batched writes。需要讀取伺服器最新狀態的 transaction 在離線時會失敗。UI 以本機快照更新，透過 `hasPendingWrites` 標示待同步。 [Firestore 交易與批次寫入](https://firebase.google.com/docs/firestore/manage-data/transactions) · [Firestore 監聽事件](https://firebase.google.com/docs/firestore/query-data/listen)
-- 雲端權限變更可能導致重新連線後的寫入遭拒。帳號切換時的本機可見性，以及雙裝置衝突的結果，納入 Phase 0 驗收。 [MVP 路線圖](0001-phased-mvp-roadmap.md#phase-0--technical-spike)
+- 雲端權限變更可能導致重新連線後的寫入遭拒。帳號切換時的本機可見性，以及雙裝置衝突的結果，納入 Phase 0 驗收。 [路線圖](../roadmap.md#phase-0--technical-spike)
 
 ## Verification
 

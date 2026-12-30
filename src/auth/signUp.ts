@@ -40,7 +40,7 @@ export async function signUpWith<U extends SignUpUser>(
   } catch (error) {
     console.warn('Setting the display name failed', error);
   }
-  // Accepting an invite later requires a verified email (ADR-0004). The native call sends to whoever
+  // Accepting an invite later requires a verified email (ADR-0006). The native call sends to whoever
   // is signed in now, so skip it if that is no longer this account; that user can sign in again
   // and ask for a new email with resendVerification in firebaseAuthService.ts.
   if (!deps.isLatestUser(user.uid)) return;

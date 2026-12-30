@@ -194,7 +194,7 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     Alert.alert(t('notSaved'), undefined, [{ text: t('ok') }]);
   };
 
-  // Irilia sends no email (ADR-0004), so the owner passes the invite on through the phone's share
+  // Irilia sends no email (ADR-0006), so the owner passes the invite on through the phone's share
   // sheet, which also offers Copy. Closing it without sharing is fine; the invite is saved either way.
   const shareInvite = (email: string) => {
     Share.share({ message: inviteShareText(t('inviteMessage', { email })) }).catch(() => {});

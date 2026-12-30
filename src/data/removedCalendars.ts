@@ -19,7 +19,7 @@ import type { Item, Meal, Trip } from '../model/mealPlan';
 import { visibleItems } from './items';
 import { readLook, type Look } from './lookValues';
 
-// Firestore and phone storage side of "removed from a calendar" (ADR-0004 被移出之後); the rules for
+// Firestore and phone storage side of "removed from a calendar" (ADR-0008); the rules for
 // what counts as a removal and when it is shown are in src/calendar/removedCalendars.ts.
 //
 // One small JSON file per Firebase app and user holds the calendar last opened and the removals. Sign-out

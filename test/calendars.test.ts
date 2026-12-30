@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// Creating the calendar on first sign-in (ADR-0004): Security Rules, the Firestore data layer and
+// Creating the calendar on first sign-in (ADR-0006): Security Rules, the Firestore data layer and
 // the watchMyCalendar flow, against the Firestore emulator. Each authenticatedContext is its own
 // Firebase app, so two contexts for one uid act as two phones of the same account.
 import { readFileSync } from 'node:fs';

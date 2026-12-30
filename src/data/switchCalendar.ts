@@ -15,7 +15,7 @@ import { InviteStatus, Role, type InviteEntry } from '../model/mealPlan';
 import { removedCalendarsFor } from './removedCalendars';
 import { dropCutEmoji } from './text';
 
-// Accepting an invite while already in a calendar (ADR-0004 邀請與加入, 關閉自己的行事曆). One
+// Accepting an invite while already in a calendar (ADR-0006, ADR-0007). One
 // calendar per user: the user joins the invited calendar and gives up the one they are in, in one
 // batch. Calendars are never merged; what was planned in the old one stays there.
 //

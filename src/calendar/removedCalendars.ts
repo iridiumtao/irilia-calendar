@@ -1,4 +1,4 @@
-// Calendars the signed-in user was removed from, as this phone found out (ADR-0004 被移出之後). No
+// Calendars the signed-in user was removed from, as this phone found out (ADR-0008). No
 // Firebase here: src/data/removedCalendars.ts keeps this in a file on the phone, records a removal
 // when watchMyCalendar reports the open calendar gone, and reads the old content from the Firestore
 // cache. This module decides what counts as a removal, when the app stays on the removed calendar

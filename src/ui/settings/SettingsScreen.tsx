@@ -6,9 +6,12 @@ import { can } from '../../calendar/permissions';
 import { DEFAULT_LOOK, LIST_COLORS, type Look } from '../../model/appearanceDefaults';
 import { DEFAULT_BACKGROUND, DEFAULT_MEMBER_COLORS, DEFAULT_MY_COLOR } from '../../model/appearanceDefaults';
 import { MealColor, MealIcon, MealType, type HexColor, type ListColor } from '../../model/mealPlan';
+import type { Meal, Trip } from '../../model/mealPlan';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { fromHsl, toHsl } from './colorMath';
+import { DayCell, type DayData } from '../calendar/MonthGrid';
 import { EdgeSwipeBack } from '../components/gestures';
+import { weekdayNames } from '../dates';
 import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
 import { ChevronIcon, MealIconShape, MealTypeIcon } from '../icons';
@@ -285,26 +288,53 @@ function Swatch({ label, value, icon, disabled, showLabel = true, onPress }: Swa
   );
 }
 
-// A few days drawn in your colours, so you see a change before going back to the calendar.
+type Doc<T> = T & { id: string };
+const fakeMeal = (owner: string, type: MealType, backgroundColor = MealColor.Color1) =>
+  ({ id: `${owner}-${type}`, ownerUid: owner, type, backgroundColor, name: '', items: {} }) as unknown as Doc<Meal>;
+const fakeTrips = (owner: string) =>
+  [{ id: `${owner}-trip`, ownerUid: owner, name: '', items: {} }] as unknown as Doc<Trip>[];
+
+// A week's first five days drawn as the calendar draws them, in your colours: your plans with their
+// backgrounds, your partner's plan in the corner, and shopping trips, yours, theirs and both.
 function Preview({ people, look, background }: { people: People; look: Look; background: HexColor }) {
-  const days = [
-    { fill: look.listColors[MealColor.Color2], type: MealType.Cook },
-    { fill: '#FFFFFF', type: MealType.EatOut },
-    { fill: look.listColors[MealColor.Color3], type: MealType.Leftovers },
-    { fill: look.listColors[MealColor.Color4], type: MealType.NotSure },
-    { fill: look.listColors[MealColor.Color5], type: null },
-  ];
+  const me = people.me.uid;
+  const them = people.partner?.uid ?? '';
+  const days: DayData[] = [
+    {
+      mine: fakeMeal(me, MealType.Cook, MealColor.Color2),
+      theirs: fakeMeal(them, MealType.EatOut),
+      myTrips: [],
+      theirTrips: [],
+    },
+    { mine: fakeMeal(me, MealType.EatOut), myTrips: fakeTrips(me), theirTrips: [] },
+    { mine: fakeMeal(me, MealType.Leftovers, MealColor.Color3), myTrips: [], theirTrips: fakeTrips(them) },
+    { mine: fakeMeal(me, MealType.NotSure, MealColor.Color4), myTrips: fakeTrips(me), theirTrips: fakeTrips(them) },
+    {
+      mine: fakeMeal(me, MealType.Cook, MealColor.Color5),
+      theirs: fakeMeal(them, MealType.Leftovers),
+      myTrips: [],
+      theirTrips: [],
+    },
+  ].map((d) => (people.partner ? d : { ...d, theirs: undefined, theirTrips: [] }));
+  const names = weekdayNames();
   return (
-    <View accessibilityLabel={t('previewLook')} style={[styles.preview, { backgroundColor: background }]}>
-      <View style={styles.previewDays}>
-        {days.map((d, i) => (
-          <View key={i} style={[styles.previewDay, { backgroundColor: d.fill }]}>
-            <Text style={styles.previewNum}>{12 + i}</Text>
-            {d.type && (
-              <View style={[styles.previewBadge, { backgroundColor: background }]}>
-                <MealTypeIcon type={d.type} size={14} color={look.types[d.type].color} />
-              </View>
-            )}
+    <View accessible accessibilityLabel={t('previewLook')} style={[styles.preview, { backgroundColor: background }]}>
+      <View style={styles.previewDays} pointerEvents="none">
+        {days.map((data, i) => (
+          <View key={i} style={styles.previewCol}>
+            <Text style={styles.previewWeekday}>{names[i]}</Text>
+            <DayCell
+              cell={{ key: `2024-01-0${i + 1}`, day: 12 + i, inMonth: true }}
+              isToday={false}
+              glows={false}
+              data={data}
+              people={people}
+              look={look}
+              background={background}
+              width={56}
+              height={58}
+              onPress={() => {}}
+            />
           </View>
         ))}
       </View>
@@ -559,7 +589,7 @@ const styles = StyleSheet.create({
   },
   preview: {
     marginTop: 8,
-    paddingTop: 16,
+    paddingTop: 10,
     paddingHorizontal: 12,
     paddingBottom: 14,
     borderRadius: 26,
@@ -569,18 +599,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   previewDays: { flexDirection: 'row', justifyContent: 'space-between' },
-  previewDay: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  previewNum: { fontFamily: fonts.bodySemiBold, fontSize: 16, color: colors.ink },
-  previewBadge: {
-    position: 'absolute',
-    right: -6,
-    bottom: -6,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  previewCol: { alignItems: 'center' },
+  previewWeekday: { fontFamily: fonts.bodySemiBold, fontSize: 12, lineHeight: 18, color: colors.inkSoft },
   legend: { flexDirection: 'row', gap: 8 },
   plate: {
     padding: 2,
