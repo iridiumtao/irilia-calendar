@@ -153,7 +153,16 @@ export function watchMyCalendar(
         fail();
         return;
       }
-      await deps.reopen(uid);
+      try {
+        await deps.reopen(uid);
+      } catch {
+        // Another phone of this account may have reopened it first; then it is open on the server.
+        const again = pickCalendar(await deps.findOnServer(uid));
+        if (!active || readyId !== null) return;
+        if (again) open(again.id);
+        else fail();
+        return;
+      }
       if (active && readyId === null) open(closed.id);
     } catch {
       if (active && readyId === null) fail();

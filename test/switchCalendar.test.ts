@@ -142,12 +142,53 @@ describe('switching to an invited calendar', () => {
   });
 });
 
+describe('two phones of the same account', () => {
+  test('a second phone still showing the old calendar cannot switch to another calendar too', async () => {
+    const fromLeo = await leoInvitesMia();
+    // Cat has her own calendar and invites Mia as well.
+    await env.withSecurityRulesDisabled(async (admin) => {
+      await setDoc(doc(admin.firestore(), 'calendars', CAT), {
+        ownerUid: CAT,
+        memberUids: [CAT],
+        members: { [CAT]: { role: 'owner', name: 'Cat', joinedAt: new Date() } },
+      });
+    });
+    await inviteByEmail(ctx(CAT, CAT_EMAIL), CAT_EMAIL, MIA_EMAIL, Role.Viewer);
+    const fromCat = (await findMyInvitesOnServer(phone(MIA, MIA_EMAIL), MIA_EMAIL)).find((i) => i.calendarId === CAT)!;
+    const stale = { calendarId: MIA, myRole: Role.Owner, memberCount: 1 };
+
+    await switchToInvitedCalendar(phone(MIA, MIA_EMAIL), { uid: MIA, name: 'Mia' }, fromLeo, stale);
+    await expect(
+      switchToInvitedCalendar(phone(MIA, MIA_EMAIL), { uid: MIA, name: 'Mia' }, fromCat, stale),
+    ).rejects.toBeDefined();
+    expect((await adminRead(`calendars/${CAT}`))?.memberUids).toEqual([CAT]);
+    expect((await adminRead(`invites/${fromCat.id}`))?.status).toBe(InviteStatus.Pending);
+  });
+
+  test('an invite queued on another phone is refused once the calendar is closed', async () => {
+    await updateDoc(doc(raw(phone(MIA, MIA_EMAIL)), 'calendars', MIA), { closedAt: serverTimestamp() });
+    await expect(inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor)).rejects.toBeDefined();
+  });
+
+  test('inviting again to a closed calendar is refused too', async () => {
+    await inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Editor);
+    await updateDoc(doc(raw(phone(MIA, MIA_EMAIL)), 'calendars', MIA), { closedAt: serverTimestamp() });
+    await expect(inviteByEmail(ctx(MIA, MIA_EMAIL), MIA_EMAIL, CAT_EMAIL, Role.Viewer)).rejects.toBeDefined();
+  });
+});
+
 describe('closing and reopening Security Rules', () => {
   const mia = () => doc(raw(phone(MIA, MIA_EMAIL)), 'calendars', MIA);
 
   test('the owner of a calendar of one can close it and open it again', async () => {
     await assertSucceeds(updateDoc(mia(), { closedAt: serverTimestamp() }));
     await assertSucceeds(updateDoc(mia(), { closedAt: null }));
+  });
+
+  test('a closed calendar cannot be closed again, and an open one cannot be reopened', async () => {
+    await assertFails(updateDoc(mia(), { closedAt: null }));
+    await assertSucceeds(updateDoc(mia(), { closedAt: serverTimestamp() }));
+    await assertFails(updateDoc(mia(), { closedAt: serverTimestamp() }));
   });
 
   test('closing changes only closedAt, to now', async () => {
