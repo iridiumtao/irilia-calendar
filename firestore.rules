@@ -18,10 +18,11 @@ service cloud.firestore {
         c.members[request.auth.uid].role in ['owner', 'editor'];
     }
     function stamped(d) { return d.updatedBy == request.auth.uid && d.updatedAt == request.time; }
-    // Checked when ownerUid is set or changed, so a removed member's meals stay editable.
+    // Checked when ownerUid is set or changed, so a removed member's live meals stay editable. A
+    // deleted one is not: planning their day again would bring back a meal nobody can see.
     function ownedByMember(cid) {
       let d = request.resource.data;
-      return (resource != null && d.ownerUid == resource.data.ownerUid) ||
+      return (resource != null && d.ownerUid == resource.data.ownerUid && resource.data.deletedAt == null) ||
         d.ownerUid in calendarOf(cid).memberUids;
     }
     function validMeal(id, d) {

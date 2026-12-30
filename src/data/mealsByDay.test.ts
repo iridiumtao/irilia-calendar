@@ -36,8 +36,14 @@ describe('mealsByDay', () => {
   });
 
   it('skips a malformed meal without a date or an owner instead of failing', () => {
-    const broken = [{ id: 'x', name: '' }, { id: 'y', date: 7, ownerUid: 'me' }] as unknown as TestMeal[];
+    const broken = [
+      { id: 'x', name: '' },
+      { id: 'y', date: 7, ownerUid: 'me' },
+      { id: 'z', date: '2027-01-12' },
+      { id: 'p', date: '__proto__', ownerUid: 'me' },
+    ] as unknown as TestMeal[];
 
     expect(mealsByDay(broken, ['me'])).toEqual({});
+    expect(({} as Record<string, unknown>).me).toBeUndefined();
   });
 });

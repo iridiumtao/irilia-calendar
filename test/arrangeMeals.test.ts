@@ -108,7 +108,13 @@ describe('arranging meals for other members', () => {
     await assertSucceeds(setItemDone(editor, meal, added.id, true));
     await assertSucceeds(removeItem(editor, meal, added.id));
     await assertSucceeds(deleteMeal(editor, id));
-    expect(await adminRead(id)).toMatchObject({ ownerUid: OWNER, deletedBy: EDITOR, updatedBy: EDITOR });
+    expect(await adminRead(id)).toMatchObject({
+      ownerUid: OWNER,
+      type: MealType.Leftovers,
+      name: 'Curry',
+      deletedBy: EDITOR,
+      updatedBy: EDITOR,
+    });
   });
 
   test('the owner can plan a meal for a viewer, who sees it but cannot change it', async () => {
@@ -148,7 +154,7 @@ describe('arranging meals for other members', () => {
     });
   });
 
-  test('nobody can plan a new meal for a removed member; meals they already have stay editable', async () => {
+  test('nobody can plan a new meal for a removed member; their live meals stay editable', async () => {
     await planMeal(as(OWNER), { date: DATE, ownerUid: EDITOR, type: MealType.Cook });
     await env.withSecurityRulesDisabled(async (admin) => {
       await setDoc(doc(admin.firestore(), 'calendars', calendarId), { memberUids: [OWNER, VIEWER] }, { merge: true });
@@ -157,8 +163,17 @@ describe('arranging meals for other members', () => {
 
     await assertFails(planMeal(owner, { date: '2027-01-13', ownerUid: EDITOR, type: MealType.Cook }));
     await assertSucceeds(editMeal(owner, mealId(DATE, EDITOR), { name: 'Soup' }));
+    // A deleted meal of theirs cannot be planned again either, which would bring it back.
+    await planMeal(owner, { date: '2027-01-14', ownerUid: OWNER, type: MealType.Cook });
+    await env.withSecurityRulesDisabled(async (admin) => {
+      await setDoc(doc(admin.firestore(), `calendars/${calendarId}/meals/${mealId('2027-01-14', EDITOR)}`), {
+        date: '2027-01-14', ownerUid: EDITOR, type: MealType.Cook, backgroundColor: 'color1', name: '', items: {},
+        deletedAt: new Date(), deletedBy: OWNER, updatedBy: OWNER, updatedAt: new Date(),
+      });
+    });
+    await assertFails(planMeal(owner, { date: '2027-01-14', ownerUid: EDITOR, type: MealType.Cook }));
     // Their meal stays in the calendar but has no seat.
-    const listing = await serverListing(owner, (l) => l.docs.length === 1);
-    expect(mealsByDay(listing.docs, [OWNER, VIEWER])).toEqual({});
+    const listing = await serverListing(owner, (l) => l.docs.length === 2);
+    expect(Object.keys(mealsByDay(listing.docs, [OWNER, VIEWER]))).toEqual(['2027-01-14']);
   });
 });

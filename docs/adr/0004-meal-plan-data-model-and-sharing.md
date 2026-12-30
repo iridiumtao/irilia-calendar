@@ -166,7 +166,7 @@ type Invite = {
 ### 長度限制
 不設限制，表單與 Security Rules 都不檢查名稱長度、項目長度或項目數量。
 
-Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `updatedAt`、`ownerUid` 是成員（只在設定或更改時檢查，被移出成員的餐點仍可編輯）、餐點的文件 ID 等於 `{date}_{ownerUid}`、禁止真正刪除，以及 enum 值。其他欄位與型別不檢查，讓 schema 在上線前可以隨時調整；Phase 4 強化時再補上欄位與型別檢查（[`firestore.rules`](../../firestore.rules)）。
+Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `updatedAt`、`ownerUid` 是成員（只在設定或更改時檢查，被移出成員未刪除的餐點仍可編輯）、餐點的文件 ID 等於 `{date}_{ownerUid}`、禁止真正刪除，以及 enum 值。其他欄位與型別不檢查，讓 schema 在上線前可以隨時調整；Phase 4 強化時再補上欄位與型別檢查（[`firestore.rules`](../../firestore.rules)）。
 
 儲存前清掉被切半的 emoji（落單的 surrogate）。Spike 發現 JS SDK 遇到它會讓寫入卡在佇列，iOS 則會存成 `�`。
 
@@ -180,7 +180,7 @@ Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `upda
 | 邀請、改變角色、停止共用 | ✓ | | |
 | 自己退出行事曆 | | ✓ | ✓ |
 
-- `ownerUid` 必須是目前的成員，在建立或更改 `ownerUid` 時檢查；被移出成員的餐點仍可編輯與刪除。
+- `ownerUid` 必須是目前的成員，在建立或更改 `ownerUid` 時檢查；被移出成員未刪除的餐點仍可編輯與刪除，已刪除的不能再寫入，以免排回一份沒有人看得到的餐點。
 - 每次寫入都必須帶 `updatedBy == request.auth.uid` 與 `updatedAt == request.time`。
 - 客戶端不能真正刪除文件。
 - Owner 不能被移除、不能退出，也不能把 Owner 轉給別人；需要時在 MVP 之後再設計。
@@ -194,7 +194,7 @@ Phase 4 之前，Security Rules 只檢查成員與角色、`updatedBy` 與 `upda
 - 不另存「是誰排的」。`updatedBy` 記最後修改的人，兩人時不是自己就是對方；需要更清楚時再加欄位。
 - 可以替 Viewer 排餐（例如替不會用 App 的家人排），Viewer 看得到但不能改。
 - 餐點不能轉給別人：`ownerUid` 和文件 ID 綁在一起，`editMeal` 也不送 `ownerUid`。要換人就在對方的座位重新排，再刪掉原本的。
-- 畫面只給現任成員座位：`mealsByDay(meals, memberUids)` 依 `memberUids` 篩掉被移出成員的餐點。
+- 畫面只給現任成員座位：`mealsByDay(meals, memberUids)` 依 `memberUids` 篩掉被移出成員的餐點。Security Rules 也不讓人替被移出的成員新排餐點，或把他已刪除的餐點排回來。
 - 已知缺口（接受）：`planMeal` 寫入整份文件，在對方已經有餐點的那天再排一次，會整份取代，包括清單項目。畫面只在空座位提供「安排餐點」，已有餐點時改用編輯，所以只在對方的餐點還沒同步到這支手機時（例如任一邊離線）才會發生，依 ADR-0003 後到的贏。
 
 ### 邀請與加入
