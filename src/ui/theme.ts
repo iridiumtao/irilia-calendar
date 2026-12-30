@@ -7,6 +7,7 @@ import {
 } from '../model/appearanceDefaults';
 import { MealColor, MealType } from '../model/mealPlan';
 import { getLanguage } from './i18n';
+import { fromHsl, toHsl } from './settings/colorMath';
 
 // Colors and type from the design canvas "Meal plan app design". Colors people can change in settings
 // (background, members, meal types, list tints) come from src/model/appearanceDefaults.ts, so the
@@ -121,6 +122,45 @@ const inkFor = (hex: string) => {
     ? colors.ink
     : colors.onDark;
 };
+
+// The colours drawn from the page background: the table cloth and its stripes, the green of filled
+// buttons, checked boxes and chosen options, and the halo of the chosen date. With the default
+// background they are the design's own; with another they keep the same relation to it: the same
+// hue shift and share of its saturation, the cloth the same step darker (lighter on a dark page),
+// and the buttons the same lightness, so white text on them stays readable.
+const FROM_BACKGROUND = {
+  primary: colors.primary,
+  selected: colors.selected,
+  clothLine: colors.clothLine,
+};
+
+export function backgroundColors(background: string) {
+  if (background.toUpperCase() === DEFAULT_BACKGROUND.toUpperCase()) return { ...FROM_BACKGROUND };
+  const [h, s, l] = toHsl(background);
+  const [dh, ds, dl] = toHsl(DEFAULT_BACKGROUND);
+  const darker = l >= 0.5 ? 1 : -1;
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  const follow = (color: string, keepLightness: boolean) => {
+    const [ch, cs, cl] = toHsl(color);
+    return fromHsl((h + ch - dh + 360) % 360, clamp((s * cs) / ds), keepLightness ? cl : clamp(l - darker * (dl - cl)));
+  };
+  return {
+    primary: follow(FROM_BACKGROUND.primary, true),
+    selected: follow(FROM_BACKGROUND.selected, false),
+    clothLine: follow(FROM_BACKGROUND.clothLine, false),
+  };
+}
+
+// Sets the page colour and the colours drawn from it. MainScreen calls it before drawing, so screens
+// that read them while drawing (not from a StyleSheet made at start) follow the background.
+export function applyBackground(background: string) {
+  const derived = backgroundColors(background);
+  const n = parseInt(derived.primary.slice(1), 16);
+  Object.assign(colors, derived, {
+    page: background,
+    glow: `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 0.55)`,
+  });
+}
 
 // Press feedback, shared by every button (components/Tap.tsx) and the date circles.
 export const press = {

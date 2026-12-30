@@ -52,9 +52,9 @@ export function MealListScreen(props: MealListScreenProps) {
       {/* The meal's colour fills only the part above the table cloth; the list below stays white. */}
       <View style={[styles.colorTop, { height: cardTop + 13, backgroundColor: mealColorFill[meal.backgroundColor] }]} />
       {/* The table cloth band behind the title card. */}
-      <View style={[styles.cloth, { top: cardTop + 13 }]}>
-        <View style={[styles.clothLine, { top: 7 }]} />
-        <View style={[styles.clothLine, { top: 63 }]} />
+      <View style={[styles.cloth, { backgroundColor: colors.selected, top: cardTop + 13 }]}>
+        <View style={[styles.clothLine, { backgroundColor: colors.clothLine, top: 7 }]} />
+        <View style={[styles.clothLine, { backgroundColor: colors.clothLine, top: 63 }]} />
       </View>
       <View style={styles.topRow}>
         <BackButton label={backLabel} onPress={onBack} />

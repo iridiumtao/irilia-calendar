@@ -44,7 +44,8 @@ import { useDayData } from './calendar/useDayData';
 import { shortDate, todayKey } from './dates';
 import { t } from './i18n';
 import { buildPeople, ShowTypeNames, typeName, type Person } from './people';
-import { applyLook, colors, fonts } from './theme';
+import { applyBackground, applyLook, colors, fonts } from './theme';
+import { DEFAULT_BACKGROUND } from '../model/appearanceDefaults';
 import { typeIcon } from './icons';
 import { MembersScreen } from './members/MembersScreen';
 import { sendInvite } from './members/sendInvite';
@@ -89,7 +90,10 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     typeIcon[type] = look.look.types[type].icon;
     typeName[type] = look.look.types[type].name;
   }
-  colors.page = look.background; // read while drawing by the rings and badges cut out of the page // before drawing, so every screen uses the calendar's colours
+  // Before drawing, so every screen uses this phone's background and the colours drawn from it.
+  applyBackground(look.background);
+  // Signed out, the welcome and sign-in screens use the design's own colours again.
+  useEffect(() => () => applyBackground(DEFAULT_BACKGROUND), []);
   const people = useMemo(() => buildPeople(info, user, memberColor), [info, user, memberColor]);
   const undoable = useUndoableDelete();
   const hidden = undoable.hidden;
@@ -225,9 +229,10 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
     setOpenList(mealId(day, owner.uid));
   };
 
-  // A new trip opens at once to fill in; it has no date until one is added.
-  const newTrip = (owner: Person) => {
-    const trip = startTrip(ctx, { ownerUid: owner.uid });
+  // A new trip opens at once to fill in. From the Shopping tab it has no date until one is added;
+  // from a day it is on that day, so it shows there when you come back.
+  const newTrip = (owner: Person, date?: string) => {
+    const trip = startTrip(ctx, { ownerUid: owner.uid, date });
     trip.saved.catch(notSaved);
     setOpenTripId(trip.id);
   };
@@ -293,6 +298,12 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
             onColor={(meal, backgroundColor) => editMeal(ctx, meal.id, { backgroundColor }).catch(notSaved)}
             onOpenTrip={openTripById}
           />
+        )}
+        {openDay && !openMeal && !openTrip && people.canEdit && (
+          // The Shopping tab's +, in the same place, over the day.
+          <View style={styles.overDay} pointerEvents="box-none">
+            <NewTripButton people={people} bottom={navSpace + 16} onStart={(owner) => newTrip(owner, openDay)} />
+          </View>
         )}
         {openMeal && (
           <MealListScreen
@@ -407,8 +418,8 @@ export function MainScreen({ user, calendarId, onSignOut }: MainScreenProps) {
           <UndoToast
             text={t(undoable.text!)}
             onUndo={undoable.undo}
-            // Above the tab bar, and above the + on the Shopping tab.
-            style={{ bottom: navSpace + (tab === 'todos' && people.canEdit ? 84 : 12) }}
+            // Above the tab bar, and above the + on the Shopping tab and on a day.
+            style={{ bottom: navSpace + ((tab === 'todos' || openDay) && people.canEdit ? 84 : 12) }}
           />
         )}
         {switchInvite && (
@@ -449,7 +460,7 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
       accessibilityRole="tab"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.tab, selected && styles.tabSelected]}
+      style={[styles.tab, selected && { backgroundColor: colors.selected }]}
     >
       <Text style={styles.tabText}>{label}</Text>
     </Tap>
@@ -459,6 +470,7 @@ function TabButton({ label, selected, onPress }: { label: string; selected: bool
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.page },
   body: { flex: 1 },
+  overDay: { ...StyleSheet.absoluteFill, zIndex: 11, elevation: 11 }, // the day pop-up is at 10
   nav: {
     position: 'absolute',
     left: 0,
@@ -480,6 +492,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabSelected: { backgroundColor: colors.selected },
   tabText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.ink },
 });

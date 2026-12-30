@@ -93,7 +93,12 @@ export function TripListScreen(props: TripListScreenProps) {
             style={styles.dateButton}
           >
             {(pressed) => (
-              <View style={[[styles.datePill, { backgroundColor: colors.page }], pressed && styles.datePillPressed]}>
+              <View
+                style={[
+                  [styles.datePill, { backgroundColor: colors.page }],
+                  pressed && { backgroundColor: colors.selected },
+                ]}
+              >
                 <CalendarIcon size={16} color={colors.ink} strokeWidth={2} />
                 <Text style={styles.dateText}>{dateText}</Text>
               </View>
@@ -180,6 +185,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 7,
   },
-  datePillPressed: { backgroundColor: colors.selected },
   dateText: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
 });

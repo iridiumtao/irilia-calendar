@@ -24,7 +24,13 @@ export function Button({ label, onPress, variant = 'primary', busy = false, disa
       accessibilityState={{ disabled: off, busy }}
       disabled={off}
       onPress={onPress}
-      style={[styles.base, styles[variant], off && styles.dimmed, style]}
+      style={[
+        styles.base,
+        styles[variant],
+        variant === 'primary' && { backgroundColor: colors.primary },
+        off && styles.dimmed,
+        style,
+      ]}
     >
       {busy ? (
         <ActivityIndicator color={variant === 'primary' ? colors.onDark : colors.ink} />

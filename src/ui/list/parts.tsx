@@ -90,7 +90,11 @@ export function ListPage(props: ListPageProps) {
               returnKeyType="done"
               style={styles.entry}
             />
-            <Tap accessibilityRole="button" onPress={add} style={styles.addButton}>
+            <Tap
+              accessibilityRole="button"
+              onPress={add}
+              style={[styles.addButton, { backgroundColor: colors.primary }]}
+            >
               <Text style={styles.addText}>{t('add')}</Text>
             </Tap>
           </View>
@@ -215,7 +219,9 @@ function ItemRow(props: { item: Item; canEdit: boolean; onToggle: () => void; on
       >
         {(pressed) => (
           <>
-            <View style={[styles.box, item.done && styles.boxDone]}>
+            <View
+              style={[styles.box, { borderColor: colors.primary }, item.done && { backgroundColor: colors.primary }]}
+            >
               {pressed && <View style={styles.shade} />}
               {item.done && <CheckIcon size={18} color={colors.onDark} />}
             </View>
@@ -319,7 +325,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  boxDone: { backgroundColor: colors.primary },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: press.shade },
   itemText: { flexShrink: 1, fontFamily: fonts.body, fontSize: 17, lineHeight: 23, color: colors.ink },
   itemDone: { textDecorationLine: 'line-through', color: colors.inkSoft },

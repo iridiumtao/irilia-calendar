@@ -407,7 +407,7 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
                 accessibilityRole="tab"
                 accessibilityState={{ selected: tab === k }}
                 onPress={() => setTab(k)}
-                style={[styles.tab, tab === k && styles.tabOn]}
+                style={[styles.tab, { backgroundColor: tab === k ? colors.primary : colors.selected }]}
               >
                 <Text style={[styles.tabText, tab === k && styles.tabTextOn]}>
                   {t(k === 'icon' ? 'iconTab' : 'colorTab')}
@@ -433,7 +433,9 @@ function ColorSheet({ editing, look, onIcon, onName, onClose }: ColorSheetProps)
                   onPress={() => onIcon(icon)}
                   style={styles.iconCell}
                 >
-                  <View style={[styles.iconPick, on && styles.iconPickOn]}>
+                  <View
+                    style={[styles.iconPick, on && { backgroundColor: colors.primary, borderColor: colors.primary }]}
+                  >
                     <MealIconShape icon={icon} size={26} color={on ? colors.onDark : value} />
                   </View>
                   <Text numberOfLines={1} style={styles.usedBy}>
@@ -677,13 +679,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.selected,
   },
-  tabOn: { backgroundColor: colors.primary },
   tabText: { fontFamily: fonts.bodySemiBold, fontSize: 15, color: colors.ink },
   tabTextOn: { color: colors.onDark },
   icons: { marginTop: 12, flexDirection: 'row', flexWrap: 'wrap', rowGap: 4 },
   iconCell: { width: '25%', alignItems: 'center', gap: 2 },
   iconPick: { width: 52, height: 52, borderRadius: 26, ...ring, alignItems: 'center', justifyContent: 'center' },
-  iconPickOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   usedBy: { height: 15, fontFamily: fonts.body, fontSize: 12, lineHeight: 15, color: colors.inkSoft },
   light: { marginTop: 14, gap: 8 },
   lightLabel: { fontFamily: fonts.bodySemiBold, fontSize: 14, lineHeight: 20, color: colors.ink },

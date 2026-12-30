@@ -92,9 +92,9 @@ export function MembersScreen(props: MembersScreenProps) {
 
           <View style={styles.table}>
             {/* The table cloth both of you sit at. */}
-            <View style={styles.cloth}>
-              <View style={[styles.clothLine, { top: 7 }]} />
-              <View style={[styles.clothLine, { top: 95 }]} />
+            <View style={[styles.cloth, { backgroundColor: colors.selected }]}>
+              <View style={[styles.clothLine, { backgroundColor: colors.clothLine, top: 7 }]} />
+              <View style={[styles.clothLine, { backgroundColor: colors.clothLine, top: 95 }]} />
             </View>
             <Seat person={me} subtitle={mySubtitle} style={styles.mySeat} />
             {partner ? (
@@ -229,13 +229,15 @@ function RoleChoice({ role, on, onPick }: { role: Role.Editor | Role.Viewer; on:
       accessibilityState={{ selected: on }}
       onPress={onPick}
       scale={0.98}
-      style={[[styles.role, { backgroundColor: colors.page }], on && styles.roleOn]}
+      style={[[styles.role, { backgroundColor: colors.page }], on && [styles.roleOn, { borderColor: colors.primary }]]}
     >
       <View style={styles.roleText}>
         <Text style={styles.roleLabel}>{t(roleKey[role])}</Text>
         <Text style={styles.roleLine}>{t(role === Role.Editor ? 'roleEditorLine' : 'roleViewerLine')}</Text>
       </View>
-      <View style={[styles.radio, on && styles.radioOn]}>{on && <CheckIcon size={14} color={colors.onDark} />}</View>
+      <View style={[styles.radio, on && { borderColor: colors.primary, backgroundColor: colors.primary }]}>
+        {on && <CheckIcon size={14} color={colors.onDark} />}
+      </View>
     </Tap>
   );
 }
@@ -470,7 +472,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioOn: { borderColor: colors.primary, backgroundColor: colors.primary },
   inviteIntro: { gap: 4 },
   joinSomeone: { marginTop: 16, gap: 4 },
   label: { fontFamily: fonts.bodySemiBold, fontSize: 14, color: colors.ink },

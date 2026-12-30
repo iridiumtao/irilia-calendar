@@ -4,7 +4,7 @@ import { Animated, BackHandler, Pressable, StyleSheet, Text, View } from 'react-
 import { Tap } from '../components/Tap';
 import { t } from '../i18n';
 import { PlusIcon } from '../icons';
-import type { People, Person } from '../people';
+import { softOf, type People, type Person } from '../people';
 import { colors, fonts } from '../theme';
 
 type NewTripButtonProps = {
@@ -59,13 +59,21 @@ export function NewTripButton({ people, bottom, onStart }: NewTripButtonProps) {
           <Text accessibilityRole="header" style={styles.menuTitle}>
             {t('whoseTrip')}
           </Text>
-          <Tap accessibilityRole="button" onPress={() => start(me)} style={styles.mine}>
+          {/* Each person's own colour, as chosen in Settings. */}
+          <Tap accessibilityRole="button" onPress={() => start(me)} style={[styles.mine, { backgroundColor: me.dot }]}>
             <View style={[styles.dot, styles.dotOnDark]}>
-              <Text style={[styles.initial, { color: me.dot }]}>{me.initial}</Text>
+              {/* In your colour on white, or dark ink when your colour is too light to read on white. */}
+              <Text style={[styles.initial, { color: me.dotInk === colors.onDark ? me.dot : colors.ink }]}>
+                {me.initial}
+              </Text>
             </View>
-            <Text style={styles.mineText}>{t('yourTrip')}</Text>
+            <Text style={[styles.mineText, { color: me.dotInk }]}>{t('yourTrip')}</Text>
           </Tap>
-          <Tap accessibilityRole="button" onPress={() => start(partner)} style={styles.theirs}>
+          <Tap
+            accessibilityRole="button"
+            onPress={() => start(partner)}
+            style={[styles.theirs, { backgroundColor: softOf(partner.dot) }]}
+          >
             <View style={[styles.dot, styles.dotSmall, { backgroundColor: partner.dot }]}>
               <Text style={[styles.initial, styles.initialSmall, { color: partner.dotInk }]}>{partner.initial}</Text>
             </View>
@@ -78,7 +86,7 @@ export function NewTripButton({ people, bottom, onStart }: NewTripButtonProps) {
         accessibilityLabel={t('newShoppingTrip')}
         accessibilityState={{ expanded: choosing }}
         onPress={() => (partner ? setChoosing((v) => !v) : start(me))}
-        style={[styles.fab, { bottom }]}
+        style={[styles.fab, { bottom, backgroundColor: colors.primary }]}
       >
         <Animated.View style={{ transform: [{ rotate: turn }] }}>
           <PlusIcon size={26} color={colors.onDark} />
