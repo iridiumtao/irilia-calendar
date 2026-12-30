@@ -9,8 +9,9 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { readCalendar } from '../calendar/calendarInfo';
 import {
   createRemovedCalendarsStore,
-  parseRemovedCalendars,
+  parseRemovedCalendarsState,
   type RemovedCalendar,
+  type RemovedCalendarsState,
   type RemovedCalendarsStore,
   type RemovedMember,
 } from '../calendar/removedCalendars';
@@ -18,10 +19,10 @@ import type { Item, Meal, Trip } from '../model/mealPlan';
 import { visibleItems } from './items';
 import { readLook, type Look } from './lookValues';
 
-// Firestore and phone storage side of "removed from a calendar" (ADR-0004 停止共用); the rules for
+// Firestore and phone storage side of "removed from a calendar" (ADR-0004 被移出之後); the rules for
 // what counts as a removal and when it is shown are in src/calendar/removedCalendars.ts.
 //
-// The list is one small JSON file per Firebase app and user, next to the last sync times. Sign-out
+// One small JSON file per Firebase app and user holds the calendar last opened and the removals. Sign-out
 // clears it with the Firestore cache (src/auth/firebaseAuthService.ts): without the cache there is
 // nothing left to show read-only.
 
@@ -32,20 +33,20 @@ const appDir = (appName: string) => new Directory(Paths.document, 'removedCalend
 export function removedCalendarsFile({ appName, uid }: { appName: string; uid: string }) {
   const file = () => new File(appDir(appName), safe(uid));
   return {
-    // Nothing saved, or a file that cannot be read, reads as no removals.
-    read: (): RemovedCalendar[] => {
+    // Nothing saved, or a file that cannot be read, reads as nothing known.
+    read: (): RemovedCalendarsState => {
       const f = file();
-      if (!f.exists) return [];
+      if (!f.exists) return { lastOpen: null, removed: [] };
       try {
-        return parseRemovedCalendars(JSON.parse(f.textSync()));
+        return parseRemovedCalendarsState(JSON.parse(f.textSync()));
       } catch {
-        return [];
+        return { lastOpen: null, removed: [] };
       }
     },
-    save: (removed: RemovedCalendar[]): void => {
+    save: (state: RemovedCalendarsState): void => {
       const dir = appDir(appName);
       if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
-      file().writeSync(JSON.stringify(removed));
+      file().writeSync(JSON.stringify(state));
     },
   };
 }
@@ -76,8 +77,8 @@ export const removedMembersOf = (data: unknown, uid: string): RemovedMember[] =>
   readCalendar(data, uid).members.map(({ uid: memberUid, name, joinedAt }) => ({ uid: memberUid, name, joinedAt }));
 
 // watchMyCalendar reports the open calendar gone from the server's "calendars I belong to". A leave
-// noted on this phone is not a removal; anything else is kept as an unseen removal, with the members
-// the calendar listener last saw (the calendar document itself is usually out of the cache by now).
+// noted on this phone is not a removal; anything else is kept as an unseen, frozen removal, with the
+// members last listed (the calendar document itself is usually out of the cache by now).
 export function recordGoneCalendar(db: Firestore, uid: string, calendarId: string): void {
   const store = removedCalendarsFor(db.app.name, uid);
   if (store.takeLeaving(calendarId)) return;

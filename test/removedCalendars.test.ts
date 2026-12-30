@@ -1,13 +1,13 @@
 /// <reference types="node" />
-// Removed from a calendar (ADR-0004 停止共用): watchMyCalendar with the Firestore data layer records
-// the removal once, a leave on this phone is not a removal, and what was downloaded stays readable
-// from the cache, read-only. Against the Firestore emulator with the product rules.
+// Removed from a calendar (ADR-0004 被移出之後): watchMyCalendar with the Firestore data layer records
+// the removal once and stays on that calendar until the user moves on, a leave on this phone is not
+// a removal, and what was downloaded stays readable from the cache, read-only. Against the Firestore emulator with the product rules.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import type { Firestore } from '@react-native-firebase/firestore';
 import { doc, memoryLocalCache, memoryLruGarbageCollector, setDoc, updateDoc } from 'firebase/firestore';
-import { watchMyCalendar, type CalendarState } from '../src/calendar/myCalendar';
+import { watchMyCalendar, type CalendarState, type MyCalendarDeps } from '../src/calendar/myCalendar';
 import { unseenRemoval } from '../src/calendar/removedCalendars';
 import { firestoreCalendarDeps } from '../src/data/calendars';
 import type { Listing } from '../src/data/lists';
@@ -109,28 +109,34 @@ const until = (check: () => boolean, ms = 10000) =>
     tick();
   });
 
+// Runs watchMyCalendar on a phone, as the app does.
+function watchOn(db: Firestore, deps: MyCalendarDeps = firestoreCalendarDeps(db, async () => true)) {
+  const states: CalendarState[] = [];
+  const stop = watchMyCalendar(deps, { uid: ANN, email: `${ANN}@example.com` }, () => 'Ann', (state) =>
+    states.push(state),
+  );
+  running.push(stop);
+  return { states, stop, last: () => states[states.length - 1] };
+}
+
 // Ann's phone with the calendar open and its meals and trips downloaded, as the app runs.
 async function annWithCalendarOpen() {
   const db = phone(ANN);
-  const states: CalendarState[] = [];
-  const stopWatch = watchMyCalendar(
-    firestoreCalendarDeps(db, async () => true),
-    { uid: ANN, email: `${ANN}@example.com` },
-    () => 'Ann',
-    (state) => states.push(state),
-  );
+  const { states, stop: stopWatch, last } = watchOn(db);
   const ctx = { db, calendarId: CAL, uid: ANN };
   let meals: Listing<Meal> | null = null;
   let trips: Listing<Trip> | null = null;
   const ignore = () => {}; // a refused listener is the app's concern, not this test's
   const stopMeals = listenMeals(ctx, (l) => (meals = l), ignore);
   const stopTrips = listenTrips(ctx, (l) => (trips = l), ignore);
-  running.push(stopWatch, stopMeals, stopTrips);
+  running.push(stopMeals, stopTrips);
   await until(() => states.some((s) => s.status === 'ready' && s.calendarId === CAL));
   await until(() => meals?.serverConfirmed === true && trips?.serverConfirmed === true);
   return {
     db,
     states,
+    last,
+    stopWatch,
     stopLists: () => {
       stopMeals();
       stopTrips();
@@ -152,8 +158,9 @@ describe('removed from a calendar', () => {
       [ANN, 'Ann'],
     ]);
     expect(unseenRemoval(ann.removed.list())?.calendarId).toBe(CAL);
-    // watchMyCalendar carries on as on a first sign-in: Ann gets her own calendar.
-    await until(() => ann.states.some((s) => s.status === 'ready' && s.calendarId === ANN));
+    // The app stays on the old calendar, read-only, until Ann moves on.
+    await until(() => ann.last().status === 'removed');
+    expect(ann.last()).toMatchObject({ status: 'removed', calendarId: CAL });
     ann.stopLists(); // the app stops listening to the old calendar; its documents stay in the cache
 
     const view = await readRemovedCalendar(ann.db, removal);
@@ -166,6 +173,36 @@ describe('removed from a calendar', () => {
     ann.removed.markSeen(CAL);
     expect(unseenRemoval(ann.removed.list())).toBeNull();
     expect(ann.removed.list()).toHaveLength(1);
+
+    // Moving on: as on a first sign-in, Ann gets her own calendar; the old one stays readable.
+    const removed = ann.last();
+    if (removed.status !== 'removed') throw new Error('not removed');
+    removed.moveOn();
+    await until(() => ann.states.some((s) => s.status === 'ready' && s.calendarId === ANN));
+    expect((await readRemovedCalendar(ann.db, ann.removed.list()[0])).meals).toHaveLength(2);
+  });
+
+  test('after a restart with the calendar no longer in the cache but its meals still there, the removal is found', async () => {
+    const ann = await annWithCalendarOpen();
+    ann.stopWatch(); // the app is closed
+    ann.stopLists();
+    await stopSharing(ownerCtx(), ANN);
+
+    // Reopened: the cache no longer lists the calendar (as when its document was dropped from the
+    // cache), so only the calendar remembered on the phone tells this phone it was open.
+    const deps = firestoreCalendarDeps(ann.db, async () => true);
+    const evicted: MyCalendarDeps = {
+      ...deps,
+      listen: (uid, onChange, onError) =>
+        deps.listen(uid, (snap) => onChange(snap.fromServer ? snap : { ...snap, calendars: [] }), onError),
+    };
+    const reopened = watchOn(ann.db, evicted);
+    await until(() => reopened.last().status === 'removed');
+    expect(reopened.last()).toMatchObject({ status: 'removed', calendarId: CAL });
+    expect(unseenRemoval(ann.removed.list())?.calendarId).toBe(CAL);
+    const view = await readRemovedCalendar(ann.db, ann.removed.list()[0]);
+    expect(view.meals.map((m) => m.name).sort()).toEqual(['Curry', 'Soup']);
+    expect(view.members.map((m) => m.name)).toEqual(['Owner', 'Ann']);
   });
 
   test('leaving on this phone is not a removal', async () => {
@@ -188,11 +225,13 @@ describe('removed from a calendar', () => {
       });
     });
     await until(() => ann.removed.list().length === 0);
+    await until(() => ann.last().status === 'ready');
+    expect(ann.last()).toEqual({ status: 'ready', calendarId: CAL });
   });
 
   test('with nothing left in the cache it reads as not downloaded, without an error', async () => {
     const elsewhere = phone(ANN);
-    const view = await readRemovedCalendar(elsewhere, { calendarId: CAL, removedAt: 1, seen: false, members: [] });
+    const view = await readRemovedCalendar(elsewhere, { calendarId: CAL, removedAt: 1, seen: false, movedOn: false, members: [] });
     expect(view).toMatchObject({ readOnly: true, downloaded: false, meals: [], trips: [], members: [] });
   });
 });

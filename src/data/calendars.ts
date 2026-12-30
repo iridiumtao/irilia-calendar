@@ -80,7 +80,7 @@ export function reopenMyCalendar(db: Firestore, uid: string): Promise<void> {
   return updateDoc(doc(db, 'calendars', uid), { closedAt: null });
 }
 
-// Keeps the record of removed calendars in step with the list (ADR-0004 停止共用). It notes each
+// Keeps the record of removed calendars in step with the list (ADR-0004 被移出之後). It notes each
 // calendar's members, so a removal recorded later can still name the seats. The server's list
 // clears removals undone by joining again. A calendar the user is known to be removed from is left
 // out of cache-only lists: the cache still holds it as it was before the removal, so it would open
@@ -123,6 +123,10 @@ export const firestoreCalendarDeps = (
   ensureVerifiedEmail,
   reopen: (uid) => reopenMyCalendar(db, uid),
   gone: (uid, calendarId) => recordGoneCalendar(db, uid, calendarId),
+  rememberedOpen: (uid) => removedCalendarsFor(db.app.name, uid).rememberedOpen(),
+  rememberOpen: (uid, calendarId) => removedCalendarsFor(db.app.name, uid).rememberOpen(calendarId),
+  frozenOn: (uid) => removedCalendarsFor(db.app.name, uid).frozenOn(),
+  moveOn: (uid, calendarId) => removedCalendarsFor(db.app.name, uid).moveOn(calendarId),
 });
 
 // Members and the signed-in user's role in one calendar (ADR-0004), following role changes. Someone

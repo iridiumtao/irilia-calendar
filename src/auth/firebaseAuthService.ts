@@ -69,7 +69,7 @@ export const subscribeToAuth: SubscribeToAuth = clearCacheOnSignOut(subscribeToF
   clearPersistence: () => clearPersistence(firestore),
   clearSyncTimes: () => {
     clearSyncTimes(firestore.app.name);
-    // Without the cache there is nothing left to show read-only (ADR-0004 停止共用).
+    // Without the cache there is nothing left to show read-only (ADR-0004 被移出之後).
     clearRemovedCalendars(firestore.app.name);
   },
   reportError: (error) => console.warn('Clearing the local cache on sign-out failed', error),

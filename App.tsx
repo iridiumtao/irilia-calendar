@@ -71,6 +71,12 @@ function SignedIn({ user }: { user: AuthUser }) {
   if (calendar.status === 'error') {
     return <CalendarErrorScreen onRetry={calendar.retry} onSignOut={signOut} signingOut={busy} />;
   }
+  if (calendar.status === 'removed') {
+    // TODO(UI): placeholder so a removed calendar never opens as if nothing happened. Replace with
+    // the read-only view (readRemovedCalendar) and the one-time notice (useRemovedCalendars), with a
+    // button that calls calendar.moveOn (ADR-0004 被移出之後).
+    return <CalendarErrorScreen onRetry={calendar.moveOn} onSignOut={signOut} signingOut={busy} />;
+  }
   if (calendar.status === 'invited') {
     return (
       <InviteScreen

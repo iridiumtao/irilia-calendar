@@ -1,10 +1,14 @@
 import { act, renderHook } from '@testing-library/react-native';
 
-import { createRemovedCalendarsStore, type RemovedCalendar, type RemovedCalendarsStore } from './removedCalendars';
+import {
+  createRemovedCalendarsStore,
+  type RemovedCalendarsState,
+  type RemovedCalendarsStore,
+} from './removedCalendars';
 import { useRemovedCalendars } from './useRemovedCalendars';
 
 const memoryStore = () => {
-  let saved: RemovedCalendar[] = [];
+  let saved: RemovedCalendarsState = { lastOpen: null, removed: [] };
   return createRemovedCalendarsStore({ read: () => saved, save: (r) => (saved = r) }, { now: () => 1 });
 };
 

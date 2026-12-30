@@ -19,9 +19,14 @@ type SetupOptions = {
   email?: string | null;
   invites?: InviteEntry[] | Error;
   verified?: boolean;
+  // Stands in for the data layer's record on the phone: the calendar last open, and gone means
+  // removed (the app then stays on it) rather than left.
+  remembered?: string | null;
+  removal?: boolean;
 };
 
 function setup(options: SetupOptions = {}) {
+  const phone = { remembered: options.remembered ?? null, frozen: null as string | null };
   let onSnapshot: ((s: CalendarsSnapshot) => void) | null = null;
   let onError: ((e: unknown) => void) | null = null;
   const creates: PendingCreate[] = [];
@@ -47,7 +52,17 @@ function setup(options: SetupOptions = {}) {
     accept: jest.fn(async () => {}),
     ensureVerifiedEmail: jest.fn(async () => options.verified ?? true),
     reopen: jest.fn(async () => {}),
-    gone: jest.fn(),
+    gone: jest.fn((_uid: string, calendarId: string) => {
+      if (options.removal) phone.frozen = calendarId;
+    }),
+    rememberedOpen: jest.fn(() => phone.remembered),
+    rememberOpen: jest.fn((_uid: string, calendarId: string) => {
+      phone.remembered = calendarId;
+    }),
+    frozenOn: jest.fn(() => phone.frozen),
+    moveOn: jest.fn(() => {
+      phone.frozen = null;
+    }),
   };
   const states: CalendarState[] = [];
   let name = 'Alex';
@@ -55,6 +70,7 @@ function setup(options: SetupOptions = {}) {
   const stop = watchMyCalendar(deps, user, () => name, (s) => states.push(s));
   return {
     deps,
+    phone,
     states,
     creates,
     unsubscribe,
@@ -518,6 +534,74 @@ describe('watchMyCalendar after leaving or being removed', () => {
     s.stop();
     s.snapshot({ calendars: [], fromServer: true });
     expect(s.deps.gone).not.toHaveBeenCalled();
+  });
+});
+
+describe('watchMyCalendar when removed', () => {
+  test('stays on the removed calendar, online or offline, and ignores other calendars', () => {
+    const s = setup({ removal: true });
+    s.snapshot({ calendars: [entry('partner', 2), entry('own', 1)], fromServer: true });
+    s.snapshot({ calendars: [entry('own', 1)], fromServer: true });
+    expect(s.last()).toMatchObject({ status: 'removed', calendarId: 'partner' });
+    s.snapshot({ calendars: [], fromServer: false });
+    s.snapshot({ calendars: [entry('own', 1)], fromServer: true });
+    expect(s.last()).toMatchObject({ status: 'removed', calendarId: 'partner' });
+    expect(s.deps.findInvites).not.toHaveBeenCalled();
+    expect(s.creates).toHaveLength(0);
+  });
+
+  test('after a restart with nothing in the cache, the remembered calendar missing on the server is a removal', () => {
+    // The calendar document was dropped from the cache; its meals may still be on the phone.
+    const s = setup({ remembered: 'partner', removal: true });
+    s.snapshot({ calendars: [], fromServer: false });
+    expect(s.deps.gone).not.toHaveBeenCalled();
+    s.snapshot({ calendars: [], fromServer: true });
+    expect(s.deps.gone).toHaveBeenCalledWith(UID, 'partner');
+    expect(s.last()).toMatchObject({ status: 'removed', calendarId: 'partner' });
+    expect(s.creates).toHaveLength(0);
+  });
+
+  test('starts in the removed state after a restart, before the server answers', () => {
+    const again = setup({ removal: true });
+    again.stop();
+    again.phone.frozen = 'partner';
+    // A new watch, as after a restart, reads frozenOn at once.
+    const states: CalendarState[] = [];
+    const stop = watchMyCalendar(again.deps, { uid: UID, email: null }, () => 'Alex', (st) => states.push(st));
+    expect(states[0]).toMatchObject({ status: 'removed', calendarId: 'partner' });
+    stop();
+  });
+
+  test('moving on continues as on a first sign-in', async () => {
+    const s = setup({ removal: true, email: EMAIL, invites: [] });
+    s.snapshot({ calendars: [entry('partner')], fromServer: true });
+    s.snapshot({ calendars: [], fromServer: true });
+    const removed = s.last();
+    if (removed.status !== 'removed') throw new Error('not removed');
+    removed.moveOn();
+    expect(s.deps.moveOn).toHaveBeenCalledWith(UID, 'partner');
+    expect(s.last()).toEqual({ status: 'loading' });
+    s.snapshot({ calendars: [], fromServer: true });
+    await flush();
+    expect(s.deps.findInvites).toHaveBeenCalledTimes(1);
+    expect(s.creates).toHaveLength(1);
+  });
+
+  test('joined again: the calendar opens as usual once the record is gone', () => {
+    const s = setup({ removal: true });
+    s.snapshot({ calendars: [entry('partner')], fromServer: true });
+    s.snapshot({ calendars: [], fromServer: true });
+    s.phone.frozen = null; // the data layer drops the record when the server lists it again
+    s.snapshot({ calendars: [entry('partner')], fromServer: true });
+    expect(s.last()).toEqual({ status: 'ready', calendarId: 'partner' });
+  });
+
+  test('only a calendar the server confirms is remembered as open', () => {
+    const s = setup();
+    s.snapshot({ calendars: [entry('partner')], fromServer: false });
+    expect(s.deps.rememberOpen).not.toHaveBeenCalled();
+    s.snapshot({ calendars: [entry('partner')], fromServer: true });
+    expect(s.deps.rememberOpen).toHaveBeenCalledWith(UID, 'partner');
   });
 });
 

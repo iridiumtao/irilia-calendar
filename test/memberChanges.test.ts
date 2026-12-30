@@ -177,11 +177,17 @@ describe('leaving', () => {
   });
 
   // One running app: joins at first sign-in, then leaves, or the owner stops sharing.
-  async function joinThen(leave: () => Promise<void>) {
+  // The leave runs on Ann's own phone (annPhone), as in the app: a leave noted on another phone is a
+  // removal to this one (ADR-0004 被移出之後).
+  async function joinThen(
+    leave: (annPhone: Firestore) => Promise<void>,
+    after: (s: CalendarState) => boolean = (s) => s.status === 'ready',
+  ) {
     await inviteByEmail(owner(), OWNER_EMAIL, ANN_EMAIL, Role.Editor);
+    const annPhone = phone(ANN, ANN_EMAIL);
     const waiters: Array<{ match: (s: CalendarState) => boolean; resolve: (s: CalendarState) => void }> = [];
     const stop = watchMyCalendar(
-      firestoreCalendarDeps(phone(ANN, ANN_EMAIL), async () => true),
+      firestoreCalendarDeps(annPhone, async () => true),
       { uid: ANN, email: ANN_EMAIL },
       () => 'Ann',
       (state) => waiters.filter((w) => w.match(state)).forEach((w) => w.resolve(state)),
@@ -195,8 +201,12 @@ describe('leaving', () => {
       await invited.accept(invited.invites[0]);
       expect(await shared).toEqual({ status: 'ready', calendarId: CAL });
 
+      const afterLeave = next(after);
+      await leave(annPhone);
+      const state = await afterLeave;
+      if (state.status !== 'removed') return state;
       const own = next((s) => s.status === 'ready');
-      await leave();
+      state.moveOn();
       return await own;
     } finally {
       stop();
@@ -204,10 +214,16 @@ describe('leaving', () => {
   }
 
   test('after leaving, the running app opens a new calendar of their own', async () => {
-    expect(await joinThen(() => leaveCalendar(ann()))).toEqual({ status: 'ready', calendarId: ANN });
+    expect(await joinThen((db) => leaveCalendar({ db, calendarId: CAL, uid: ANN }))).toEqual({
+      status: 'ready',
+      calendarId: ANN,
+    });
   });
 
-  test('after the owner stops sharing, the running app opens a new calendar of their own', async () => {
-    expect(await joinThen(() => stopSharing(owner(), ANN))).toEqual({ status: 'ready', calendarId: ANN });
+  test('after the owner stops sharing, the running app stays on it read-only, then moves on to their own', async () => {
+    expect(await joinThen(() => stopSharing(owner(), ANN), (s) => s.status === 'removed')).toEqual({
+      status: 'ready',
+      calendarId: ANN,
+    });
   });
 });

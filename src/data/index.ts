@@ -22,7 +22,7 @@
 //
 // removedCalendarsFor keeps the calendars the user was removed from, for useRemovedCalendars (the
 // one-time notice); readRemovedCalendar reads what was downloaded of one, read-only, from the cache
-// (ADR-0004 停止共用).
+// (ADR-0004 被移出之後).
 export type { CalendarContext, ListKind } from './context';
 export { addItem, removeItem, setItemDone, type ListRef } from './items';
 export type { Listing } from './lists';
