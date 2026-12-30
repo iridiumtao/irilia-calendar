@@ -5,38 +5,9 @@ import {
   DEFAULT_MEMBER_COLORS,
   DEFAULT_MY_COLOR,
   resolveThemeColors,
-  themeColorsFile,
 } from './themeColors';
 
 const member = (uid: string, joinedAt: number | null): MemberEntry => ({ uid, role: Role.Editor, name: uid, joinedAt });
-
-describe('themeColorsFile', () => {
-  const key = { appName: '[DEFAULT]', uid: 'me' };
-  afterEach(() => {
-    themeColorsFile(key).clear();
-    themeColorsFile({ ...key, uid: 'other' }).clear();
-  });
-
-  it('is empty before anything was saved', () => {
-    expect(themeColorsFile(key).read()).toEqual({ background: null, members: {} });
-  });
-
-  it('keeps what was saved, for a new reader as after an app restart', () => {
-    themeColorsFile(key).save({ background: '#FFFFFF', members: { leo: '#F2C230' } });
-    expect(themeColorsFile(key).read()).toEqual({ background: '#FFFFFF', members: { leo: '#F2C230' } });
-  });
-
-  it('is kept apart per signed-in user', () => {
-    themeColorsFile(key).save({ background: '#FFFFFF', members: {} });
-    expect(themeColorsFile({ ...key, uid: 'other' }).read().background).toBeNull();
-  });
-
-  it('clear goes back to nothing saved', () => {
-    themeColorsFile(key).save({ background: '#FFFFFF', members: {} });
-    themeColorsFile(key).clear();
-    expect(themeColorsFile(key).read().background).toBeNull();
-  });
-});
 
 describe('resolveThemeColors', () => {
   const none = { background: null, members: {} };

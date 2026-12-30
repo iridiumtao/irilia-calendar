@@ -62,9 +62,9 @@ type SettingsScreenProps = {
   onTypeIcon: (type: MealType, icon: MealIcon) => void;
   onTypeName: (type: MealType, name: string) => void; // empty goes back to the built-in name // another type with this icon takes the old one // shared with everyone in the calendar
   onListColor: (color: ListColor, hex: HexColor) => void; // shared too
-  showTypeNames: boolean; // only on this phone
+  showTypeNames: boolean; // only for you
   onShowTypeNames: (on: boolean) => void;
-  onReset: () => void; // the original look, shared and on this phone
+  onReset: () => void; // the original look, shared and your own colours
   onUndoReset: () => void;
   onOpenLicenses: () => void;
   onSignOut: () => void;
@@ -79,7 +79,7 @@ type Editing = {
   type?: MealType; // a meal type also picks its icon
 };
 
-// Settings: the colours of the app. Your background and the member colours are only on this phone;
+// Settings: the colours of the app. Your background and the member colours are only for you;
 // meal colours and list backgrounds change for everyone in the calendar, so viewers can't change them.
 export function SettingsScreen(props: SettingsScreenProps) {
   const { people, look, background, onBack } = props;

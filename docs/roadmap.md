@@ -61,11 +61,11 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒（`npm run test:rules`，餐點與購物行程）
 - [ ] 外觀設定（見 [ADR-0005](adr/0005-appearance-settings.md)）
   - [x] Schema 調整：`MealColor` 維持 5 個，`color1` 是白色；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`
-  - [x] 主題顏色（背景、自己、其他成員）存在手機上，依 uid 分開（`src/data/themeColors.ts`）
-  - [ ] 所有個人設定（主題顏色、「沒取名字的計畫顯示類型名稱」）改存 `users/{uid}/settings/personal`，登入後自動還原（見 [ADR-0005](adr/0005-appearance-settings.md)）：資料層、設定頁改用監聽，Security Rules 只允許本人讀寫，並加上 Emulator 測試
+  - [x] 主題顏色（背景、自己、其他成員）；沒選過的用預設值（`src/data/themeColors.ts`）
+  - [x] 所有個人設定（主題顏色、「沒取名字的計畫顯示類型名稱」）改存 `users/{uid}/settings/personal`，登入後自動還原（見 [ADR-0005](adr/0005-appearance-settings.md)）：資料層、設定頁改用監聽，Security Rules 只允許本人讀寫，並加上 Emulator 測試（`src/data/personalSettings.ts`、`test/personalSettings.test.ts`；2026-12-30 在 iOS 模擬器接 Emulator 實跑「改設定 → 登出 → 登入還原」通過）
   - [x] 共用外觀：餐點類型的圖示與顏色、清單底色寫入 `settings/look`；選了已被使用的圖示時兩個類型互換（`src/data/look.ts`）
   - [x] 恢復原本樣子
-    - [x] 資料層：`resetLook` 與 `themeColorsFile(...).clear()`
+    - [x] 資料層：`resetLook` 與 `replaceThemeColors`
     - [x] 按鈕與 Undo（UI）
   - [ ] 設定頁（UI）
   - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）

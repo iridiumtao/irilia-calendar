@@ -95,7 +95,7 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
     typeIcon[type] = look.look.types[type].icon;
     typeName[type] = look.look.types[type].name;
   }
-  // Before drawing, so every screen uses this phone's background and the colours drawn from it.
+  // Before drawing, so every screen uses your background and the colours drawn from it.
   applyBackground(look.background);
   // Signed out, the welcome and sign-in screens use the design's own colours again.
   useEffect(() => () => applyBackground(DEFAULT_BACKGROUND), []);
@@ -245,7 +245,7 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
   };
 
   return (
-    // Every plan title below reads whether unnamed plans show their type (Settings, this phone only).
+    // Every plan title below reads whether unnamed plans show their type (Settings, only for you).
     <ShowTypeNames.Provider value={look.showTypeNames}>
       <View
         style={[
@@ -396,24 +396,24 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
             people={people}
             look={look.look}
             background={look.background}
-            onBackground={look.setBackground}
-            onMemberColor={look.setMemberColor}
+            onBackground={(color) => look.setBackground(color).catch(notSaved)}
+            onMemberColor={(uid, color) => look.setMemberColor(uid, color).catch(notSaved)}
             onTypeColor={(type, color) => setTypeColor(ctx, type, color).catch(notSaved)}
             onTypeIcon={(type, icon) => setTypeIcon(ctx, look.look, type, icon).catch(notSaved)}
             onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
             onListColor={(c, hex) => setListColor(ctx, c, hex).catch(notSaved)}
             showTypeNames={look.showTypeNames}
-            onShowTypeNames={look.setShowTypeNames}
+            onShowTypeNames={(on) => look.setShowTypeNames(on).catch(notSaved)}
             onReset={() => {
               beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved };
               if (canEditLook) resetLook(ctx).catch(notSaved);
-              look.clearPhoneColors();
+              look.clearThemeColors().catch(notSaved);
             }}
             onUndoReset={() => {
               const before = beforeReset.current;
               if (!before || before.ctx !== ctx) return;
               beforeReset.current = null;
-              look.restorePhoneColors(before.saved);
+              look.restoreThemeColors(before.saved).catch(notSaved);
               if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
             }}
             onOpenLicenses={() => setLicensesOpen(true)}
