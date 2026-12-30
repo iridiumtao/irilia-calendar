@@ -51,8 +51,8 @@ function setRole(role: Role) {
 
 const setup = async (role: Role) => {
   setRole(role);
-  const clearPhoneColors = jest.fn();
-  const restorePhoneColors = jest.fn();
+  const clearThemeColors = jest.fn().mockResolvedValue(undefined);
+  const restoreThemeColors = jest.fn().mockResolvedValue(undefined);
   jest.mocked(useLook).mockReturnValue({
     look: before,
     background: saved.background,
@@ -60,8 +60,8 @@ const setup = async (role: Role) => {
     saved,
     setBackground: jest.fn(),
     setMemberColor: jest.fn(),
-    clearPhoneColors,
-    restorePhoneColors,
+    clearThemeColors,
+    restoreThemeColors,
     showTypeNames: false,
     setShowTypeNames: jest.fn(),
   });
@@ -71,7 +71,7 @@ const setup = async (role: Role) => {
   await fireEvent.press(screen.getByRole('button', { name: 'Sharing: Mia, Leo' }));
   await fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
 
-  return { mainScreen, rerender, clearPhoneColors, restorePhoneColors };
+  return { mainScreen, rerender, clearThemeColors, restoreThemeColors };
 };
 
 describe('Resetting the look from Settings', () => {
@@ -81,7 +81,7 @@ describe('Resetting the look from Settings', () => {
   });
 
   it('restores the complete shared look in one write for an editor', async () => {
-    const { clearPhoneColors, restorePhoneColors } = await setup(Role.Editor);
+    const { clearThemeColors, restoreThemeColors } = await setup(Role.Editor);
     await fireEvent.press(screen.getByRole('button', { name: 'Back to the original look' }));
     expect(setDoc).toHaveBeenCalledTimes(1);
     expect(setDoc).toHaveBeenLastCalledWith('calendars/family/settings/look', {
@@ -98,28 +98,28 @@ describe('Resetting the look from Settings', () => {
       updatedBy: 'mia',
       updatedAt: 'server time',
     });
-    expect(clearPhoneColors).toHaveBeenCalledTimes(1);
-    expect(restorePhoneColors).toHaveBeenCalledWith(saved);
+    expect(clearThemeColors).toHaveBeenCalledTimes(1);
+    expect(restoreThemeColors).toHaveBeenCalledWith(saved);
   });
 
-  it('only resets and restores phone colors for a viewer', async () => {
-    const { clearPhoneColors, restorePhoneColors } = await setup(Role.Viewer);
+  it('only resets and restores your own colors for a viewer', async () => {
+    const { clearThemeColors, restoreThemeColors } = await setup(Role.Viewer);
     await fireEvent.press(screen.getByRole('button', { name: 'Back to the original look' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
 
     expect(setDoc).not.toHaveBeenCalled();
-    expect(clearPhoneColors).toHaveBeenCalledTimes(1);
-    expect(restorePhoneColors).toHaveBeenCalledWith(saved);
+    expect(clearThemeColors).toHaveBeenCalledTimes(1);
+    expect(restoreThemeColors).toHaveBeenCalledWith(saved);
   });
 
-  it('only restores phone colors if the editor becomes a viewer before Undo', async () => {
-    const { mainScreen, rerender, restorePhoneColors } = await setup(Role.Editor);
+  it('only restores your own colors if the editor becomes a viewer before Undo', async () => {
+    const { mainScreen, rerender, restoreThemeColors } = await setup(Role.Editor);
     await fireEvent.press(screen.getByRole('button', { name: 'Back to the original look' }));
     setRole(Role.Viewer);
     await rerender(<MainScreen {...mainScreen} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
 
     expect(setDoc).toHaveBeenCalledTimes(1);
-    expect(restorePhoneColors).toHaveBeenCalledWith(saved);
+    expect(restoreThemeColors).toHaveBeenCalledWith(saved);
   });
 });

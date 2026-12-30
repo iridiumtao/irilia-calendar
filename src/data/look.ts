@@ -7,7 +7,7 @@ export * from './lookValues';
 
 // The shared look (ADR-0005): each meal type's icon and color, and the four list tints.
 // One document per calendar, calendars/{cid}/settings/look; whoever changes it changes it for every
-// member. Theme colors (background, members' colors) are per phone: see themeColors.ts.
+// member. Theme colors (background, members' colors) are per user: see personalSettings.ts.
 //
 // Writes merge field by field, so two members changing different types both keep their change; the
 // same field: the later write wins (ADR-0003). Like other writes they settle when the server answers,
@@ -48,8 +48,8 @@ export function replaceLook(ctx: CalendarContext, look: Look): Promise<void> {
   return setDoc(lookRef(ctx), { ...look, ...stamp(ctx) });
 }
 
-// 「恢復原本樣子」 for the shared part: writes every default back. The theme colors on this phone are
-// cleared separately (themeColorsFile(...).clear()). Undo stays on screen only (ADR-0005).
+// 「恢復原本樣子」 for the shared part: writes every default back. Your own theme colors are
+// cleared separately (replaceThemeColors). Undo stays on screen only (ADR-0005).
 export function resetLook(ctx: CalendarContext): Promise<void> {
   return replaceLook(ctx, DEFAULT_LOOK);
 }
