@@ -6,6 +6,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
   type Firestore,
   type DocumentSnapshot,
@@ -29,6 +30,7 @@ const toEntry = (uid: string) => (snapshot: DocumentSnapshot): CalendarEntry => 
     id: snapshot.id,
     joinedAt: data.members?.[uid]?.joinedAt?.toMillis() ?? null,
     pendingWrite: snapshot.metadata.hasPendingWrites,
+    closed: data.closedAt != null,
   };
 };
 
@@ -67,6 +69,12 @@ export function createMyCalendar(db: Firestore, uid: string, name: string): Prom
   });
 }
 
+// The owner opens their own closed calendar again (ADR-0004 關閉自己的行事曆). Security Rules allow it
+// only while they are its only member. Its meals and trips are as they left them.
+export function reopenMyCalendar(db: Firestore, uid: string): Promise<void> {
+  return updateDoc(doc(db, 'calendars', uid), { closedAt: null });
+}
+
 // ensureVerifiedEmail comes from the auth side (refreshEmailVerified in src/auth/firebaseAuthService.ts).
 export const firestoreCalendarDeps = (
   db: Firestore,
@@ -78,6 +86,7 @@ export const firestoreCalendarDeps = (
   findInvites: (email) => findMyInvitesOnServer(db, email),
   accept: (uid, name, invite) => acceptInvite(db, { uid, name }, invite),
   ensureVerifiedEmail,
+  reopen: (uid) => reopenMyCalendar(db, uid),
 });
 
 // Members and the signed-in user's role in one calendar (ADR-0004), following role changes. Someone

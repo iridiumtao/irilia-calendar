@@ -81,7 +81,7 @@ service cloud.firestore {
     function joining(cid, old, d) {
       let uid = request.auth.uid;
       let invite = get(invitePath(cid, myEmail())).data;
-      return !(uid in old.memberUids) && onlyMembersChange(old, d) &&
+      return !(uid in old.memberUids) && onlyMembersChange(old, d) && old.get('closedAt', null) == null &&
         d.memberUids == old.memberUids.concat([uid]) &&
         d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
         verified() && invite.calendarId == cid && invite.status == 'pending' &&
@@ -112,12 +112,22 @@ service cloud.firestore {
         diff.changedKeys().size() == 1 && !(old.ownerUid in diff.changedKeys());
     }
 
+    // The owner closes their calendar to join someone else's, or opens it again, while they are its
+    // only member (ADR-0004 關閉自己的行事曆). Only closedAt changes: set to now, or back to null.
+    // Nothing is deleted. A closed calendar cannot be joined (see joining).
+    function closingOrReopening(old, d) {
+      return request.auth.uid == old.ownerUid && old.memberUids == [old.ownerUid] &&
+        d.diff(old).affectedKeys().hasOnly(['closedAt']) &&
+        (d.closedAt == request.time || d.closedAt == null);
+    }
+
     match /calendars/{cid} {
       allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
       allow create: if signedIn() && ownNewCalendar(cid, request.resource.data);
       allow update: if signedIn() && (joining(cid, resource.data, request.resource.data) ||
         removing(resource.data, request.resource.data) ||
-        changingRole(resource.data, request.resource.data));
+        changingRole(resource.data, request.resource.data) ||
+        closingOrReopening(resource.data, request.resource.data));
       allow delete: if false;
 
       match /meals/{mealId} {

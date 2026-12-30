@@ -86,7 +86,9 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] 第一次登入先向伺服器查寄給自己的邀請；有邀請時 `useMyCalendar` 回傳 `invited`，等使用者選擇接受或建立自己的行事曆，不自動接受
   - [x] 接受前重新整理登入狀態，email 剛驗證過也能接受；未驗證時 `accept` 以 `EmailNotVerifiedError` 拒絕
   - [ ] 邀請畫面、受邀畫面與「請先驗證 email」（UI；App.tsx 目前是佔位）
-  - [ ] 已有行事曆的使用者收到新邀請時的提示（UI，用 `listenMyInvites`）
+  - [ ] 已有行事曆的使用者收到新邀請時的提示，接受後關閉自己那本、不合併（#20）
+    - [x] 資料層：`useInvitesForMe` 列出寄給自己的待接受邀請；`switchToInvitedCalendar` 一個 batch 加入對方、關閉只有自己一人的那本（或退出別人的那本）、取消那本的待接受邀請；自己那本還有其他成員時拒絕；退出後重新打開自己那本；Security Rules 允許 Owner 關閉、重新打開，已關閉的不能加入（`test/switchCalendar.test.ts`）
+    - [ ] 提示卡與加入前的確認（UI）
 - [ ] Owner / Editor / Viewer 權限
   - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 ADR-0004 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
   - [ ] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）
@@ -105,6 +107,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 
 ### Phase 3 — Product Features
 - [ ] 帳號刪除及資料匯出
+- [ ] 真正刪除行事曆但保留帳號（目前加入別人時只會關閉自己那本，資料留著，見 ADR-0004「關閉自己的行事曆」）
 - [ ] 授權頁（Licenses）
 
 ### Phase 4 — Hardening

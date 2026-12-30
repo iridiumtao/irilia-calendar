@@ -12,6 +12,7 @@ export type CalendarEntry = {
   id: string;
   joinedAt: number | null; // ms; the user's own member entry
   pendingWrite: boolean; // has a local write the server has not confirmed yet
+  closed?: boolean; // the owner gave it up to join another calendar; never opened
 };
 
 export type CalendarsSnapshot = {
@@ -66,12 +67,14 @@ export type MyCalendarDeps = {
   accept: (uid: string, name: string, invite: InviteEntry) => Promise<void>;
   // Refreshes the sign-in so a just-verified email counts; resolves whether it is verified.
   ensureVerifiedEmail: () => Promise<boolean>;
+  // Opens the user's own closed calendar again, for when they have no other calendar left.
+  reopen: (uid: string) => Promise<void>;
 };
 
 // One calendar per user for now; after accepting an invite there can be two, and the one joined
-// last is open (ADR-0004).
+// last is open (ADR-0004). A closed calendar is never picked.
 export function pickCalendar(calendars: CalendarEntry[]): CalendarEntry | null {
-  return calendars.reduce<CalendarEntry | null>(
+  return calendars.filter((c) => !c.closed).reduce<CalendarEntry | null>(
     (best, c) => (best === null || (c.joinedAt ?? 0) > (best.joinedAt ?? 0) ? c : best),
     null,
   );
@@ -135,11 +138,23 @@ export function watchMyCalendar(
 
   async function recoverFromRejectedCreate() {
     try {
-      const found = pickCalendar(await deps.findOnServer(uid));
+      const calendars = await deps.findOnServer(uid);
+      const found = pickCalendar(calendars);
       // The listener may have opened the calendar meanwhile; never replace that with an error.
       if (!active || readyId !== null) return;
-      if (found) open(found.id);
-      else fail();
+      if (found) {
+        open(found.id);
+        return;
+      }
+      // The user closed their own calendar to join someone else's, then left that one: their own
+      // calendar's id is their uid, so it cannot be created again. Open it again instead (ADR-0004).
+      const closed = calendars.find((c) => c.closed && c.id === uid);
+      if (!closed) {
+        fail();
+        return;
+      }
+      await deps.reopen(uid);
+      if (active && readyId === null) open(closed.id);
     } catch {
       if (active && readyId === null) fail();
     }

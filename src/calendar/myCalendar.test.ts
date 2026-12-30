@@ -46,6 +46,7 @@ function setup(options: SetupOptions = {}) {
     }),
     accept: jest.fn(async () => {}),
     ensureVerifiedEmail: jest.fn(async () => options.verified ?? true),
+    reopen: jest.fn(async () => {}),
   };
   const states: CalendarState[] = [];
   let name = 'Alex';
@@ -474,5 +475,17 @@ describe('watchMyCalendar after leaving or being removed', () => {
     await flush();
     expect(s.deps.findInvites).toHaveBeenCalledTimes(1);
     expect(s.creates).toHaveLength(0);
+  });
+});
+
+describe('closed calendars', () => {
+  test('a closed calendar is never picked', () => {
+    expect(
+      pickCalendar([
+        { id: 'own', joinedAt: 5, pendingWrite: false, closed: true },
+        { id: 'joined', joinedAt: 1, pendingWrite: false },
+      ])?.id,
+    ).toBe('joined');
+    expect(pickCalendar([{ id: 'own', joinedAt: 5, pendingWrite: false, closed: true }])).toBeNull();
   });
 });

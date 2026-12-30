@@ -20,6 +20,7 @@ function fakeDeps() {
     findInvites: jest.fn(async () => []),
     accept: jest.fn(async () => {}),
     ensureVerifiedEmail: jest.fn(async () => true),
+    reopen: jest.fn(async () => {}),
   };
   return { deps, listeners, unsubscribes };
 }
