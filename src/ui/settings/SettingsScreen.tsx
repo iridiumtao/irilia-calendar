@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, Modal, PanResponder, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import {
+  Animated,
+  BackHandler,
+  Easing,
+  Modal,
+  PanResponder,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { can } from '../../calendar/permissions';
@@ -124,133 +137,137 @@ export function SettingsScreen(props: SettingsScreenProps) {
     });
 
   return (
-    <EdgeSwipeBack style={[styles.page, { backgroundColor: background }]} onBack={onBack}>
-      <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          paddingTop: insets.top + 8,
-          paddingBottom: insets.bottom + 32,
-          paddingLeft: insets.left + 16,
-          paddingRight: insets.right + 16,
-        }}
-      >
-        <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
-          <ChevronIcon direction="left" size={22} color={colors.ink} />
-          <Text style={styles.backText}>{t('sharingLink')}</Text>
-        </Tap>
-        <Text accessibilityRole="header" style={styles.title}>
-          {t('settingsTitle')}
-        </Text>
-        {props.onCreateAccount && (
-          <View style={styles.guest}>
-            <Notice title={t('guestSettingsTitle')} line={t('guestSettingsLine')}>
-              <Button label={t('signUpButton')} onPress={props.onCreateAccount} />
-            </Notice>
-          </View>
-        )}
-        <Preview people={people} look={look} background={background} />
-
-        <Section title={t('mainColors')} columns={3}>
-          <Swatch
-            label={t('backgroundLabel')}
-            value={background}
-            onPress={() => edit(t('backgroundLabel'), background, props.onBackground)}
-          />
-          <Swatch
-            label={t('youLabel')}
-            value={me.dot}
-            face={me}
-            onPress={() => edit(t('youLabel'), me.dot, (c) => props.onMemberColor(me.uid, c), undefined, me)}
-          />
-          {partner && (
-            <Swatch
-              label={partner.name}
-              value={partner.dot}
-              face={partner}
-              pictureLocked // their picture is theirs to choose; you only pick the colour you see
-              onPress={() => edit(partner.name, partner.dot, (c) => props.onMemberColor(partner.uid, c))}
-            />
+    <>
+      <EdgeSwipeBack style={[styles.page, { backgroundColor: background }]} onBack={onBack}>
+        <ScrollView
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingTop: insets.top + 8,
+            paddingBottom: insets.bottom + 32,
+            paddingLeft: insets.left + 16,
+            paddingRight: insets.right + 16,
+          }}
+        >
+          <Tap accessibilityRole="button" onPress={onBack} style={styles.back}>
+            <ChevronIcon direction="left" size={22} color={colors.ink} />
+            <Text style={styles.backText}>{t('sharingLink')}</Text>
+          </Tap>
+          <Text accessibilityRole="header" style={styles.title}>
+            {t('settingsTitle')}
+          </Text>
+          {props.onCreateAccount && (
+            <View style={styles.guest}>
+              <Notice title={t('guestSettingsTitle')} line={t('guestSettingsLine')}>
+                <Button label={t('signUpButton')} onPress={props.onCreateAccount} />
+              </Notice>
+            </View>
           )}
-        </Section>
+          <Preview people={people} look={look} background={background} />
 
-        <Section title={t('typeIcons')} columns={4}>
-          {TYPES.map((type) => (
+          <Section title={t('mainColors')} columns={3}>
             <Swatch
-              key={type}
-              label={typeLabel(type)}
-              value={look.types[type].color}
-              icon={type}
-              disabled={!canEditLook}
-              onPress={() => edit(typeLabel(type), look.types[type].color, (c) => props.onTypeColor(type, c), type)}
+              label={t('backgroundLabel')}
+              value={background}
+              onPress={() => edit(t('backgroundLabel'), background, props.onBackground)}
             />
-          ))}
-        </Section>
+            <Swatch
+              label={t('youLabel')}
+              value={me.dot}
+              face={me}
+              onPress={() => edit(t('youLabel'), me.dot, (c) => props.onMemberColor(me.uid, c), undefined, me)}
+            />
+            {partner && (
+              <Swatch
+                label={partner.name}
+                value={partner.dot}
+                face={partner}
+                pictureLocked // their picture is theirs to choose; you only pick the colour you see
+                onPress={() => edit(partner.name, partner.dot, (c) => props.onMemberColor(partner.uid, c))}
+              />
+            )}
+          </Section>
 
-        <View style={styles.switchRow}>
-          <View style={styles.switchText}>
-            <Text style={styles.switchLabel}>{t('showTypeNames')}</Text>
-            <Text style={styles.switchNote}>{t('showTypeNamesNote')}</Text>
+          <Section title={t('typeIcons')} columns={4}>
+            {TYPES.map((type) => (
+              <Swatch
+                key={type}
+                label={typeLabel(type)}
+                value={look.types[type].color}
+                icon={type}
+                disabled={!canEditLook}
+                onPress={() => edit(typeLabel(type), look.types[type].color, (c) => props.onTypeColor(type, c), type)}
+              />
+            ))}
+          </Section>
+
+          <View style={styles.switchRow}>
+            <View style={styles.switchText}>
+              <Text style={styles.switchLabel}>{t('showTypeNames')}</Text>
+              <Text style={styles.switchNote}>{t('showTypeNamesNote')}</Text>
+            </View>
+            <Switch
+              accessibilityLabel={t('showTypeNames')}
+              value={props.showTypeNames}
+              onValueChange={props.onShowTypeNames}
+              trackColor={{ true: colors.primary }}
+            />
           </View>
-          <Switch
-            accessibilityLabel={t('showTypeNames')}
-            value={props.showTypeNames}
-            onValueChange={props.onShowTypeNames}
-            trackColor={{ true: colors.primary }}
-          />
-        </View>
 
-        <Section title={t('listBackgrounds')} columns={4}>
-          {LIST_COLORS.map((c) => (
-            <Swatch
-              key={c}
-              label={t(LIST_LABELS[c])}
-              value={me.listColors[c]}
-              showLabel={false} // the colour says it; the names stay for screen readers
-              onPress={() => edit(t(LIST_LABELS[c]), me.listColors[c], (hex) => props.onListColor(c, hex))}
-            />
-          ))}
-        </Section>
+          <Section title={t('listBackgrounds')} columns={4}>
+            {LIST_COLORS.map((c) => (
+              <Swatch
+                key={c}
+                label={t(LIST_LABELS[c])}
+                value={me.listColors[c]}
+                showLabel={false} // the colour says it; the names stay for screen readers
+                onPress={() => edit(t(LIST_LABELS[c]), me.listColors[c], (hex) => props.onListColor(c, hex))}
+              />
+            ))}
+          </Section>
 
-        {partner && <Text style={styles.note}>{t('settingsNote', { name: partner.name })}</Text>}
-        {/* Pushes the two quiet links to the bottom of the page when everything fits on screen. */}
-        <View style={styles.bottomSpace} />
-        <View style={styles.resetRow}>
-          {canUndo ? (
-            <Tap
-              accessibilityRole="button"
-              onPress={() => {
-                setCanUndo(false);
-                props.onUndoReset();
-              }}
-              style={styles.textButton}
-            >
-              <Text style={styles.textButtonText}>{t('undo')}</Text>
+          {partner && <Text style={styles.note}>{t('settingsNote', { name: partner.name })}</Text>}
+          {/* Pushes the two quiet links to the bottom of the page when everything fits on screen. */}
+          <View style={styles.bottomSpace} />
+          <View style={styles.resetRow}>
+            {canUndo ? (
+              <Tap
+                accessibilityRole="button"
+                onPress={() => {
+                  setCanUndo(false);
+                  props.onUndoReset();
+                }}
+                style={styles.textButton}
+              >
+                <Text style={styles.textButtonText}>{t('undo')}</Text>
+              </Tap>
+            ) : (
+              <Tap
+                accessibilityRole="button"
+                onPress={() => {
+                  props.onReset();
+                  setCanUndo(true);
+                }}
+                style={styles.textButton}
+              >
+                <Text style={styles.textButtonText}>{t('originalLook')}</Text>
+              </Tap>
+            )}
+          </View>
+          <View style={styles.footer}>
+            <Tap accessibilityRole="link" onPress={props.onOpenLicenses} style={styles.licenses}>
+              <Text style={styles.licensesText}>{t('licenses')}</Text>
             </Tap>
-          ) : (
-            <Tap
-              accessibilityRole="button"
-              onPress={() => {
-                props.onReset();
-                setCanUndo(true);
-              }}
-              style={styles.textButton}
-            >
-              <Text style={styles.textButtonText}>{t('originalLook')}</Text>
+            <Tap accessibilityRole="link" onPress={props.onOpenSupport} style={styles.licenses}>
+              <Text style={styles.licensesText}>{t('support')}</Text>
             </Tap>
-          )}
-        </View>
-        <View style={styles.footer}>
-          <Tap accessibilityRole="link" onPress={props.onOpenLicenses} style={styles.licenses}>
-            <Text style={styles.licensesText}>{t('licenses')}</Text>
-          </Tap>
-          <Tap accessibilityRole="link" onPress={props.onOpenSupport} style={styles.licenses}>
-            <Text style={styles.licensesText}>{t('support')}</Text>
-          </Tap>
-          <Tap accessibilityRole="button" onPress={props.onSignOut} style={styles.licenses}>
-            <Text style={styles.licensesText}>{t('signOut')}</Text>
-          </Tap>
-        </View>
-      </ScrollView>
+            <Tap accessibilityRole="button" onPress={props.onSignOut} style={styles.licenses}>
+              <Text style={styles.licensesText}>{t('signOut')}</Text>
+            </Tap>
+          </View>
+        </ScrollView>
+      </EdgeSwipeBack>
+      {/* Beside the page, not in it: a Modal's touches also reach its parents, and dragging the
+          slider would swipe the page back. */}
       {editing && (
         <ColorSheet
           editing={editing}
@@ -269,7 +286,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
           onClose={() => setEditing(null)}
         />
       )}
-    </EdgeSwipeBack>
+    </>
   );
 }
 
@@ -443,22 +460,45 @@ function ColorSheet({ editing, look, me, partnerName, onIcon, onName, onPicture,
     setCode(next);
     if (next !== value) editing.onPick(next);
   };
+  // The page behind darkens in place while the sheet slides up: 0 is closed, 1 is open.
+  const open = useRef(new Animated.Value(0)).current;
+  const [height, setHeight] = useState(useWindowDimensions().height); // the sheet's own, once measured
+  useEffect(() => {
+    Animated.timing(open, {
+      toValue: 1,
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [open]);
   const done = () => {
     if (type) saveName(name);
     if (isHex(code)) pick(code);
-    onClose();
+    Animated.timing(open, {
+      toValue: 0,
+      duration: 220,
+      easing: Easing.in(Easing.quad),
+      useNativeDriver: true,
+    }).start(({ finished }) => finished && onClose());
   };
+  const slide = open.interpolate({ inputRange: [0, 1], outputRange: [height, 0] });
   return (
-    <Modal transparent animationType="slide" onRequestClose={done}>
-      <Tap
-        accessibilityRole="button"
-        accessibilityLabel={t('close')}
-        shade={false}
-        scale={1} // a full-screen backdrop must not shrink: it showed as a dark box while closing
-        onPress={done}
-        style={styles.scrim}
-      />
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 24 }]} accessibilityLabel={editing.title}>
+    <Modal transparent animationType="none" onRequestClose={done}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: open }]}>
+        <Tap
+          accessibilityRole="button"
+          accessibilityLabel={t('close')}
+          shade={false}
+          scale={1} // a full-screen backdrop must not shrink: it showed as a dark box while closing
+          onPress={done}
+          style={styles.scrim}
+        />
+      </Animated.View>
+      <Animated.View
+        onLayout={(e) => setHeight(e.nativeEvent.layout.height)}
+        style={[styles.sheet, { paddingBottom: insets.bottom + 24, transform: [{ translateY: slide }] }]}
+        accessibilityLabel={editing.title}
+      >
         <View style={styles.sheetTop}>
           {type ? (
             <TextInput
@@ -599,7 +639,7 @@ function ColorSheet({ editing, look, me, partnerName, onIcon, onName, onPicture,
             </View>
           </>
         )}
-      </View>
+      </Animated.View>
     </Modal>
   );
 }
@@ -757,6 +797,7 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim },
   bottomSpace: { flexGrow: 1, minHeight: 24 },
   sheet: {
+    marginTop: 'auto', // at the bottom, over the scrim, which also shows around the rounded corners
     paddingTop: 16,
     paddingHorizontal: 20,
     borderTopLeftRadius: 32,
