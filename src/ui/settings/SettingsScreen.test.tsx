@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { DEFAULT_LOOK } from '../../model/appearanceDefaults';
 import { MealColor, MealIcon, MealType, Role, MemberPicture } from '../../model/mealPlan';
@@ -76,6 +76,25 @@ describe('SettingsScreen', () => {
       ['mia', '#F2C230'],
       ['mia', '#4B635F'],
     ]);
+  });
+
+  it('keeps drags on the color sheet away from the page’s swipe back', async () => {
+    await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change picture and color: You' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Color' }));
+    // Touches in a Modal still bubble to its React parents, so the page must not be one of them.
+    const swipeable = [];
+    for (let el = screen.getByLabelText('Dark to light').parent; el; el = el.parent) {
+      if (el.props.onMoveShouldSetResponderCapture) swipeable.push(el);
+    }
+    expect(swipeable).toHaveLength(0);
+  });
+
+  it('closes the color sheet once it has slid away', async () => {
+    await setup();
+    await fireEvent.press(screen.getByRole('button', { name: 'Change picture and color: You' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Done' })).toBeNull());
   });
 
   it('picks your picture, which opens first', async () => {

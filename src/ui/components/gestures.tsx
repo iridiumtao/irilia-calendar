@@ -185,7 +185,9 @@ export function EdgeSwipeBack({ onBack, style, children }: EdgeSwipeBackProps) {
   const responder = useMemo(() => {
     const back = () => Animated.spring(x, { toValue: 0, speed: 30, bounciness: 0, useNativeDriver: true }).start();
     return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => g.x0 < 30 && g.dx > 10 && g.dx > Math.abs(g.dy) * 1.5,
+      // Where the finger came down is moveX - dx: x0 stays 0 until this view has taken the drag.
+      onMoveShouldSetPanResponderCapture: (_, g) =>
+        g.moveX - g.dx < 30 && g.dx > 10 && g.dx > Math.abs(g.dy) * 1.5,
       onPanResponderTerminationRequest: () => false,
       onPanResponderMove: (_, g) => x.setValue(Math.max(0, g.dx)),
       onPanResponderRelease: (_, g) => {
