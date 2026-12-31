@@ -10,6 +10,7 @@ const setup = async (overrides: Partial<React.ComponentProps<typeof SignInScreen
     signIn: jest.fn(() => Promise.resolve()),
     signUp: jest.fn(() => Promise.resolve()),
     signInAsGuest: jest.fn(() => Promise.resolve()),
+    social: {},
     ...overrides,
   };
   await render(<SignInScreen {...props} />);
@@ -46,7 +47,7 @@ describe('SignInScreen', () => {
 
   it('creates an account with a name, straight from the welcome screen', async () => {
     const signUp = jest.fn(() => Promise.resolve());
-    await render(<SignInScreen signIn={jest.fn()} signUp={signUp} signInAsGuest={jest.fn()} />);
+    await render(<SignInScreen signIn={jest.fn()} signUp={signUp} signInAsGuest={jest.fn()} social={{}} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
     expect(screen.getByText('If someone invited you, use the email they invited.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Name'), ' Mia ');
@@ -58,7 +59,7 @@ describe('SignInScreen', () => {
 
   it('starts without an account from the welcome screen, once', async () => {
     const signInAsGuest = jest.fn(() => Promise.resolve());
-    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={signInAsGuest} />);
+    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={signInAsGuest} social={{}} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
     expect(signInAsGuest).toHaveBeenCalledTimes(1);
@@ -66,16 +67,56 @@ describe('SignInScreen', () => {
 
   it('says so when starting without an account fails offline, and lets them try again', async () => {
     const signInAsGuest = jest.fn(() => Promise.reject({ code: 'auth/network-request-failed' }));
-    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={signInAsGuest} />);
+    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={signInAsGuest} social={{}} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('You’re offline. Connect to the internet and try again.');
     await fireEvent.press(screen.getByRole('button', { name: 'Use it without an account' }));
     expect(signInAsGuest).toHaveBeenCalledTimes(2);
   });
 
+  it('continues with Google, once', async () => {
+    const google = jest.fn(() => Promise.resolve(true)); // the form stays busy until the auth gate replaces it
+    await setup({ social: { google } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(google).toHaveBeenCalledTimes(1);
+  });
+
+  it('continues with Apple', async () => {
+    const apple = jest.fn(() => Promise.resolve(true));
+    await setup({ social: { apple } });
+    await fireEvent(screen.getByTestId('continue-with-apple'), 'buttonPress');
+    expect(apple).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back to the form without an error when Google’s window is closed', async () => {
+    const google = jest.fn(() => Promise.resolve(false));
+    await setup({ social: { google } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(google).toHaveBeenCalledTimes(2);
+  });
+
+  it('says how to sign in when the email was registered another way', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const google = () => Promise.reject({ code: 'auth/account-exists-with-different-credential' });
+    await setup({ social: { google } });
+    await fireEvent.press(screen.getByRole('button', { name: 'Continue with Google' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This email already has an account. Sign in the way you did before.',
+    );
+    warn.mockRestore();
+  });
+
+  it('offers only email where neither is set up', async () => {
+    await setup();
+    expect(screen.queryByText('or with email')).toBeNull();
+  });
+
   it('uses Traditional Chinese when the phone does', async () => {
     setLanguageForTests('zh-Hant');
-    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={jest.fn()} />);
+    await render(<SignInScreen signIn={jest.fn()} signUp={jest.fn()} signInAsGuest={jest.fn()} social={{}} />);
     await fireEvent.press(screen.getByRole('button', { name: '我已經有帳號' }));
     await fireEvent.press(screen.getByRole('button', { name: '登入' }));
     expect(screen.getByText('請輸入 Email。')).toBeTruthy();

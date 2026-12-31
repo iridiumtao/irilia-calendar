@@ -180,4 +180,10 @@ describe('MembersScreen', () => {
     expect(screen.queryByLabelText('Email')).toBeNull();
     expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
   });
+
+  it('asks for a code, not an invite to an address Apple made up', async () => {
+    await setup({ partner: null, partnerRole: null }, { myEmail: 'x7k2@privaterelay.appleid.com' });
+    expect(screen.getByText('Enter the code they sent you.')).toBeTruthy();
+    expect(screen.queryByText(/privaterelay/)).toBeNull();
+  });
 });

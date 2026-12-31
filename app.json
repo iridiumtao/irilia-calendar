@@ -13,7 +13,8 @@
         "tinted": "./assets/icon/icon-tinted.png"
       },
       "useCocoaPods": false,
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.irilia.calendar",
@@ -37,6 +38,7 @@
           }
         }
       ],
+      "expo-apple-authentication",
       "expo-status-bar",
       "expo-font",
       [

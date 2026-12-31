@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isHiddenEmail } from '../../auth/socialSignIn';
 import { can } from '../../calendar/permissions';
 import type { PendingInvite } from '../../data';
 import { formatInviteCode } from '../../model/inviteCode';
@@ -173,7 +174,9 @@ export function MembersScreen(props: MembersScreenProps) {
                   {t('joinSomeoneTitle')}
                 </Text>
                 <Text style={styles.line}>
-                  {props.myEmail ? t('joinSomeoneLine', { email: props.myEmail }) : t('joinSomeoneCodeLine')}
+                  {props.myEmail && !isHiddenEmail(props.myEmail)
+                    ? t('joinSomeoneLine', { email: props.myEmail })
+                    : t('joinSomeoneCodeLine')}
                 </Text>
               </View>
               <InviteCodeForm findInvite={props.findInviteByCode} onFound={props.onJoin} />

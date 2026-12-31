@@ -11,6 +11,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'auth/user-not-found': WRONG_CREDENTIALS,
   'auth/invalid-email': INVALID_EMAIL_MESSAGE,
   'auth/email-already-in-use': '這個 Email 已經註冊過，請直接登入。',
+  // An Apple account whose email was already registered another way.
+  'auth/account-exists-with-different-credential': '這個 Email 已經有帳號，請用原本的方式登入。',
   'auth/weak-password': WEAK_PASSWORD_MESSAGE,
   'auth/network-request-failed': '目前沒有網路，連上網路後再試一次。',
   'auth/too-many-requests': '嘗試次數太多，請稍後再試。',
