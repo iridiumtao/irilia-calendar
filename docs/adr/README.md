@@ -16,3 +16,4 @@
 | [0010](0010-invite-codes.md) | 每份邀請附一組只能用一次的邀請碼 | accepted | 2026-12-30 |
 | [0011](0011-guest-accounts.md) | 訪客用匿名帳號，之後綁定 email 保留同一本行事曆 | accepted | 2026-12-30 |
 | [0012](0012-member-pictures.md) | 成員頭像存在行事曆的成員資料裡 | proposed | 2026-12-30 |
+| [0013](0013-last-sync-line-on-members-page.md) | 上次同步時間放在「對面坐誰？」標題下，不在主畫面顯示狀態列 | accepted | 2026-12-30 |
