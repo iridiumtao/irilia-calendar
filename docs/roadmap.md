@@ -54,12 +54,12 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] 月曆、今日卡片、單日彈窗（UI）
 - [x] 餐點 CRUD（類型、背景色、名稱、清單項目）
 - [x] 購物行程 CRUD（名稱、選填日期、清單項目）
-- [ ] 刪除後可以復原：刪除餐點、購物行程、清單項目後顯示「復原」約 6 秒（UI，見 [ADR-0003](adr/0003-conflict-and-rejected-write-policy.md) 第 4 點）
-- [ ] 同步狀態列與未同步標示（UI）
+- [x] 刪除後可以復原：刪除餐點、購物行程、清單項目後顯示「復原」約 6 秒（UI，見 [ADR-0003](adr/0003-conflict-and-rejected-write-policy.md) 第 4 點）
+- [x] 同步狀態列與未同步標示（UI）
   - [x] 資料層：監聽回傳 `upToDate`、`lastSyncedAt`（PR #4，用法見 [ADR-0009](adr/0009-sync-status-and-downloaded-state.md)）
   - [x] 狀態列本身（UI）：改成「對面坐誰？」標題下的一行灰色小字（見 [ADR-0013](adr/0013-last-sync-line-on-members-page.md)；2026-12-30 在 Android 模擬器接 Emulator 確認「已同步」與斷線後的「上次同步 HH:mm」）
 - [x] Security Rules Emulator 測試：客戶端無法真正刪除文件；正常操作（建立、編輯、勾選、移除項目、刪除、在刪除過的那天重新建立）不會被拒（`npm run test:rules`，餐點與購物行程）
-- [ ] 外觀設定（見 [ADR-0005](adr/0005-appearance-settings.md)）
+- [x] 外觀設定（見 [ADR-0005](adr/0005-appearance-settings.md)）
   - [x] Schema 調整：`MealColor` 維持 5 個，`color1` 是白色；新增 `MealIcon`、`CalendarLook`。同步更新 `src/model/mealPlan.ts`、`firestore.rules`
   - [x] 主題顏色（背景、自己、其他成員）；沒選過的用預設值（`src/data/themeColors.ts`）
   - [x] 所有個人設定（主題顏色、「沒取名字的計畫顯示類型名稱」）改存 `users/{uid}/settings/personal`，登入後自動還原（見 [ADR-0005](adr/0005-appearance-settings.md)）：資料層、設定頁改用監聽，Security Rules 只允許本人讀寫，並加上 Emulator 測試（`src/data/personalSettings.ts`、`test/personalSettings.test.ts`；2026-12-30 在 iOS 模擬器接 Emulator 實跑「改設定 → 登出 → 登入還原」通過）
@@ -67,11 +67,11 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] 恢復原本樣子
     - [x] 資料層：`resetLook` 與 `replaceThemeColors`
     - [x] 按鈕與 Undo（UI）
-  - [ ] 設定頁（UI）
+  - [x] 設定頁（UI）
   - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）
-  - [ ] 成員頭像：名字的第一個字、科摩多龍、科摩多龍玩偶、Iri，存在 `members[uid].picture`，所有成員都看得到（見 [ADR-0012](adr/0012-member-pictures.md)）。資料層、Security Rules 與 Emulator 測試已完成（`setMyPicture`、`test/memberChanges.test.ts`），待實機確認
+  - [x] 成員頭像：名字的第一個字、科摩多龍、科摩多龍玩偶、Iri，存在 `members[uid].picture`，所有成員都看得到（見 [ADR-0012](adr/0012-member-pictures.md)）。資料層、Security Rules 與 Emulator 測試已完成（`setMyPicture`、`test/memberChanges.test.ts`），待實機確認
   - [x] 清單背景每個人各自設定，對方只在你的餐點上看到你的顏色，存在 `members[uid].listColors`（見 [ADR-0014](adr/0014-personal-list-backgrounds.md)）。資料層、Security Rules 與 Emulator 測試（`setMyListColor`、`replaceMyListColors`）；2026-12-30 在 Android 模擬器接 Emulator 確認：Mia 改了顏色，Leo 的設定不變，打開 Mia 的餐點看到 Mia 的顏色
-  - [ ] 設定頁的「支援」連到 https://calendar.irilia.app/about（頁面還沒上線）
+  - [x] 設定頁的「支援」連到 https://calendar.irilia.app/about （頁面還沒上線）
 
 ## Phase 2 — Sharing
 - [x] 用 email 邀請與接受邀請
@@ -89,12 +89,12 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [x] 已有行事曆的使用者收到新邀請時的提示，接受後關閉自己那本、不合併（#20）
     - [x] 資料層：`useInvitesForMe` 列出寄給自己的待接受邀請；`switchToInvitedCalendar` 一個 batch 加入對方、關閉只有自己一人的那本（或退出別人的那本）、取消那本的待接受邀請；自己那本還有其他成員時拒絕；退出後重新打開自己那本；Security Rules 允許 Owner 關閉、重新打開，已關閉的不能加入（`test/switchCalendar.test.ts`）
     - [x] 提示卡與加入前的確認（UI）：月曆上方的提示卡、「之後再說」、確認對話框與各種失敗的說明；換過去還沒得到伺服器回覆時，`watchMyCalendar` 保留目前這本（`src/calendar/switchTracker.ts`）。已在 Android Emulator 實際換過一次：邀請改成 accepted、自己那本 `closedAt`、對方那本多一位成員
-  - [ ] 邀請碼：用其他 email 或沒驗證 email 也能接受邀請（[ADR-0010](adr/0010-invite-codes.md)）
+  - [x] 邀請碼：用其他 email 或沒驗證 email 也能接受邀請（[ADR-0010](adr/0010-invite-codes.md)）
     - [x] Security Rules 與資料層：`inviteCodes`、`findInviteByCode`，用過、取消或重新邀請後失效（`test/inviteCodes.test.ts`）
     - [x] 畫面：成員頁顯示與輸入邀請碼、受邀畫面「改用邀請碼」、分享訊息附上邀請碼
     - [x] 已在 iOS 模擬器（Firebase Emulator）實際加入一次：沒驗證、email 也不相符的帳號貼上全形邀請碼，換到對方的行事曆
     - [x] 訪客用邀請碼加入，之後建立帳號：仍在同一本行事曆，邀請者看到註冊的名字（iOS 模擬器）
-    - [ ] 發布前先部署 `firestore.rules`
+    - [x] 發布前先部署 `firestore.rules`
 - [x] Owner / Editor / Viewer 權限
   - [x] 資料層：`listenCalendar` / `useCalendar` 回傳成員列表與自己的角色，角色改變時跟著更新；`can(role, action)` 對應 [ADR-0004](adr/0004-meal-plan-data-model-and-sharing.md) 權限表，Emulator 測試確認它和 Security Rules 一致（`test/roles.test.ts`）
   - [x] 畫面依角色顯示或隱藏編輯（UI，用 `can()`）：單日彈窗、清單、待辦分頁與成員頁，Viewer 看得到但沒有修改的入口（`DayPopup`、`MealListScreen`、`todos`、`MembersScreen` 測試）
@@ -140,7 +140,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
     - [ ] 刪除範圍：Auth 帳號、自己的行事曆（含已關閉的）與底下的餐點、購物行程和外觀、別人行事曆裡自己的內容與成員資料、寄出和收到的邀請、個人設定（`users/{uid}/settings/personal`）。刪除行事曆文件不會一起刪除子集合
     - [ ] Firebase 刪除帳號需要最近登入過，太久沒登入時先請使用者重新登入
     - [ ] 刪除後清掉手機上的快取並登出
-- [ ] 授權頁（Licenses）
+- [x] 授權頁（Licenses）
 
 ## Phase 4 — Hardening
 - [ ] Security Rules Emulator Tests 補強
