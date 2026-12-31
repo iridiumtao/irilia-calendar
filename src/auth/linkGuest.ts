@@ -1,15 +1,15 @@
-// Turns a guest (Firebase anonymous) account into one with an email and password. The uid stays the
-// same, so their calendar does too (ADR-0011). Firebase calls are passed in, so this is tested without it.
+// Turns a guest (Firebase anonymous) account into one with an email and password, Apple or Google. The
+// uid stays the same, so their calendar does too (ADR-0011). Firebase calls are passed in, so this is tested without it.
 export type LinkGuestDeps<U> = {
-  link: (email: string, password: string) => Promise<U>;
+  link: () => Promise<U>;
   refreshToken: (user: U) => Promise<void>;
   // Re-emits the current user to auth listeners: linking keeps the uid, so Firebase's own auth event
   // does not fire and the screens would still show a guest.
   reemitUser: () => void;
 };
 
-export async function linkGuestWith<U>(deps: LinkGuestDeps<U>, email: string, password: string): Promise<U> {
-  const user = await deps.link(email, password);
+export async function linkGuestWith<U>(deps: LinkGuestDeps<U>): Promise<U> {
+  const user = await deps.link();
   try {
     // Before the screens see the email: they then look for invites, which Security Rules allow only
     // when the sign-in token has it.

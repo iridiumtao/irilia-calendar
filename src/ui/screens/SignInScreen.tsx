@@ -13,11 +13,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { authErrorMessage } from '../../auth/authErrors';
+import type { SocialActions } from '../../auth/socialSignIn';
 import { validateSignIn, validateSignUp } from '../../auth/validateCredentials';
 import { MealType } from '../../model/mealPlan';
 import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { Paws } from '../components/Paws';
+import { SocialButtons, type SocialProvider } from '../components/SocialButtons';
 import { authText, t } from '../i18n';
 import { MealTypeIcon } from '../icons';
 import { colors, fonts, mealTypeLook } from '../theme';
@@ -26,13 +28,14 @@ export type SignInScreenProps = {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (name: string, email: string, password: string) => Promise<void>;
   signInAsGuest: () => Promise<void>;
+  social: SocialActions; // Apple and Google, the same for new and returning people
 };
 
 type Step = 'welcome' | 'signIn' | 'signUp';
 type FieldErrors = Partial<Record<'name' | 'email' | 'password', string>>;
 
-// Google sign-in comes in Phase 3 (docs/roadmap.md), so the design's "Continue with
-// Google" is left out for now.
+// Apple and Google are on the email form, not here as in the design: signing up, signing in and a
+// guest's new account all use that form, and this screen has no room for two more buttons.
 export function SignInScreen(props: SignInScreenProps) {
   const [step, setStep] = useState<Step>('welcome');
   return step === 'welcome' ? (
@@ -42,7 +45,14 @@ export function SignInScreen(props: SignInScreenProps) {
       signInAsGuest={props.signInAsGuest}
     />
   ) : (
-    <EmailForm signIn={props.signIn} signUp={props.signUp} mode={step} onMode={setStep} onBack={() => setStep('welcome')} />
+    <EmailForm
+      signIn={props.signIn}
+      signUp={props.signUp}
+      social={props.social}
+      mode={step}
+      onMode={setStep}
+      onBack={() => setStep('welcome')}
+    />
   );
 }
 
@@ -126,6 +136,7 @@ const signInError = (error: unknown) => authText(authErrorMessage(error));
 
 type EmailFormProps = {
   signUp: SignInScreenProps['signUp'];
+  social: SocialActions;
   onBack: () => void;
   line?: string; // under the title
   noticeFor?: (error: unknown) => ErrorNotice | null; // an error that needs more than a line
@@ -135,14 +146,14 @@ type EmailFormProps = {
   | { mode: 'signUp'; signIn?: undefined; onMode?: undefined }
 );
 
-export function EmailForm({ signIn, signUp, mode, onMode, onBack, line, noticeFor }: EmailFormProps) {
+export function EmailForm({ signIn, signUp, social, mode, onMode, onBack, line, noticeFor }: EmailFormProps) {
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | ErrorNotice | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState<'email' | SocialProvider | null>(null);
   const isSignUp = mode === 'signUp';
 
   // Android's back button returns to the welcome screen instead of leaving the app.
@@ -171,13 +182,29 @@ export function EmailForm({ signIn, signUp, mode, onMode, onBack, line, noticeFo
       send = () => signIn(value.email, value.password);
     }
     setFieldErrors({});
-    setSubmitting(true);
+    setSubmitting('email');
     try {
       await send();
       // On success the auth gate replaces this screen.
     } catch (error) {
       setFormError(noticeFor?.(error) ?? signInError(error));
-      setSubmitting(false);
+      setSubmitting(null);
+    }
+  };
+
+  const continueWith = async (provider: SocialProvider) => {
+    const action = social[provider];
+    if (submitting || !action) return;
+    setFormError(null);
+    setFieldErrors({});
+    setSubmitting(provider);
+    try {
+      // Closing Apple's or Google's window is not an error: the form is just as it was.
+      if (!(await action())) setSubmitting(null);
+    } catch (error) {
+      console.warn(`Continuing with ${provider} failed`, error);
+      setFormError(noticeFor?.(error) ?? signInError(error));
+      setSubmitting(null);
     }
   };
 
@@ -193,11 +220,17 @@ export function EmailForm({ signIn, signUp, mode, onMode, onBack, line, noticeFo
         contentContainerStyle={[styles.form, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Button label={t('back')} variant="text" onPress={onBack} disabled={submitting} style={styles.back} />
+        <Button label={t('back')} variant="text" onPress={onBack} disabled={!!submitting} style={styles.back} />
         <Text accessibilityRole="header" style={styles.formTitle}>
           {isSignUp ? t('signUpTitle') : t('signInTitle')}
         </Text>
         {line && <Text style={styles.hint}>{line}</Text>}
+        <SocialButtons
+          actions={social}
+          onPress={continueWith}
+          busy={submitting === 'email' ? null : submitting}
+          disabled={!!submitting}
+        />
         {isSignUp && (
           <Field
             label={t('name')}
@@ -237,13 +270,18 @@ export function EmailForm({ signIn, signUp, mode, onMode, onBack, line, noticeFo
             {formError}
           </Text>
         )}
-        <Button label={isSignUp ? t('signUpButton') : t('signInButton')} onPress={submit} busy={submitting} />
+        <Button
+          label={isSignUp ? t('signUpButton') : t('signInButton')}
+          onPress={submit}
+          busy={submitting === 'email'}
+          disabled={!!submitting}
+        />
         {onMode && (
           <Button
             label={isSignUp ? t('toSignIn') : t('toSignUp')}
             variant="text"
             onPress={switchMode}
-            disabled={submitting}
+            disabled={!!submitting}
           />
         )}
       </ScrollView>

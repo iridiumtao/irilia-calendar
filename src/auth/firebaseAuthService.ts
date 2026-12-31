@@ -7,20 +7,26 @@ import {
   reload,
   sendEmailVerification,
   signInAnonymously,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signOut,
   updateProfile,
+  type AuthCredential,
   type User,
 } from '@react-native-firebase/auth';
 import { clearPersistence, terminate, waitForPendingWrites } from '@react-native-firebase/firestore';
+import { Platform } from 'react-native';
 
 import { clearRemovedCalendars } from '../data/removedCalendars';
 import { clearSyncTimes } from '../data/syncTime';
 import { connectFirestoreToEmulator, firebaseAuth, firestore } from '../firebase';
+import { GOOGLE_WEB_CLIENT_ID } from './googleClient';
 import { linkGuestWith } from './linkGuest';
 import { clearCacheOnSignOut, hasUnsyncedChanges } from './signOut';
 import { signUpWith, type SignUpDeps } from './signUp';
 import { createSignUpName } from './signUpName';
+import { askApple, askGoogle } from './socialIdentity';
+import { continueWithIdentity, type SocialActions } from './socialSignIn';
 import type { AuthUser, SubscribeToAuth } from './useAuthUser';
 import { createVerificationEmail, type ResendResult } from './verificationEmail';
 
@@ -120,24 +126,58 @@ export function signUpWithEmail(name: string, email: string, password: string): 
   return signUpWith(signUpDeps(createUser), name, email, password);
 }
 
+// Links a way to sign in to the guest signed in now, who keeps their uid and calendar.
+function linkToGuest(credential: AuthCredential): Promise<User> {
+  return linkGuestWith<User>({
+    link: async () => {
+      const guest = firebaseAuth.currentUser;
+      if (!guest) throw new Error('Not signed in');
+      return (await linkWithCredential(guest, credential)).user;
+    },
+    refreshToken: async (user) => {
+      await getIdToken(user, true);
+    },
+    reemitUser,
+  });
+}
+
 // The guest signed in now gets an email and password, and keeps their uid and calendar. Rejects with
 // auth/email-already-in-use when the email has an account; the guest then stays as they were.
 export function createAccountForGuest(name: string, email: string, password: string): Promise<void> {
-  const link = async (e: string, p: string) => {
-    const guest = firebaseAuth.currentUser;
-    if (!guest) throw new Error('Not signed in');
-    return (await linkWithCredential(guest, EmailAuthProvider.credential(e, p))).user;
-  };
-  const refreshToken = async (user: User) => {
-    await getIdToken(user, true);
-  };
   return signUpWith(
-    signUpDeps((e, p) => linkGuestWith({ link, refreshToken, reemitUser }, e, p)),
+    signUpDeps((e, p) => linkToGuest(EmailAuthProvider.credential(e, p))),
     name,
     email,
     password,
   );
 }
+
+// Apple only on iPhone; Android would need a web sign-in with its own setup (ADR-0015).
+function socialActions(enter: (credential: AuthCredential) => Promise<User>): SocialActions {
+  const deps = {
+    enter,
+    setDisplayName: (user: User, displayName: string) => updateProfile(user, { displayName }),
+    isLatestUser: (uid: string) => latestAuthUid === uid,
+    reemitUser,
+  };
+  return {
+    apple: Platform.OS === 'ios' ? () => continueWithIdentity(deps, askApple) : undefined,
+    google: GOOGLE_WEB_CLIENT_ID
+      ? () => continueWithIdentity(deps, () => askGoogle(GOOGLE_WEB_CLIENT_ID))
+      : undefined,
+  };
+}
+
+// Signs in, or creates the account the first time. Apple and Google have checked the email, so it
+// counts as verified.
+export const socialSignIn = socialActions(
+  async (credential) => (await signInWithCredential(firebaseAuth, credential)).user,
+);
+
+// The same for the guest signed in now. Rejects with auth/credential-already-in-use when that Apple or
+// Google account has a calendar, or auth/email-already-in-use when its email does; the guest then
+// stays as they were.
+export const socialAccountForGuest = socialActions(linkToGuest);
 
 export function checkUnsyncedChanges(): Promise<boolean> {
   return hasUnsyncedChanges(() => waitForPendingWrites(firestore), UNSYNCED_CHECK_TIMEOUT_MS);

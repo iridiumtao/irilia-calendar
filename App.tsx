@@ -13,6 +13,8 @@ import {
   signInWithEmail,
   signOutOfAccount,
   signUpWithEmail,
+  socialAccountForGuest,
+  socialSignIn,
   subscribeToAuth,
   verificationRetryAfterMs,
 } from './src/auth/firebaseAuthService';
@@ -62,7 +64,12 @@ function Gates() {
       ) : auth.status === 'loading' ? (
         <View style={styles.blank} />
       ) : auth.status === 'signedOut' ? (
-        <SignInScreen signIn={signInWithEmail} signUp={signUpWithEmail} signInAsGuest={signInAsGuest} />
+        <SignInScreen
+          signIn={signInWithEmail}
+          signUp={signUpWithEmail}
+          signInAsGuest={signInAsGuest}
+          social={socialSignIn}
+        />
       ) : (
         // Keyed by uid so nothing from one account's screens survives into the next.
         <SignedIn key={auth.user.uid} user={auth.user} />
@@ -98,7 +105,11 @@ function SignedIn({ user }: { user: AuthUser }) {
         />
       )}
       {creatingAccount && (
-        <CreateAccountScreen createAccount={createAccountForGuest} onClose={closeCreateAccount} />
+        <CreateAccountScreen
+          createAccount={createAccountForGuest}
+          social={socialAccountForGuest}
+          onClose={closeCreateAccount}
+        />
       )}
     </View>
   );

@@ -20,7 +20,7 @@
 
 | 資料 | 內容 | 目的 |
 |---|---|---|
-| 帳號資料 | 您註冊時輸入的名字、電子郵件與密碼；系統產生的使用者識別碼；電子郵件是否已驗證；帳號建立與上次登入的時間。不註冊直接使用時，只有系統產生的識別碼與時間，沒有名字、電子郵件與密碼 | 建立帳號、登入、寄送驗證信、讓其他成員認得您 |
+| 帳號資料 | 您註冊時輸入的名字、電子郵件與密碼；系統產生的使用者識別碼；電子郵件是否已驗證；帳號建立與上次登入的時間。用 Apple 或 Google 登入時，由該公司提供您的名字、電子郵件（使用 Apple 時您可以選擇隱藏）與帳號識別碼，Google 另外提供大頭照網址，沒有密碼。不註冊直接使用時，只有系統產生的識別碼與時間，沒有名字、電子郵件與密碼 | 建立帳號、登入、寄送驗證信、讓其他成員認得您 |
 | 行事曆內容 | 安排的日期、類型、名稱、底色與待辦項目；清單的名稱、日期與項目；項目是否完成、何時新增；行事曆共用的圖示、顏色與類型名稱 | 提供行事曆與清單，並在您的裝置和其他成員之間同步 |
 | 成員資料 | 行事曆有哪些成員、每位成員的名字、權限與加入時間 | 顯示成員並控管誰能查看或修改 |
 | 修改紀錄 | 每份安排或清單，以及共用外觀，最後由哪個帳號在何時修改；安排或清單由誰在何時刪除 | 同步資料、處理同時修改與刪除 |
@@ -192,7 +192,7 @@ The App is operated by [OPERATOR_NAME] ("we", "us"). We decide how the personal 
 
 | Data | What it includes | Purpose |
 |---|---|---|
-| Account data | The name, email address and password you enter at sign-up; a user ID the system generates; whether your email is verified; when the account was created and last signed in. If you use the App without signing up, only a system-generated ID and those times, with no name, email address or password | To create your account, sign you in, send the verification email, and let other members recognize you |
+| Account data | The name, email address and password you enter at sign-up; a user ID the system generates; whether your email is verified; when the account was created and last signed in. If you sign in with Apple or Google, that company gives us your name, email address (which you can hide when using Apple) and an account ID, and Google also gives a profile picture link; there is no password. If you use the App without signing up, only a system-generated ID and those times, with no name, email address or password | To create your account, sign you in, send the verification email, and let other members recognize you |
 | Calendar content | The date, type, name, background color and to-do items of plans; the name, date and items of lists; whether an item is done and when it was added; the calendar's shared icons, colors and type names | To provide the calendar and lists, and sync them between your devices and other members |
 | Member data | Who belongs to a calendar, and each member's name, role and joining time | To show members and control who can view or change content |
 | Change records | Which account last changed each plan or list, or the shared look, and when; who deleted a plan or list, and when | To sync data and handle simultaneous changes and deletions |

@@ -18,3 +18,4 @@
 | [0012](0012-member-pictures.md) | 成員頭像存在行事曆的成員資料裡 | proposed | 2026-12-30 |
 | [0013](0013-last-sync-line-on-members-page.md) | 上次同步時間放在「對面坐誰？」標題下，不在主畫面顯示狀態列 | accepted | 2026-12-30 |
 | [0014](0014-personal-list-backgrounds.md) | 每個人有自己的清單背景，餐點用擁有者的顏色 | accepted | 2026-12-30 |
+| [0015](0015-apple-and-google-sign-in.md) | 用系統的 Apple 與 Google 登入，Apple 只在 iPhone 提供 | proposed | 2026-12-30 |

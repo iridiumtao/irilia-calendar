@@ -114,10 +114,14 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
 - [x] Security Rules Emulator 測試：Viewer 與非成員不能改 `settings/look`（`test/look.test.ts`）
 
 ## Phase 3 — Product Features
-- [ ] Apple 與 Google 登入（隱藏 email 的人用邀請碼接受邀請，見 [ADR-0010](adr/0010-invite-codes.md)）
+- [ ] Apple 與 Google 登入（見 [ADR-0015](adr/0015-apple-and-google-sign-in.md)；隱藏 email 的人用邀請碼接受邀請，見 [ADR-0010](adr/0010-invite-codes.md)）
+  - [x] 登入流程與按鈕，註冊、登入與訪客建立帳號共用（`npm test`）
+  - [ ] Firebase 主控台啟用 Apple 與 Google、Android 加上 SHA-1，重新下載兩份設定檔，填入 `src/auth/googleClient.ts`
+  - [ ] iPhone 實機：Apple（含隱藏 email）、Google
+  - [ ] Android：Google
 - [x] 訪客登入（Firebase 匿名登入，不必先註冊就能用自己的行事曆，見 [ADR-0011](adr/0011-guest-accounts.md)）
   - [x] 之後可以綁定 email 變成正式帳號，原本的行事曆照舊（`linkWithCredential`）
-  - [ ] 綁定 Apple 或 Google（等 Apple 與 Google 登入完成）
+  - [ ] 綁定 Apple 或 Google（程式已完成，和上面的登入一起在實機確認）
   - [x] 要綁定的 email 已經有帳號時，請使用者換 email，或登出後改用那個帳號
   - [x] 訪客沒有 email，不能邀請別人，想邀請時引導先綁定帳號；可以用邀請碼加入別人的行事曆（[ADR-0010](adr/0010-invite-codes.md)）
   - [x] 訪客沒綁定就登出或換手機，會回不去原本的行事曆；登出前要提醒
