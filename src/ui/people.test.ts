@@ -1,7 +1,8 @@
 import { DEFAULT_MEMBER_NAME } from '../calendar/myCalendar';
-import { MealType, MemberPicture, Role } from '../model/mealPlan';
+import { COLOR1_FILL, DEFAULT_LOOK } from '../model/appearanceDefaults';
+import { MealColor, MealType, MemberPicture, Role } from '../model/mealPlan';
 import { setLanguageForTests } from './i18n';
-import { buildPeople, faceBgOf, mealLabel, mealTitle, nameForOthers, typeName } from './people';
+import { buildPeople, faceBgOf, fillOf, mealLabel, mealTitle, nameForOthers, typeName } from './people';
 
 describe('mealTitle', () => {
   beforeEach(() => setLanguageForTests('en'));
@@ -43,7 +44,7 @@ describe('buildPeople', () => {
     const calendar = {
       ownerUid: 'g',
       myRole: Role.Owner,
-      members: [{ uid: 'g', role: Role.Owner, name: '成員', joinedAt: 1, picture: MemberPicture.Letter }],
+      members: [{ uid: 'g', role: Role.Owner, name: '成員', joinedAt: 1, picture: MemberPicture.Letter, listColors: {} }],
     };
     expect(buildPeople(calendar, guest).me.name).toBe('You');
     expect(buildPeople(calendar, { ...guest, isGuest: false }).me.name).toBe('成員');
@@ -55,5 +56,26 @@ describe('buildPeople', () => {
     expect(nameForOthers(user, buildPeople(null, user))).toBe(DEFAULT_MEMBER_NAME);
     const member = { ...user, displayName: 'Mia', isGuest: false };
     expect(nameForOthers(member, buildPeople(null, member))).toBe('Mia');
+  });
+});
+
+describe('list backgrounds', () => {
+  const user = { uid: 'mia', email: null, displayName: 'Mia', emailVerified: false, isGuest: false };
+  const shared = { ...DEFAULT_LOOK.listColors, [MealColor.Color4]: '#111111' };
+  const calendar = {
+    ownerUid: 'mia',
+    myRole: Role.Owner,
+    members: [
+      { uid: 'mia', role: Role.Owner, name: 'Mia', joinedAt: 1, picture: MemberPicture.Letter, listColors: { [MealColor.Color2]: '#AAAAAA' } },
+      { uid: 'leo', role: Role.Editor, name: 'Leo', joinedAt: 2, picture: MemberPicture.Letter, listColors: { [MealColor.Color2]: '#BBBBBB' } },
+    ],
+  };
+
+  it("each person's meals use their own colours, and the calendar's where they chose none", () => {
+    const { me, partner } = buildPeople(calendar, user, undefined, shared);
+    expect(fillOf(me, MealColor.Color2)).toBe('#AAAAAA');
+    expect(fillOf(partner!, MealColor.Color2)).toBe('#BBBBBB');
+    expect(fillOf(partner!, MealColor.Color4)).toBe('#111111');
+    expect(fillOf(me, MealColor.Color1)).toBe(COLOR1_FILL);
   });
 });

@@ -34,6 +34,7 @@ type MembersScreenProps = {
   emailVerified: boolean;
   verifyLink: VerifyLink;
   pendingInvite: PendingInvite | null; // the invite waiting to be accepted
+  syncLine: string; // when this phone last synced, from syncText
   onBack: () => void;
   onInvite: (email: string) => void;
   onCancelInvite: (email: string) => void;
@@ -100,6 +101,7 @@ export function MembersScreen(props: MembersScreenProps) {
           <Text accessibilityRole="header" style={styles.title}>
             {t('whosAtTheTable')}
           </Text>
+          <Text style={styles.syncLine}>{props.syncLine}</Text>
 
           <View style={styles.table}>
             {/* The table cloth both of you sit at. */}
@@ -111,7 +113,7 @@ export function MembersScreen(props: MembersScreenProps) {
             {partner ? (
               <>
                 <Seat person={partner} subtitle={partnerRole ? t(roleKey[partnerRole]) : ''} style={styles.theirSeat} />
-                <Paws top={142} width={58} />
+                <Paws top={142} width={58} color={partner.dot} />
               </>
             ) : (
               <View style={styles.emptySeat}>
@@ -410,6 +412,7 @@ const styles = StyleSheet.create({
     lineHeight: 38,
     color: colors.ink,
   },
+  syncLine: { marginTop: 2, marginHorizontal: 24, fontFamily: fonts.body, fontSize: 12, lineHeight: 16, color: colors.inkMuted },
   table: { height: 246, marginTop: 12 },
   cloth: { position: 'absolute', left: 0, right: 0, top: 72, height: 104, backgroundColor: colors.selected },
   clothLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: colors.clothLine },

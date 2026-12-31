@@ -1,4 +1,4 @@
-import { MemberPicture, Role } from '../model/mealPlan';
+import { MealColor, MemberPicture, Role, type HexColor, type ListColor } from '../model/mealPlan';
 import { DEFAULT_MEMBER_NAME } from './myCalendar';
 
 // The members of a calendar and the signed-in user's role, read from the calendar document
@@ -10,6 +10,7 @@ export type MemberEntry = {
   name: string;
   joinedAt: number | null; // ms; null while unknown
   picture: MemberPicture; // Letter when none is chosen or the stored value is unknown
+  listColors: Partial<Record<ListColor, HexColor>>; // their own list backgrounds; only valid ones
 };
 
 export type CalendarInfo = {
@@ -38,6 +39,16 @@ const PICTURES = new Set<string>(Object.values(MemberPicture));
 
 const isMap = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const LIST_COLORS: ListColor[] = [MealColor.Color2, MealColor.Color3, MealColor.Color4, MealColor.Color5];
+const isHex = (value: unknown): value is string => typeof value === 'string' && /^#[0-9A-Fa-f]{6}$/.test(value);
+
+const readListColors = (stored: unknown): Partial<Record<ListColor, HexColor>> => {
+  const map = isMap(stored) ? stored : {};
+  return Object.fromEntries(
+    LIST_COLORS.filter((c) => isHex(map[c])).map((c) => [c, (map[c] as string).toUpperCase()]),
+  );
+};
 
 // Tolerates malformed member entries, which the owner can write (known gap in ADR-0004), and
 // reads them the way Security Rules do: everyone in memberUids is a member, and only ownerUid is the
@@ -70,6 +81,7 @@ export function readCalendar(data: unknown, uid: string): CalendarInfo {
           typeof entry.picture === 'string' && PICTURES.has(entry.picture)
             ? (entry.picture as MemberPicture)
             : MemberPicture.Letter,
+        listColors: readListColors(entry.listColors),
       };
     })
     .sort((a, b) => (a.joinedAt ?? Infinity) - (b.joinedAt ?? Infinity));

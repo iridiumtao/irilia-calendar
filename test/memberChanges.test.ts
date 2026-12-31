@@ -12,8 +12,16 @@ import { createMyCalendar, firestoreCalendarDeps } from '../src/data/calendars';
 import { acceptInvite, findMyInvitesOnServer, inviteByEmail } from '../src/data/invites';
 import { newCode } from './newCode';
 import { planMeal } from '../src/data/meals';
-import { changeMemberRole, leaveCalendar, renameMe, setMyPicture, stopSharing } from '../src/data/memberChanges';
-import { MealType, MemberPicture, Role } from '../src/model/mealPlan';
+import {
+  changeMemberRole,
+  leaveCalendar,
+  renameMe,
+  replaceMyListColors,
+  setMyListColor,
+  setMyPicture,
+  stopSharing,
+} from '../src/data/memberChanges';
+import { MealColor, MealType, MemberPicture, Role } from '../src/model/mealPlan';
 
 const OWNER = 'owner';
 const OWNER_EMAIL = 'owner@example.com';
@@ -319,5 +327,50 @@ describe('choosing a picture', () => {
 
   test('someone who is not a member cannot add a picture', async () => {
     await expect(setMyPicture(ann(), MemberPicture.Komodo)).rejects.toThrow();
+  });
+});
+
+describe('choosing your own list backgrounds', () => {
+  const annWrites = (fields: Record<string, unknown>) =>
+    updateDoc(doc(phone(ANN, ANN_EMAIL) as never, 'calendars', CAL), fields);
+
+  test('a viewer chooses a list colour; the rest of their entry and the owner stay', async () => {
+    await annJoins(Role.Viewer);
+    const before = (await adminRead(`calendars/${CAL}`)) as { members: Record<string, object> };
+
+    await setMyListColor(ann(), MealColor.Color3, '#abcdef');
+    const after = (await adminRead(`calendars/${CAL}`)) as { members: Record<string, object> };
+    expect(after.members[ANN]).toEqual({ ...before.members[ANN], listColors: { color3: '#ABCDEF' } });
+    expect(after.members[OWNER]).toEqual(before.members[OWNER]);
+  });
+
+  test('going back to the shared colours removes them, and Undo puts them back', async () => {
+    await setMyListColor(owner(), MealColor.Color2, '#112233');
+    await replaceMyListColors(owner(), null);
+    expect(((await adminRead(`calendars/${CAL}`)) as { members: Record<string, object> }).members[OWNER]).not.toHaveProperty('listColors');
+    await replaceMyListColors(owner(), { [MealColor.Color2]: '#112233', [MealColor.Color5]: '#445566' });
+    expect(await adminRead(`calendars/${CAL}`)).toMatchObject({
+      members: { [OWNER]: { listColors: { color2: '#112233', color5: '#445566' } } },
+    });
+  });
+
+  test("nobody can change someone else's list colours", async () => {
+    await annJoins(Role.Editor);
+    await expect(annWrites({ [`members.${OWNER}.listColors.color2`]: '#112233' })).rejects.toThrow();
+  });
+
+  test('only the four list tints, each a #RRGGBB colour', async () => {
+    await annJoins(Role.Editor);
+    await expect(annWrites({ [`members.${ANN}.listColors.color1`]: '#112233' })).rejects.toThrow();
+    await expect(annWrites({ [`members.${ANN}.listColors.color2`]: 'red' })).rejects.toThrow();
+    await expect(annWrites({ [`members.${ANN}.listColors`]: 'red' })).rejects.toThrow();
+    await expect(setMyListColor(ann(), MealColor.Color2, 'red')).rejects.toThrow('Not a #RRGGBB color');
+  });
+
+  test('list colours cannot carry another change with it', async () => {
+    await annJoins(Role.Viewer);
+    await expect(
+      annWrites({ [`members.${ANN}.listColors.color2`]: '#112233', [`members.${ANN}.role`]: 'editor' }),
+    ).rejects.toThrow();
   });
 });

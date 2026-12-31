@@ -1,3 +1,4 @@
+import { DEFAULT_LOOK } from '../../model/appearanceDefaults';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MealColor, MealType, type Meal, MemberPicture } from '../../model/mealPlan';
@@ -23,8 +24,8 @@ const meal: Meal = {
   updatedBy: 'mia',
   updatedAt: null as never,
 };
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000', listColors: DEFAULT_LOOK.listColors };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000', listColors: DEFAULT_LOOK.listColors };
 
 const setup = async (overrides: Partial<React.ComponentProps<typeof MealListScreen>> = {}) => {
   const props = {

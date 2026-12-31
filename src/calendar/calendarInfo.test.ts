@@ -20,9 +20,9 @@ describe('readCalendar', () => {
       ownerUid: 'o',
       myRole: Role.Editor,
       members: [
-        { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1, picture: MemberPicture.Letter },
-        { uid: 'e', role: Role.Editor, name: 'Eve', joinedAt: 2, picture: MemberPicture.Letter },
-        { uid: 'v', role: Role.Viewer, name: 'Vic', joinedAt: 3, picture: MemberPicture.Letter },
+        { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1, picture: MemberPicture.Letter, listColors: {} },
+        { uid: 'e', role: Role.Editor, name: 'Eve', joinedAt: 2, picture: MemberPicture.Letter, listColors: {} },
+        { uid: 'v', role: Role.Viewer, name: 'Vic', joinedAt: 3, picture: MemberPicture.Letter, listColors: {} },
       ],
     });
   });
@@ -52,16 +52,30 @@ describe('readCalendar', () => {
     );
     expect(info.myRole).toBe(Role.Viewer);
     expect(info.members).toEqual([
-      { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1, picture: MemberPicture.Letter },
-      { uid: 'x', role: Role.Viewer, name: 'Xan', joinedAt: 2, picture: MemberPicture.Letter },
-      { uid: 'p', role: Role.Editor, name: 'Pat', joinedAt: 3, picture: MemberPicture.Komodo },
-      { uid: 'y', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter },
-      { uid: 'z', role: Role.Editor, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter },
-      { uid: 'w', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter },
+      { uid: 'o', role: Role.Owner, name: 'Olly', joinedAt: 1, picture: MemberPicture.Letter, listColors: {} },
+      { uid: 'x', role: Role.Viewer, name: 'Xan', joinedAt: 2, picture: MemberPicture.Letter, listColors: {} },
+      { uid: 'p', role: Role.Editor, name: 'Pat', joinedAt: 3, picture: MemberPicture.Komodo, listColors: {} },
+      { uid: 'y', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter, listColors: {} },
+      { uid: 'z', role: Role.Editor, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter, listColors: {} },
+      { uid: 'w', role: Role.Viewer, name: DEFAULT_MEMBER_NAME, joinedAt: null, picture: MemberPicture.Letter, listColors: {} },
     ]);
   });
 
   test('an empty or missing document reads as no members', () => {
     expect(readCalendar(undefined, 'o')).toEqual({ ownerUid: null, myRole: null, members: [] });
+  });
+
+  test('keeps only valid list colours, upper case', () => {
+    const data = {
+      ...calendar,
+      members: {
+        ...calendar.members,
+        e: { ...calendar.members.e, listColors: { color2: '#abcdef', color3: 'red', color1: '#000000', color5: 7 } },
+        v: { ...calendar.members.v, listColors: 'blue' },
+      },
+    };
+    const [, eve, vic] = readCalendar(data, 'e').members;
+    expect(eve.listColors).toEqual({ color2: '#ABCDEF' });
+    expect(vic.listColors).toEqual({});
   });
 });

@@ -8,8 +8,8 @@ import { SettingsScreen } from './SettingsScreen';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#4B635F', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#4B635F' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#EACAEE', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#EACAEE' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#4B635F', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#4B635F', listColors: DEFAULT_LOOK.listColors };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#EACAEE', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#EACAEE', listColors: DEFAULT_LOOK.listColors };
 
 const setup = async (people: Partial<People> = {}, onCreateAccount?: () => void) => {
   const props = {

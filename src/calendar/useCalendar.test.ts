@@ -23,7 +23,7 @@ function fakeListen() {
 const listing = (myRole: Role | null): CalendarListing => ({
   ownerUid: 'o',
   myRole,
-  members: myRole ? [{ uid: 'me', role: myRole, name: 'Me', joinedAt: 1, picture: MemberPicture.Letter }] : [],
+  members: myRole ? [{ uid: 'me', role: myRole, name: 'Me', joinedAt: 1, picture: MemberPicture.Letter, listColors: {} }] : [],
   fromServer: true,
 });
 

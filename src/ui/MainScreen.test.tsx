@@ -42,8 +42,8 @@ function setRole(role: Role) {
       fromServer: true,
       myRole: role,
       members: [
-        { uid: 'leo', role: Role.Owner, name: 'Leo', joinedAt: 1, picture: MemberPicture.Letter },
-        { uid: 'mia', role, name: 'Mia', joinedAt: 2, picture: MemberPicture.Letter },
+        { uid: 'leo', role: Role.Owner, name: 'Leo', joinedAt: 1, picture: MemberPicture.Letter, listColors: {} },
+        { uid: 'mia', role, name: 'Mia', joinedAt: 2, picture: MemberPicture.Letter, listColors: {} },
       ],
     },
   });
