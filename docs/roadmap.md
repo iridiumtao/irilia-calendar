@@ -134,7 +134,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - Apple（[5.1.1(v)](https://developer.apple.com/support/offering-account-deletion-in-your-app/)）
     - [ ] 不能要求使用者寄信或聯絡客服才能刪除。可以重新驗證身分，也可以由我們手動處理，但要告知需要多久，完成後通知
     - [ ] 使用者分享給別人的內容也要刪除，包括他在共用行事曆裡的安排與清單
-    - [ ] 用 Apple 登入的帳號，刪除時撤銷 token（Firebase `revokeToken`）
+    - [ ] 用 Apple 登入的帳號，刪除時撤銷 token（Firebase `revokeToken`）。要先在 Firebase 的 Apple 登入設定填 Services ID、Team ID、Key ID 和私密金鑰；`.p8` 金鑰只能下載一次，不要放進 repo
   - Google Play（[帳號刪除規定](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)）
     - [ ] 另外提供公開網頁，讓已移除 App 的人也能申請刪除。網頁要有 App 或開發者名稱和明顯的刪除說明，可以用來信申請
     - [ ] 在 Play Console 的 Data safety 表單填寫資料刪除問題與網頁連結
@@ -157,6 +157,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [ ] Phase 3 的「在 App 內刪除帳號」與條款、政策都已完成
   - [ ] 隱私權政策、服務條款、刪除帳號說明與客服聯絡方式都有公開網址，不用登入就能看
   - [ ] 正式的 Firebase 專案啟用 Anonymous 登入、部署 `firestore.rules`，並確認驗證信能正常寄達
+  - [ ] 如果 Firebase 要寄信給用 Apple 隱藏 email 的人，先在 Apple 的 [Private Email Relay](https://developer.apple.com/help/account/configure-app-capabilities/configure-private-email-relay-service/) 登記寄件地址 `noreply@irilia-calendar.firebaseapp.com`
   - [ ] 決定版本號規則；正式簽署的 Release 版在實機上走過主要流程，確認沒有開發用的權限與設定
   - [ ] 商店名稱、說明、關鍵字、分類與螢幕截圖（繁體中文、英文）
   - [ ] 給審查人員的測試帳號：email 已驗證，行事曆裡有內容，並附上共用功能的操作說明
@@ -172,7 +173,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [ ] 送審並發布
 - [ ] Google Play 上架
   - [ ] Play Console 開發者帳號與 App 紀錄（`com.irilia.calendar`）
-  - [ ] 建置 AAB，設定 Play App Signing，並把 Play 的簽署憑證指紋加到 Firebase（Google 登入需要）
+  - [ ] 建置 AAB，設定 Play App Signing，並把 Play 的 App 簽署金鑰 SHA-1 加到 Firebase。它和開發版的 SHA-1 不同，沒加的話，從商店安裝的版本無法用 Google 登入
   - [ ] 確認 target API level 符合[目前的要求](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)（2026-12-30 查詢時是 36 以上，專案目前是 37）
   - [ ] 決定要不要關閉 `allowBackup`，避免手機備份包含行事曆內容
   - [ ] 填寫 [App content](https://support.google.com/googleplay/android-developer/answer/9859455?hl=en)：隱私權政策、Data safety（含刪除帳號網址）、廣告、目標年齡、內容分級、測試帳號
