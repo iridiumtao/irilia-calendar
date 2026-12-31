@@ -9,9 +9,10 @@ import {
   where,
   writeBatch,
 } from '@react-native-firebase/firestore';
-import { InviteStatus, MemberPicture, Role } from '../model/mealPlan';
+import { InviteStatus, MemberPicture, Role, type HexColor, type ListColor } from '../model/mealPlan';
 import type { CalendarContext } from './context';
 import { removedCalendarsFor } from './removedCalendars';
+import { isHexColor } from './lookValues';
 import { dropCutEmoji } from './text';
 
 // Changing a member's role, stopping sharing and leaving (ADR-0004 權限, ADR-0008). Security Rules
@@ -46,6 +47,23 @@ export function changeMemberRole(
 export function setMyPicture(ctx: CalendarContext, picture: MemberPicture): Promise<void> {
   if (!Object.values(MemberPicture).includes(picture)) return Promise.reject(new Error(`Not a picture: ${picture}`));
   return updateDoc(calendarRef(ctx), { [`members.${ctx.uid}.picture`]: picture });
+}
+
+// Any member chooses their own list backgrounds (ADR-0014). Only they see them in Settings; others
+// see them on that member's meals. Only their own entry's listColors is written (changingMyListColors).
+export function setMyListColor(ctx: CalendarContext, listColor: ListColor, color: HexColor): Promise<void> {
+  if (!isHexColor(color)) return Promise.reject(new Error(`Not a #RRGGBB color: ${color}`));
+  return updateDoc(calendarRef(ctx), { [`members.${ctx.uid}.listColors.${listColor}`]: color.toUpperCase() });
+}
+
+// Replaces all of your list backgrounds: null for 「恢復原本樣子」 (back to the calendar's shared
+// ones), the earlier colours for its Undo.
+export function replaceMyListColors(
+  ctx: CalendarContext,
+  colors: Partial<Record<ListColor, HexColor>> | null,
+): Promise<void> {
+  const value = colors && Object.keys(colors).length ? colors : deleteField();
+  return updateDoc(calendarRef(ctx), { [`members.${ctx.uid}.listColors`]: value });
 }
 
 // Changes the signed-in user's own name in the calendar, whatever their role. Only the name is written.

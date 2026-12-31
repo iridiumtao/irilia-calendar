@@ -94,18 +94,12 @@ export const mealTypeLook: Record<MealType, { line: string; bg: string; fg: stri
   [MealType.NotSure]: { line: DEFAULT_LOOK.types[MealType.NotSure].color, bg: '#A35A1F', fg: '#FFFFFF' },
 };
 
-// The data stores only a token; the design's Default, Blue, Mint, Peach and Lilac, in that order.
-// Color1 is always white; the others are the default list tints, which members can change.
-export const mealColorFill: Record<MealColor, string> = {
-  [MealColor.Color1]: COLOR1_FILL,
-  ...DEFAULT_LOOK.listColors,
-};
-
 const originalTypeLook = ORIGINAL_TYPE_LOOK();
 
-// Puts the calendar's shared look (settings) into the tables above. Screens read them while
+// Puts the calendar's shared look (settings) into the table above. List backgrounds are each
+// member's own: see fillOf in people.ts. Screens read them while
 // drawing, and MainScreen draws again whenever the look changes. Kept simple for one family's app.
-export function applyLook(look: { types: Record<MealType, { color: string }>; listColors: Record<string, string> }) {
+export function applyLook(look: { types: Record<MealType, { color: string }> }) {
   for (const type of Object.keys(mealTypeLook) as MealType[]) {
     const color = look.types[type].color;
     mealTypeLook[type] =
@@ -113,7 +107,6 @@ export function applyLook(look: { types: Record<MealType, { color: string }>; li
         ? originalTypeLook[type] // the design's own badge colours
         : { line: color, bg: color, fg: inkFor(color) };
   }
-  Object.assign(mealColorFill, look.listColors);
 }
 
 const inkFor = (hex: string) => {

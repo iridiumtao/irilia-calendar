@@ -111,7 +111,7 @@ export function MembersScreen(props: MembersScreenProps) {
             {partner ? (
               <>
                 <Seat person={partner} subtitle={partnerRole ? t(roleKey[partnerRole]) : ''} style={styles.theirSeat} />
-                <Paws top={142} width={58} />
+                <Paws top={142} width={58} color={partner.dot} />
               </>
             ) : (
               <View style={styles.emptySeat}>

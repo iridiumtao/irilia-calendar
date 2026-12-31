@@ -16,3 +16,4 @@
 | [0010](0010-invite-codes.md) | 每份邀請附一組只能用一次的邀請碼 | accepted | 2026-12-30 |
 | [0011](0011-guest-accounts.md) | 訪客用匿名帳號，之後綁定 email 保留同一本行事曆 | accepted | 2026-12-30 |
 | [0012](0012-member-pictures.md) | 成員頭像存在行事曆的成員資料裡 | proposed | 2026-12-30 |
+| [0014](0014-personal-list-backgrounds.md) | 每個人有自己的清單背景，餐點用擁有者的顏色 | accepted | 2026-12-30 |

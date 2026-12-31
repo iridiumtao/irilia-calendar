@@ -149,6 +149,20 @@ service cloud.firestore {
         d.members[uid].picture in ['letter', 'komodo', 'plush komodo', 'iri'];
     }
 
+    // A member changes their own list backgrounds (ADR-0014): only listColors in their own entry,
+    // keyed by the four list tints, each a #RRGGBB colour; or removes it to go back to the shared ones.
+    function isHexOrAbsent(m, k) { return !(k in m) || (m[k] is string && m[k].matches('^#[0-9A-Fa-f]{6}$')); }
+    function changingMyListColors(old, d) {
+      let uid = request.auth.uid;
+      let colors = d.members[uid].get('listColors', {});
+      return uid in old.memberUids && d.diff(old).affectedKeys().hasOnly(['members']) &&
+        d.members.diff(old.members).affectedKeys().hasOnly([uid]) &&
+        d.members[uid].diff(old.members[uid]).affectedKeys().hasOnly(['listColors']) &&
+        colors is map && colors.keys().hasOnly(['color2', 'color3', 'color4', 'color5']) &&
+        isHexOrAbsent(colors, 'color2') && isHexOrAbsent(colors, 'color3') &&
+        isHexOrAbsent(colors, 'color4') && isHexOrAbsent(colors, 'color5');
+    }
+
     // A member changes their own name and nothing else, whatever their role: a guest's calendar is
     // created before they have a name (ADR-0011). Not in the instant they joined: when two phones create
     // the same calendar in the same millisecond, the second write differs only in the name, and must
@@ -180,6 +194,7 @@ service cloud.firestore {
         removing(resource.data, request.resource.data) ||
         changingRole(resource.data, request.resource.data) ||
         changingMyPicture(resource.data, request.resource.data) ||
+        changingMyListColors(resource.data, request.resource.data) ||
         renamingSelf(resource.data, request.resource.data) ||
         closingOrReopening(resource.data, request.resource.data));
       allow delete: if false;

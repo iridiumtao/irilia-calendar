@@ -4,7 +4,8 @@ import type { AuthUser } from '../auth/useAuthUser';
 import type { CalendarInfo } from '../calendar/calendarInfo';
 import { DEFAULT_MEMBER_NAME } from '../calendar/myCalendar';
 import { can } from '../calendar/permissions';
-import { MealType, MemberPicture, Role, type Item, type Meal } from '../model/mealPlan';
+import { COLOR1_FILL, DEFAULT_LOOK } from '../model/appearanceDefaults';
+import { MealColor, MealType, MemberPicture, Role, type HexColor, type Item, type ListColor, type Meal } from '../model/mealPlan';
 import { t, type TextKey } from './i18n';
 import { colors } from './theme';
 
@@ -18,6 +19,7 @@ export type Person = {
   dotInk: string; // text on their colour
   picture: MemberPicture;
   faceBg: string; // behind their initial or picture: see faceBgOf
+  listColors: Record<ListColor, HexColor>; // their list backgrounds: their own, else the calendar's (ADR-0014)
 };
 
 export type People = {
@@ -55,11 +57,17 @@ export const faceBgOf = (dot: string, picture: MemberPicture) => {
   return `#${rgb.toString(16).padStart(6, '0').toUpperCase()}`;
 };
 
-// calendar is null while it is still loading. colorOf gives each member's colour as set in settings.
+// The colour a meal's tint token stands for, in its owner's list backgrounds.
+export const fillOf = (owner: Pick<Person, 'listColors'>, color: MealColor): HexColor =>
+  color === MealColor.Color1 ? COLOR1_FILL : owner.listColors[color];
+
+// calendar is null while it is still loading. colorOf gives each member's colour as set in settings;
+// sharedListColors are the calendar's list backgrounds, for anyone who has not picked their own.
 export function buildPeople(
   calendar: CalendarInfo | null,
   user: AuthUser,
   colorOf: (uid: string) => string | undefined = () => undefined,
+  sharedListColors: Record<ListColor, HexColor> = DEFAULT_LOOK.listColors,
 ): People {
   const myDot = colorOf(user.uid) ?? colors.me;
   const mine = calendar?.members.find((m) => m.uid === user.uid);
@@ -78,6 +86,7 @@ export function buildPeople(
       dotInk: inkOn(myDot),
       picture: myPicture,
       faceBg: faceBgOf(myDot, myPicture),
+      listColors: { ...sharedListColors, ...mine?.listColors },
     },
     partner: other
       ? {
@@ -88,6 +97,7 @@ export function buildPeople(
           dotInk: inkOn(theirDot),
           picture: other.picture,
           faceBg: faceBgOf(theirDot, other.picture),
+          listColors: { ...sharedListColors, ...other.listColors },
         }
       : null,
     myRole,

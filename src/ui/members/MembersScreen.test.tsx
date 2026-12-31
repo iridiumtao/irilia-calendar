@@ -1,3 +1,4 @@
+import { DEFAULT_LOOK } from '../../model/appearanceDefaults';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MemberPicture, Role, type InviteEntry } from '../../model/mealPlan';
@@ -7,8 +8,8 @@ import { MembersScreen } from './MembersScreen';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
-const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' };
-const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' };
+const mia: Person = { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000', listColors: DEFAULT_LOOK.listColors };
+const leo: Person = { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000', listColors: DEFAULT_LOOK.listColors };
 
 const sent = { email: 'leo@example.test', code: 'K7mQ29xRTb' };
 

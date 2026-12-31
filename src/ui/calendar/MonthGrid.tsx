@@ -1,14 +1,13 @@
 import { memo, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { listColorHex } from '../../data/lookValues';
 import type { Look } from '../../model/appearanceDefaults';
 import { MealColor, type HexColor, type Meal, type Trip } from '../../model/mealPlan';
 import { useSwipePager } from '../components/gestures';
 import { longDate, monthCells, weekdayNames, type Cell, type MonthIndex } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, MealIconShape } from '../icons';
-import { allDone, defaultTypeLabel, mealLabel, softOf, useMealTitle, type People } from '../people';
+import { allDone, defaultTypeLabel, fillOf, mealLabel, softOf, useMealTitle, type People } from '../people';
 import { colors, fonts, press } from '../theme';
 
 type Doc<T> = T & { id: string };
@@ -89,7 +88,7 @@ export const DayCell = memo(function DayCell(props: DayCellProps) {
   const theyShop = theirTrips.length > 0;
   // The other person's type is left out when it matches yours (ADR-0004).
   const showTheirs = !!theirs && !(mine && mine.type === theirs.type);
-  const fill = mine ? listColorHex(look, mine.backgroundColor) : colors.card;
+  const fill = mine ? fillOf(people.me, mine.backgroundColor) : colors.card;
   // Page colour, not 'transparent': on Android a circle that starts transparent and later gets a
   // colour (a day from next month's row, once you move to that month) loses its rounded corners.
   const mealTitle = useMealTitle();

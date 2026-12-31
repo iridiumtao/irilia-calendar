@@ -70,6 +70,7 @@ Phase 0 只驗證 Firestore 本身會怎麼做，也就是可能逼我們改資�
   - [ ] 設定頁（UI）
   - [x] Security Rules Emulator 測試：Owner 與 Editor 可以改 `settings/look`，圖示必須是 `MealIcon` 的值（`test/look.test.ts`）
   - [ ] 成員頭像：名字的第一個字、科摩多龍、科摩多龍玩偶、Iri，存在 `members[uid].picture`，所有成員都看得到（見 [ADR-0012](adr/0012-member-pictures.md)）。資料層、Security Rules 與 Emulator 測試已完成（`setMyPicture`、`test/memberChanges.test.ts`），待實機確認
+  - [x] 清單背景每個人各自設定，對方只在你的餐點上看到你的顏色，存在 `members[uid].listColors`（見 [ADR-0014](adr/0014-personal-list-backgrounds.md)）。資料層、Security Rules 與 Emulator 測試（`setMyListColor`、`replaceMyListColors`）；2026-12-30 在 Android 模擬器接 Emulator 確認：Mia 改了顏色，Leo 的設定不變，打開 Mia 的餐點看到 Mia 的顏色
   - [ ] 設定頁的「支援」連到 https://calendar.irilia.app/about（頁面還沒上線）
 
 ## Phase 2 — Sharing
