@@ -20,6 +20,7 @@ const setup = async (people: Partial<People>, overrides: Partial<React.Component
     emailVerified: true,
     verifyLink: { resend: jest.fn(), retryAfterMs: () => 0 },
     pendingInvite: null,
+    syncLine: '已同步',
     onBack: jest.fn(),
     onInvite: jest.fn(),
     onCancelInvite: jest.fn(),

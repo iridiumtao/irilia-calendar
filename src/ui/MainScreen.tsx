@@ -58,6 +58,7 @@ import { applyBackground, applyLook, colors, fonts } from './theme';
 import { DEFAULT_BACKGROUND } from '../model/appearanceDefaults';
 import { typeIcon } from './icons';
 import { MembersScreen } from './members/MembersScreen';
+import { syncText } from './members/syncText';
 import { sendInvite } from './members/sendInvite';
 import { usePendingInvite } from './members/usePendingInvite';
 import { useListing } from './useListing';
@@ -383,6 +384,7 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
             emailVerified={user.emailVerified}
             verifyLink={verifyLink}
             pendingInvite={pendingInvite}
+            syncLine={syncText(listedMeals, listedTrips)}
             onBack={closeMembers}
             onOpenSettings={() => setSettingsOpen(true)}
             onCreateAccount={user.isGuest ? onCreateAccount : undefined}
