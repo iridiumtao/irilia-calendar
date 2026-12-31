@@ -106,7 +106,7 @@ export function TripListScreen(props: TripListScreenProps) {
           </Tap>
         </View>
       </View>
-      {!mine && <Paws top={insets.top + 44 + 52} width={58} />}
+      {!mine && <Paws top={insets.top + 44 + 52} width={58} color={owner.dot} />}
     </>
   );
 

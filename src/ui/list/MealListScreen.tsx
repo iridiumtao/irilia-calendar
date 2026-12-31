@@ -7,8 +7,8 @@ import { Paws } from '../components/Paws';
 import { Tap } from '../components/Tap';
 import { t, type TextKey } from '../i18n';
 import { CheckIcon, MealTypeIcon } from '../icons';
-import { typeLabel, useMealTitle, type Person } from '../people';
-import { colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
+import { fillOf, typeLabel, useMealTitle, type Person } from '../people';
+import { colors, fonts, mealTypeLook, press } from '../theme';
 import { BackButton, badgeStyle, ListPage, NameInput, Title, TitleCard, titleCardTop } from './parts';
 
 const TYPES = [MealType.Cook, MealType.EatOut, MealType.Leftovers, MealType.NotSure];
@@ -50,7 +50,7 @@ export function MealListScreen(props: MealListScreenProps) {
   const header = (
     <>
       {/* The meal's colour fills only the part above the table cloth; the list below stays white. */}
-      <View style={[styles.colorTop, { height: cardTop + 13, backgroundColor: mealColorFill[meal.backgroundColor] }]} />
+      <View style={[styles.colorTop, { height: cardTop + 13, backgroundColor: fillOf(owner, meal.backgroundColor) }]} />
       {/* The table cloth band behind the title card. */}
       <View style={[styles.cloth, { backgroundColor: colors.selected, top: cardTop + 13 }]}>
         <View style={[styles.clothLine, { backgroundColor: colors.clothLine, top: 7 }]} />
@@ -58,7 +58,7 @@ export function MealListScreen(props: MealListScreenProps) {
       </View>
       <View style={styles.topRow}>
         <BackButton label={backLabel} onPress={onBack} />
-        {mine && canEdit && <ColorPicker value={meal.backgroundColor} onPick={props.onColor} />}
+        {mine && canEdit && <ColorPicker owner={owner} value={meal.backgroundColor} onPick={props.onColor} />}
       </View>
       <TitleCard
         owner={owner}
@@ -85,7 +85,7 @@ export function MealListScreen(props: MealListScreenProps) {
           <Title text={mealTitle(meal)} />
         )}
       </TitleCard>
-      {!mine && <Paws top={cardTop + 13} width={58} />}
+      {!mine && <Paws top={cardTop + 13} width={58} color={owner.dot} />}
     </>
   );
 
@@ -196,7 +196,13 @@ function TypeChooser(props: {
 }
 
 // The day's colour: on the plan page, and from the date in the day pop-up.
-export function ColorPicker(props: { value: MealColor; onPick: (color: MealColor) => void; style?: object }) {
+// owner: whose list backgrounds the choices show; only your own meal's colour can change.
+export function ColorPicker(props: {
+  owner: Pick<Person, 'listColors'>;
+  value: MealColor;
+  onPick: (color: MealColor) => void;
+  style?: object;
+}) {
   const { value, onPick } = props;
   return (
     <View style={[styles.colors, props.style]} accessibilityLabel={t('backgroundColor')}>
@@ -216,7 +222,7 @@ export function ColorPicker(props: { value: MealColor; onPick: (color: MealColor
               <View
                 style={[
                   styles.swatch,
-                  { backgroundColor: mealColorFill[color], borderColor: on ? colors.ink : colors.card },
+                  { backgroundColor: fillOf(props.owner, color), borderColor: on ? colors.ink : colors.card },
                 ]}
               >
                 {pressed && <View style={styles.swatchShade} />}

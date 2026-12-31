@@ -9,8 +9,8 @@ import { Tap } from '../components/Tap';
 import { longDate, shortDate } from '../dates';
 import { t } from '../i18n';
 import { BagIcon, CloseIcon, MealTypeIcon } from '../icons';
-import { mealLabel, typeLabel, useMealTitle, type People, type Person } from '../people';
-import { cjkText, colors, fonts, mealColorFill, mealTypeLook, press } from '../theme';
+import { fillOf, mealLabel, typeLabel, useMealTitle, type People, type Person } from '../people';
+import { cjkText, colors, fonts, mealTypeLook, press } from '../theme';
 import type { DayData } from './MonthGrid';
 
 type Doc<T> = T & { id: string };
@@ -97,12 +97,12 @@ export function DayPopup(props: DayPopupProps) {
                   shadeRadius={17}
                   style={styles.titleTap}
                 >
-                  <Text accessibilityRole="header" style={[styles.title, styles.titleInTap, dayColor(data.mine)]}>
+                  <Text accessibilityRole="header" style={[styles.title, styles.titleInTap, dayColor(me, data.mine)]}>
                     {shortDate(day)}
                   </Text>
                 </Tap>
               ) : (
-                <Text accessibilityRole="header" style={[styles.title, dayColor(data.mine)]}>
+                <Text accessibilityRole="header" style={[styles.title, dayColor(me, data.mine)]}>
                   {shortDate(day)}
                 </Text>
               )}
@@ -114,6 +114,7 @@ export function DayPopup(props: DayPopupProps) {
             {picking && data.mine && (
               <View style={styles.palette}>
                 <ColorPicker
+                  owner={me}
                   value={data.mine.backgroundColor}
                   onPick={(color) => {
                     setPicking(false);
@@ -162,7 +163,7 @@ export function DayPopup(props: DayPopupProps) {
                 )}
                 {partner && (theirs || planTheirs) && (
                   // From just inside the card's right end to the edge of the screen.
-                  <Paws top={theirTop + (planTheirs ? 11 : 4)} width={THEIR_RIGHT + 14} />
+                  <Paws top={theirTop + (planTheirs ? 11 : 4)} width={THEIR_RIGHT + 14} color={partner.dot} />
                 )}
                 {partner && !theirs && !canEdit && (
                   <Text style={[styles.quiet, styles.notYet]}>{t('theyHaventPlanned', { name: partner.name })}</Text>
@@ -344,7 +345,7 @@ const shadow = {
 };
 
 // Your meal's colour, as the date's circle shows it (white by default, which blends into the card).
-const dayColor = (meal?: Meal) => ({ backgroundColor: meal ? mealColorFill[meal.backgroundColor] : colors.card });
+const dayColor = (me: Person, meal?: Meal) => ({ backgroundColor: meal ? fillOf(me, meal.backgroundColor) : colors.card });
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10, elevation: 10 },

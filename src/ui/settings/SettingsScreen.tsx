@@ -69,7 +69,7 @@ type SettingsScreenProps = {
   onTypeColor: (type: MealType, color: HexColor) => void;
   onTypeIcon: (type: MealType, icon: MealIcon) => void;
   onTypeName: (type: MealType, name: string) => void; // empty goes back to the built-in name // another type with this icon takes the old one // shared with everyone in the calendar
-  onListColor: (color: ListColor, hex: HexColor) => void; // shared too
+  onListColor: (color: ListColor, hex: HexColor) => void; // yours; others see it on your meals
   showTypeNames: boolean; // only for you
   onShowTypeNames: (on: boolean) => void;
   onReset: () => void; // the original look, shared and your own colours
@@ -166,12 +166,14 @@ export function SettingsScreen(props: SettingsScreenProps) {
             <Swatch
               label={partner.name}
               value={partner.dot}
+              face={partner}
+              pictureLocked // their picture is theirs to choose; you only pick the colour you see
               onPress={() => edit(partner.name, partner.dot, (c) => props.onMemberColor(partner.uid, c))}
             />
           )}
         </Section>
 
-        <Section title={t('mealIcons')} columns={4}>
+        <Section title={t('typeIcons')} columns={4}>
           {TYPES.map((type) => (
             <Swatch
               key={type}
@@ -202,10 +204,9 @@ export function SettingsScreen(props: SettingsScreenProps) {
             <Swatch
               key={c}
               label={t(LIST_LABELS[c])}
-              value={look.listColors[c]}
+              value={me.listColors[c]}
               showLabel={false} // the colour says it; the names stay for screen readers
-              disabled={!canEditLook}
-              onPress={() => edit(t(LIST_LABELS[c]), look.listColors[c], (hex) => props.onListColor(c, hex))}
+              onPress={() => edit(t(LIST_LABELS[c]), me.listColors[c], (hex) => props.onListColor(c, hex))}
             />
           ))}
         </Section>
@@ -295,16 +296,17 @@ type SwatchProps = {
   icon?: MealType;
   disabled?: boolean;
   showLabel?: boolean;
-  face?: Person; // your initial or picture, on your colour
+  face?: Person; // their initial or picture, on their colour
+  pictureLocked?: boolean; // shows someone else's picture, which only they can change
   onPress: () => void;
 };
 
 // A round colour with its name below, as in the design.
-function Swatch({ label, value, icon, disabled, showLabel = true, face, onPress }: SwatchProps) {
+function Swatch({ label, value, icon, disabled, showLabel = true, face, pictureLocked, onPress }: SwatchProps) {
   return (
     <Tap
       accessibilityRole="button"
-      accessibilityLabel={t(face ? 'changePictureOf' : 'changeColorOf', { name: label })}
+      accessibilityLabel={t(face && !pictureLocked ? 'changePictureOf' : 'changeColorOf', { name: label })}
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       shade={false}

@@ -24,19 +24,21 @@ import {
   renameMe,
   setItemDone,
   startTrip,
+  replaceMyListColors,
+  setMyListColor,
   setMyPicture,
   stopSharing,
   firestoreListenCalendar,
   type CalendarContext,
   type PendingInvite,
 } from '../data';
-import { replaceLook, resetLook, setListColor, setTypeName, setTypeColor, setTypeIcon, type Look } from '../data/look';
+import { replaceLook, resetLook, setTypeName, setTypeColor, setTypeIcon, type Look } from '../data/look';
 import type { ThemeColors } from '../data/themeColors';
 import { SettingsScreen } from './settings/SettingsScreen';
 import { LicensesScreen } from './settings/LicensesScreen';
 import { SupportScreen } from './settings/SupportScreen';
 import { formatInviteCode, inviteCodeFrom } from '../model/inviteCode';
-import { Role, type InviteEntry, type MealType } from '../model/mealPlan';
+import { Role, type HexColor, type InviteEntry, type ListColor, type MealType } from '../model/mealPlan';
 import { can } from '../calendar/permissions';
 import { useCalendar } from '../calendar/useCalendar';
 import { useMyNameInCalendar } from '../calendar/useMyNameInCalendar';
@@ -108,7 +110,11 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
   applyBackground(look.background);
   // Signed out, the welcome and sign-in screens use the design's own colours again.
   useEffect(() => () => applyBackground(DEFAULT_BACKGROUND), []);
-  const people = useMemo(() => buildPeople(info, user, memberColor), [info, user, memberColor]);
+  const sharedListColors = look.look.listColors;
+  const people = useMemo(
+    () => buildPeople(info, user, memberColor, sharedListColors),
+    [info, user, memberColor, sharedListColors],
+  );
   const undoable = useUndoableDelete();
   const hidden = undoable.hidden;
   // What is waiting to be deleted is already gone from every screen.
@@ -158,7 +164,12 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
   const [licensesOpen, setLicensesOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
   // What “Back to the original look” replaced, for Undo.
-  const beforeReset = useRef<{ ctx: CalendarContext; shared: Look | null; saved: ThemeColors } | null>(null);
+  const beforeReset = useRef<{
+    ctx: CalendarContext;
+    shared: Look | null;
+    saved: ThemeColors;
+    myListColors: Partial<Record<ListColor, HexColor>>;
+  } | null>(null);
   const canEditLook = can(people.myRole, 'editLook');
   const closeMembers = useCallback(() => setMembersOpen(false), []);
   const owner = people.myRole === Role.Owner;
@@ -419,19 +430,22 @@ export function MainScreen({ user, calendarId, onSignOut, onCreateAccount }: Mai
             onTypeColor={(type, color) => setTypeColor(ctx, type, color).catch(notSaved)}
             onTypeIcon={(type, icon) => setTypeIcon(ctx, look.look, type, icon).catch(notSaved)}
             onTypeName={(type, name) => setTypeName(ctx, type, name).catch(notSaved)}
-            onListColor={(c, hex) => setListColor(ctx, c, hex).catch(notSaved)}
+            onListColor={(c, hex) => setMyListColor(ctx, c, hex).catch(notSaved)}
             showTypeNames={look.showTypeNames}
             onShowTypeNames={(on) => look.setShowTypeNames(on).catch(notSaved)}
             onReset={() => {
-              beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved };
+              const myListColors = info?.members.find((m) => m.uid === user.uid)?.listColors ?? {};
+              beforeReset.current = { ctx, shared: canEditLook ? look.look : null, saved: look.saved, myListColors };
               if (canEditLook) resetLook(ctx).catch(notSaved);
               look.clearThemeColors().catch(notSaved);
+              if (Object.keys(myListColors).length) replaceMyListColors(ctx, null).catch(notSaved);
             }}
             onUndoReset={() => {
               const before = beforeReset.current;
               if (!before || before.ctx !== ctx) return;
               beforeReset.current = null;
               look.restoreThemeColors(before.saved).catch(notSaved);
+              if (Object.keys(before.myListColors).length) replaceMyListColors(ctx, before.myListColors).catch(notSaved);
               if (canEditLook && before.shared) replaceLook(ctx, before.shared).catch(notSaved);
             }}
             onOpenLicenses={() => setLicensesOpen(true)}

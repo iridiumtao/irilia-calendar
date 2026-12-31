@@ -7,7 +7,7 @@ import {
   resolveThemeColors,
 } from './themeColors';
 
-const member = (uid: string, joinedAt: number | null): MemberEntry => ({ uid, role: Role.Editor, name: uid, joinedAt, picture: MemberPicture.Letter });
+const member = (uid: string, joinedAt: number | null): MemberEntry => ({ uid, role: Role.Editor, name: uid, joinedAt, picture: MemberPicture.Letter, listColors: {} });
 
 describe('resolveThemeColors', () => {
   const none = { background: null, members: {} };

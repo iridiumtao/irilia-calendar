@@ -52,7 +52,15 @@ export {
   normalizeEmail,
   type PendingInvite,
 } from './invites';
-export { changeMemberRole, leaveCalendar, renameMe, setMyPicture, stopSharing } from './memberChanges';
+export {
+  changeMemberRole,
+  leaveCalendar,
+  renameMe,
+  replaceMyListColors,
+  setMyListColor,
+  setMyPicture,
+  stopSharing,
+} from './memberChanges';
 export {
   clearRemovedCalendars,
   readRemovedCalendar,

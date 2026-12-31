@@ -32,8 +32,8 @@ const trip = (id: string, ownerUid: string, name: string, date: string | null): 
 const people = (canEdit = true): People => ({
   myRole: canEdit ? Role.Owner : Role.Viewer,
   partnerRole: Role.Editor,
-  me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' },
-  partner: { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000' },
+  me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000', listColors: DEFAULT_LOOK.listColors },
+  partner: { uid: 'leo', name: 'Leo', initial: 'L', dot: '#000', dotInk: '#000', picture: MemberPicture.Letter, faceBg: '#000', listColors: DEFAULT_LOOK.listColors },
   canEdit,
 });
 

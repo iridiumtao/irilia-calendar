@@ -1,3 +1,4 @@
+import { DEFAULT_LOOK } from '../../model/appearanceDefaults';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MealColor, MealType, Role, type Meal, type Trip, MemberPicture } from '../../model/mealPlan';
@@ -34,7 +35,7 @@ const trip = (id: string, ownerUid: string, name: string): Trip & { id: string }
 const people = (canEdit = true): People => ({
   myRole: canEdit ? Role.Owner : Role.Viewer,
   partnerRole: Role.Editor,
-  me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000' },
+  me: { uid: 'mia', name: 'Mia', initial: 'M', dot: '#000', dotInk: '#fff', picture: MemberPicture.Letter, faceBg: '#000', listColors: DEFAULT_LOOK.listColors },
   partner: {
     uid: 'leo',
     name: 'Leo',
@@ -43,6 +44,7 @@ const people = (canEdit = true): People => ({
     dotInk: '#000',
     picture: MemberPicture.Letter,
     faceBg: '#000',
+    listColors: DEFAULT_LOOK.listColors,
   },
   canEdit,
 });

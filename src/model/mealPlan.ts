@@ -23,6 +23,9 @@ export type Member = {
   name: string; // shown to other members
   joinedAt: Timestamp;
   picture?: MemberPicture; // missing until they choose one: Letter
+  // Their own list backgrounds (ADR-0014): a meal's tint uses its owner's colours. A colour
+  // missing here falls back to the calendar's shared look.
+  listColors?: Partial<Record<ListColor, HexColor>>;
 };
 
 export type Calendar = {
